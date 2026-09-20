@@ -8,6 +8,7 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     globals: true,
     fileParallelism: false,
+    exclude: ['**/node_modules/**', 'tests/e2e/**'],
     pool: 'forks',
     poolOptions: {
       forks: {
