@@ -19,9 +19,9 @@
   --color-surface-warning: #fff0ba;
   --color-surface-danger: #ffe6df;
 
-  --font-display: "Trebuchet MS", "Avenir Next", sans-serif;
-  --font-body: "Avenir Next", "Segoe UI", sans-serif;
-  --font-code: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+  --font-display: "Space Grotesk Variable", "Trebuchet MS", "Avenir Next", sans-serif;
+  --font-body: "Inter Variable", "Avenir Next", "Segoe UI", sans-serif;
+  --font-code: "JetBrains Mono", "Cascadia Code", "SFMono-Regular", Consolas, monospace;
 
   --space-1: 0.25rem;
   --space-2: 0.5rem;
