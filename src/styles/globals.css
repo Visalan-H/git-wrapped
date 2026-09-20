@@ -324,6 +324,13 @@ button:disabled {
   gap: var(--space-3);
 }
 
+.landing__disclosure {
+  max-width: 34rem;
+  margin: var(--space-3) 0 0;
+  color: var(--color-ink-muted);
+  font-size: 0.875rem;
+}
+
 @keyframes motif-float {
   to { transform: translateY(-0.75rem) rotate(6deg); }
 }

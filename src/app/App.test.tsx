@@ -1,11 +1,24 @@
-import { render } from '@testing-library/react';
-import { App } from './App';
+import { render, screen } from '@testing-library/react';
+import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 
-describe('App', () => {
-  it('renders the product heading and public-data disclaimer', () => {
-    const { getByRole, getByText } = render(<App />);
+import { routes } from './router';
 
-    expect(getByRole('heading', { name: 'Git Wrapped' })).toBeInTheDocument();
-    expect(getByText(/private repositories are not included/i)).toBeInTheDocument();
+function renderAppAt(path: string) {
+  const router = createMemoryRouter(routes, { initialEntries: [path] });
+  return render(<RouterProvider router={router} />);
+}
+
+describe('App routing', () => {
+  it('renders the landing page at the root route', () => {
+    renderAppAt('/');
+
+    expect(screen.getByRole('heading', { name: 'Git Wrapped' })).toBeInTheDocument();
+    expect(screen.getByText(/private repositories are not included/i)).toBeInTheDocument();
+  });
+
+  it('renders the not-found route for an unknown path', () => {
+    renderAppAt('/does-not-exist');
+
+    expect(screen.getByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
   });
 });
