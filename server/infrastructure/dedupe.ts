@@ -10,13 +10,10 @@ export class InFlightDeduper {
     const existing = this.inFlight.get(key) as Promise<T> | undefined;
     if (existing) return existing;
 
-    const pending: Promise<T> = (async () => {
-      try {
-        return await generate();
-      } finally {
-        if (this.inFlight.get(key) === pending) this.inFlight.delete(key);
-      }
-    })();
+    const clearIfCurrent = (promise: Promise<T>) => {
+      if (this.inFlight.get(key) === promise) this.inFlight.delete(key);
+    };
+    const pending: Promise<T> = generate().finally(() => clearIfCurrent(pending));
 
     this.inFlight.set(key, pending);
     return pending;
