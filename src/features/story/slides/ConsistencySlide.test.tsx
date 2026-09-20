@@ -14,8 +14,10 @@ describe('ConsistencySlide', () => {
       />,
     );
 
-    expect(screen.getByText(/longest streak: 12 days in a row/i)).toBeInTheDocument();
-    expect(screen.getByText(/busiest day of the week is tuesday/i)).toBeInTheDocument();
+    expect(screen.getByText('12')).toBeInTheDocument();
+    expect(screen.getByText(/days in your longest streak/i)).toBeInTheDocument();
+    expect(screen.getByText('Tuesday')).toBeInTheDocument();
+    expect(screen.getByText(/is your busiest day of the week/i)).toBeInTheDocument();
   });
 
   it('shows a zero-day streak without judgmental copy', () => {

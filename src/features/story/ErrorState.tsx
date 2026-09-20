@@ -39,24 +39,26 @@ export function ErrorState({ code, retryAfterSeconds, retry, username }: ErrorSt
   const isRetryable = RETRYABLE_CODES.has(code);
 
   return (
-    <main className="full-viewport-panel">
-      <StatusMessage title={titleForCode(code)} tone="error">
-        {PUBLIC_API_ERROR_MESSAGES[code]}
-        {retryAfterSeconds ? ` Try again in about ${retryAfterSeconds} seconds.` : null}
-      </StatusMessage>
-      <div className="showcase__actions">
-        {isCorrectable ? (
-          <Button onClick={() => navigate('/')} tone="secondary">
-            Try a different username
-          </Button>
-        ) : null}
-        {isRetryable ? (
-          <Button onClick={retry} tone="primary">
-            Try again
-          </Button>
-        ) : null}
+    <main className="showcase showcase--centered full-viewport-panel">
+      <div className="showcase__controls">
+        <StatusMessage title={titleForCode(code)} tone="error">
+          {PUBLIC_API_ERROR_MESSAGES[code]}
+          {retryAfterSeconds ? ` Try again in about ${retryAfterSeconds} seconds.` : null}
+        </StatusMessage>
+        <div className="showcase__actions">
+          {isCorrectable ? (
+            <Button onClick={() => navigate('/')} tone="secondary">
+              Try a different username
+            </Button>
+          ) : null}
+          {isRetryable ? (
+            <Button onClick={retry} tone="primary">
+              Try again
+            </Button>
+          ) : null}
+        </div>
       </div>
-      <p>Searching for @{username}.</p>
+      <p className="landing__disclosure">Searching for @{username}.</p>
     </main>
   );
 }

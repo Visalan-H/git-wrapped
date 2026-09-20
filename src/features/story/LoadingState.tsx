@@ -25,11 +25,13 @@ export function LoadingState() {
   }, []);
 
   return (
-    <main className="full-viewport-panel" role="status">
+    <main className="showcase showcase--centered full-viewport-panel" role="status">
       <h1>Building your Wrapped</h1>
-      <p>{PHASES[phaseIndex]}&hellip;</p>
-      <Progress label={PHASES[phaseIndex]} />
-      <p>{productConfig.publicDataDisclaimer}</p>
+      <p className="showcase__lede">{PHASES[phaseIndex]}&hellip;</p>
+      <div className="showcase__controls">
+        <Progress label={PHASES[phaseIndex]} />
+      </div>
+      <p className="landing__disclosure">{productConfig.publicDataDisclaimer}</p>
     </main>
   );
 }

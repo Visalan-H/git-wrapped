@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 import { buildWrappedFixture } from '../../../../tests/fixtures';
 import { FinaleSlide } from './FinaleSlide';
@@ -37,5 +37,14 @@ describe('FinaleSlide', () => {
     render(<FinaleSlide data={buildWrappedFixture()} shareActions={<button>Download PNG</button>} />);
 
     expect(screen.getByRole('button', { name: 'Download PNG' })).toBeInTheDocument();
+  });
+
+  it('shows an initials fallback when the avatar fails to load', () => {
+    render(<FinaleSlide data={buildWrappedFixture()} />);
+
+    fireEvent.error(document.querySelector('.slide__avatar')!);
+
+    expect(document.querySelector('.slide__avatar')).not.toBeInTheDocument();
+    expect(screen.getByText('A')).toBeInTheDocument();
   });
 });

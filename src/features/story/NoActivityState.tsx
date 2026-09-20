@@ -11,10 +11,10 @@ export function NoActivityState({ data }: NoActivityStateProps) {
   const navigate = useNavigate();
 
   return (
-    <main className="full-viewport-panel">
-      <img alt="" aria-hidden="true" src={data.profile.avatarUrl} />
+    <main className="showcase showcase--centered full-viewport-panel">
+      <img alt="" aria-hidden="true" className="slide__avatar" src={data.profile.avatarUrl} />
       <h1>Your next commit starts the story</h1>
-      <p>
+      <p className="showcase__lede">
         {data.profile.displayName ?? data.profile.login} doesn&apos;t have any public {data.reporting.year}{' '}
         contributions yet.
       </p>

@@ -17,15 +17,22 @@ export function ConsistencySlide({ data }: ConsistencySlideProps) {
 
   return (
     <div className="slide slide--consistency">
-      <p>
-        {longestStreak.days === 0
-          ? "You haven't started a streak yet this year."
-          : `Your longest streak: ${longestStreak.days} day${longestStreak.days === 1 ? '' : 's'} in a row.`}
+      {longestStreak.days === 0 ? (
+        <p>You haven&apos;t started a streak yet this year.</p>
+      ) : (
+        <>
+          <p className="slide__headline-number">{longestStreak.days}</p>
+          <p>day{longestStreak.days === 1 ? '' : 's'} in your longest streak in a row.</p>
+        </>
+      )}
+
+      <p className="slide__archetype-name">
+        {busiestWeekdays.isTie ? 'Equally active' : joinWeekdayNames(busiestWeekdays.weekdays)}
       </p>
       <p>
         {busiestWeekdays.isTie
           ? `You're equally active on ${joinWeekdayNames(busiestWeekdays.weekdays)}.`
-          : `Your busiest day of the week is ${joinWeekdayNames(busiestWeekdays.weekdays)}.`}
+          : 'is your busiest day of the week.'}
       </p>
     </div>
   );

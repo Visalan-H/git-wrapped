@@ -100,8 +100,8 @@ export function StoryController({ onExit, onReviewAllStats, slides }: StoryContr
         Slide {index + 1} of {slides.length}
       </div>
 
-      <div aria-live="off" key={current.id} role="group">
-        <h2 ref={headingRef} tabIndex={-1}>
+      <div aria-live="off" className="story__slide" key={current.id} role="group">
+        <h2 className="story__heading" ref={headingRef} tabIndex={-1}>
           {current.heading}
         </h2>
         {current.render()}
