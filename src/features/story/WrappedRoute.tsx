@@ -6,6 +6,7 @@ import { NotFoundRoute } from '../landing/NotFoundRoute';
 import { ErrorState } from './ErrorState';
 import { LoadingState } from './LoadingState';
 import { NoActivityState } from './NoActivityState';
+import { ShareActions } from './ShareActions';
 import { StoryController } from './StoryController';
 import { Summary } from './Summary';
 import { buildStorySlides } from './storyModel';
@@ -34,11 +35,19 @@ export function WrappedRoute() {
     return <Summary data={state.data} onReturn={() => setShowSummary(false)} />;
   }
 
+  const shareActions = (
+    <ShareActions
+      cardUrl={`/api/card/${encodeURIComponent(state.data.profile.login)}`}
+      login={state.data.profile.login}
+      publicUrl={`${window.location.origin}/wrapped/${encodeURIComponent(state.data.profile.login)}`}
+    />
+  );
+
   return (
     <StoryController
       onExit={() => navigate('/')}
       onReviewAllStats={() => setShowSummary(true)}
-      slides={buildStorySlides(state.data)}
+      slides={buildStorySlides(state.data, shareActions)}
     />
   );
 }
