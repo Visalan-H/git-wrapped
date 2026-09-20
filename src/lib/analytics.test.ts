@@ -15,7 +15,7 @@ describe('analytics', () => {
       { name: 'wrapped_generated', payload: {} },
       { name: 'slide_completed', payload: { slide: 4 } },
       { name: 'finale_reached', payload: {} },
-      { name: 'png_downloaded', payload: {} },
+      { name: 'card_downloaded', payload: {} },
       { name: 'native_share_invoked', payload: {} },
       { name: 'copy_link_clicked', payload: {} },
     ];

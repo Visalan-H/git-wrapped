@@ -28,7 +28,7 @@ export const analyticsEventSchema = z.discriminatedUnion('name', [
     .object({ name: z.literal('slide_completed'), payload: slideCompletedSchema })
     .strict(),
   z.object({ name: z.literal('finale_reached'), payload: noPayloadSchema }).strict(),
-  z.object({ name: z.literal('png_downloaded'), payload: noPayloadSchema }).strict(),
+  z.object({ name: z.literal('card_downloaded'), payload: noPayloadSchema }).strict(),
   z
     .object({ name: z.literal('native_share_invoked'), payload: noPayloadSchema })
     .strict(),

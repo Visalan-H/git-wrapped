@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { isGitHubUsername } from '../../../shared/contracts';
@@ -6,6 +6,7 @@ import { Button } from '../../components/ui/Button';
 import { CodeMotif } from '../../components/ui/CodeMotif';
 import { TextInput } from '../../components/ui/TextInput';
 import { productConfig } from '../../config/product';
+import { analytics } from '../../lib/analytics';
 
 function normalizeUsername(rawInput: string): string {
   return rawInput.trim().replace(/^@/, '');
@@ -17,16 +18,22 @@ export function Landing() {
   const [rawInput, setRawInput] = useState('');
   const [error, setError] = useState<string | undefined>(undefined);
 
+  useEffect(() => {
+    analytics.trackOnce({ name: 'landing_view', payload: {} });
+  }, []);
+
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     const username = normalizeUsername(rawInput);
     if (!isGitHubUsername(username)) {
       setError('Enter a valid GitHub username: letters, numbers, and single hyphens only.');
+      analytics.track({ name: 'username_submission_result', payload: { result: 'INVALID_USERNAME' } });
       return;
     }
 
     setError(undefined);
+    analytics.track({ name: 'username_submission_result', payload: { result: 'SUCCESS' } });
     navigate(`/wrapped/${encodeURIComponent(username)}`);
   }
 

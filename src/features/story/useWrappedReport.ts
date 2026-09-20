@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { WrappedResponseV1 } from '../../../shared/contracts';
+import { analytics } from '../../lib/analytics';
 import { ApiClientError, getWrappedReport, isApiRequestAborted } from '../../lib/apiClient';
 
 export type WrappedReportState =
@@ -28,7 +29,9 @@ export function useWrappedReport(username: string): UseWrappedReportResult {
 
     getWrappedReport(username, { signal: controller.signal })
       .then((data) => {
-        if (latestUsername.current === username) setState({ status: 'success', data });
+        if (latestUsername.current !== username) return;
+        setState({ status: 'success', data });
+        analytics.track({ name: 'wrapped_generated', payload: {} });
       })
       .catch((error: unknown) => {
         if (isApiRequestAborted(error)) return;

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type TouchEvent } from 'react';
 
 import { Button } from '../../components/ui/Button';
+import { analytics } from '../../lib/analytics';
 
 export interface StorySlideDefinition {
   id: string;
@@ -43,12 +44,15 @@ export function StoryController({ onExit, onReviewAllStats, slides }: StoryContr
   const restart = useCallback(() => goTo(0), [goTo]);
 
   useEffect(() => {
+    analytics.track({ name: 'slide_completed', payload: { slide: index + 1 } });
+    if (index === lastIndex) analytics.track({ name: 'finale_reached', payload: {} });
+
     if (isFirstRender.current) {
       isFirstRender.current = false;
       return;
     }
     headingRef.current?.focus();
-  }, [index]);
+  }, [index, lastIndex]);
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (isEditableTarget(event.target)) return;

@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { Button } from '../../components/ui/Button';
 import { StatusMessage } from '../../components/ui/StatusMessage';
+import { analytics } from '../../lib/analytics';
 
 export interface ShareActionsProps {
   cardUrl: string;
@@ -34,12 +35,14 @@ export function ShareActions({ cardUrl, login, publicUrl }: ShareActionsProps) {
   async function handleDownload() {
     try {
       await downloadCard(cardUrl, login);
+      analytics.track({ name: 'card_downloaded', payload: {} });
     } catch {
       setStatus({ message: 'Could not download the card. Please try again.', tone: 'error' });
     }
   }
 
   async function handleShare() {
+    analytics.track({ name: 'native_share_invoked', payload: {} });
     try {
       if (canShareFiles) {
         const response = await fetch(cardUrl);
@@ -63,6 +66,7 @@ export function ShareActions({ cardUrl, login, publicUrl }: ShareActionsProps) {
     try {
       await navigator.clipboard.writeText(publicUrl);
       setStatus({ message: 'Link copied.', tone: 'success' });
+      analytics.track({ name: 'copy_link_clicked', payload: {} });
     } catch {
       setStatus({ message: `Copy this link manually: ${publicUrl}`, tone: 'error' });
     }
