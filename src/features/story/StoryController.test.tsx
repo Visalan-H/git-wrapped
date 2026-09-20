@@ -91,6 +91,20 @@ describe('StoryController', () => {
     expect(onExit).toHaveBeenCalledOnce();
   });
 
+  it('shows a review-all-stats control only when a handler is supplied', () => {
+    const onReviewAllStats = vi.fn();
+    render(<StoryController onExit={vi.fn()} onReviewAllStats={onReviewAllStats} slides={['a', 'b'].map(slide)} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Review all stats' }));
+    expect(onReviewAllStats).toHaveBeenCalledOnce();
+  });
+
+  it('omits the review-all-stats control when no handler is supplied', () => {
+    renderController();
+
+    expect(screen.queryByRole('button', { name: 'Review all stats' })).not.toBeInTheDocument();
+  });
+
   it('advances on a leftward swipe and retreats on a rightward swipe', () => {
     renderController();
     const region = screen.getByRole('group').closest('section')!;

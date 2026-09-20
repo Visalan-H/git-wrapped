@@ -10,6 +10,7 @@ export interface StorySlideDefinition {
 
 export interface StoryControllerProps {
   onExit: () => void;
+  onReviewAllStats?: () => void;
   slides: StorySlideDefinition[];
 }
 
@@ -22,7 +23,7 @@ function isEditableTarget(target: EventTarget | null): boolean {
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
 }
 
-export function StoryController({ onExit, slides }: StoryControllerProps) {
+export function StoryController({ onExit, onReviewAllStats, slides }: StoryControllerProps) {
   const [index, setIndex] = useState(0);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
@@ -112,6 +113,11 @@ export function StoryController({ onExit, slides }: StoryControllerProps) {
         <Button aria-label="Exit story" onClick={onExit} tone="quiet">
           Exit
         </Button>
+        {onReviewAllStats ? (
+          <Button onClick={onReviewAllStats} tone="quiet">
+            Review all stats
+          </Button>
+        ) : null}
         <Button aria-label="Next slide" disabled={index === lastIndex} onClick={next} tone="primary">
           Next
         </Button>

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 
 import { isGitHubUsername } from '../../../shared/contracts';
@@ -6,12 +7,14 @@ import { ErrorState } from './ErrorState';
 import { LoadingState } from './LoadingState';
 import { NoActivityState } from './NoActivityState';
 import { StoryController } from './StoryController';
+import { Summary } from './Summary';
 import { buildStorySlides } from './storyModel';
 import { useWrappedReport } from './useWrappedReport';
 
 export function WrappedRoute() {
   const { username } = useParams<{ username: string }>();
   const navigate = useNavigate();
+  const [showSummary, setShowSummary] = useState(false);
   const isValid = Boolean(username) && isGitHubUsername(username!);
   const { state, retry } = useWrappedReport(isValid ? username! : '');
 
@@ -27,5 +30,15 @@ export function WrappedRoute() {
     return <NoActivityState data={state.data} />;
   }
 
-  return <StoryController onExit={() => navigate('/')} slides={buildStorySlides(state.data)} />;
+  if (showSummary) {
+    return <Summary data={state.data} onReturn={() => setShowSummary(false)} />;
+  }
+
+  return (
+    <StoryController
+      onExit={() => navigate('/')}
+      onReviewAllStats={() => setShowSummary(true)}
+      slides={buildStorySlides(state.data)}
+    />
+  );
 }

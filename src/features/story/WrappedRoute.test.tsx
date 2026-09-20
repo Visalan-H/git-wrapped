@@ -79,4 +79,19 @@ describe('WrappedRoute', () => {
     await waitFor(() => expect(screen.getByText('Slide 1 of 8')).toBeInTheDocument());
     expect(get).toHaveBeenCalledTimes(2);
   });
+
+  it('shows the accessible summary from the story and can return to it', async () => {
+    vi.spyOn(appApiClient, 'get').mockResolvedValue({ data: typicalActiveUserFixture } as never);
+
+    renderWrappedRoute(typicalActiveUserFixture.profile.login);
+
+    await waitFor(() => expect(screen.getByText('Slide 1 of 8')).toBeInTheDocument());
+    fireEvent.click(screen.getByRole('button', { name: 'Review all stats' }));
+
+    expect(screen.getByRole('heading', { level: 2, name: 'Totals' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /back to the story/i }));
+
+    expect(screen.getByText('Slide 1 of 8')).toBeInTheDocument();
+  });
 });
