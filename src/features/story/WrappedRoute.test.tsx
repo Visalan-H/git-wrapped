@@ -36,7 +36,7 @@ describe('WrappedRoute', () => {
     renderWrappedRoute(typicalActiveUserFixture.profile.login);
 
     expect(screen.getByRole('status')).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/wrapped/i));
+    await waitFor(() => expect(screen.getByText('Slide 1 of 8')).toBeInTheDocument());
   });
 
   it('shows the no-activity state for a zero-contribution profile', async () => {
@@ -76,7 +76,7 @@ describe('WrappedRoute', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument());
     fireEvent.click(screen.getByRole('button', { name: /try again/i }));
 
-    await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/wrapped/i));
+    await waitFor(() => expect(screen.getByText('Slide 1 of 8')).toBeInTheDocument());
     expect(get).toHaveBeenCalledTimes(2);
   });
 });
