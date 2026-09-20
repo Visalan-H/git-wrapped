@@ -1,0 +1,19 @@
+import { describe, expect, it } from 'vitest';
+import { REPORTING_YEAR } from '../../shared/constants';
+import { productConfig } from './product';
+import { thresholds } from './thresholds';
+
+describe('central product configuration', () => {
+  it('centralizes the working product identity and reporting year', () => {
+    expect(productConfig).toMatchObject({
+      name: 'Git Wrapped',
+      reportingYear: REPORTING_YEAR,
+      socialCard: { width: 1080, height: 1350 },
+    });
+  });
+
+  it('defines provisional thresholds in one typed configuration object', () => {
+    expect(thresholds.archetypes.nightOwl.minimumShare).toBe(0.4);
+    expect(thresholds.badges.polyglot.minimumLanguageShare).toBe(0.05);
+  });
+});
