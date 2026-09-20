@@ -1,0 +1,230 @@
+import type { AxiosInstance } from 'axios';
+import { describe, expect, it, vi } from 'vitest';
+import { createGitHubGraphqlAdapter, isGitHubAdapterErrorCode } from './client';
+import { GITHUB_EVENT_PAGE_CAP } from './types';
+
+const window = {
+  from: '2026-01-01T00:00:00.000Z',
+  to: '2026-12-31T23:59:59.000Z',
+};
+
+function eventConnection(hasNextPage = false, endCursor: string | null = null) {
+  return {
+    pageInfo: { hasNextPage, endCursor },
+    nodes: [
+      {
+        occurredAt: '2026-02-03T12:00:00.000Z',
+        repository: {
+          nameWithOwner: 'octo-user/wrapped',
+          url: 'https://github.com/octo-user/wrapped',
+          owner: { login: 'octo-user' },
+        },
+      },
+    ],
+  };
+}
+
+function userOwner(options: { isBot?: boolean; hasNextPage?: boolean } = {}) {
+  const events = eventConnection(options.hasNextPage, options.hasNextPage ? 'cursor-1' : null);
+  return {
+    __typename: 'User',
+    login: 'octo-user',
+    name: 'Octo User',
+    avatarUrl: 'https://avatars.example/octo-user.png',
+    url: 'https://github.com/octo-user',
+    isBot: options.isBot ?? false,
+    contributionsCollection: {
+      contributionCalendar: {
+        totalContributions: 4,
+        weeks: [{ contributionDays: [{ date: '2026-02-03', contributionCount: 4 }] }],
+      },
+      totalCommitContributions: 1,
+      totalIssueContributions: 1,
+      totalPullRequestContributions: 1,
+      totalPullRequestReviewContributions: 1,
+      commitContributionsByRepository: [
+        {
+          contributions: { totalCount: 1 },
+          repository: {
+            nameWithOwner: 'octo-user/wrapped',
+            url: 'https://github.com/octo-user/wrapped',
+            owner: { login: 'octo-user' },
+          },
+        },
+      ],
+      issueContributions: events,
+      pullRequestContributions: events,
+      pullRequestReviewContributions: events,
+    },
+    repositories: {
+      totalCount: 1,
+      pageInfo: { hasNextPage: false },
+      nodes: [
+        {
+          name: 'wrapped',
+          nameWithOwner: 'octo-user/wrapped',
+          url: 'https://github.com/octo-user/wrapped',
+          createdAt: '2026-01-01T00:00:00.000Z',
+          pushedAt: '2026-02-03T12:00:00.000Z',
+          isFork: false,
+          visibility: 'PUBLIC',
+          owner: { login: 'octo-user' },
+          languages: {
+            totalCount: 1,
+            pageInfo: { hasNextPage: false },
+            edges: [{ size: 123, node: { name: 'TypeScript', color: '#3178c6' } }],
+          },
+        },
+      ],
+    },
+  };
+}
+
+function initialResponse(owner: object | null = userOwner()) {
+  return {
+    data: {
+      repositoryOwner: owner,
+      rateLimit: { cost: 1, remaining: 4999, resetAt: '2026-02-03T13:00:00.000Z' },
+    },
+  };
+}
+
+function eventPage(hasNextPage: boolean) {
+  const events = eventConnection(hasNextPage, hasNextPage ? 'another-cursor' : null);
+  return {
+    data: {
+      user: {
+        contributionsCollection: {
+          issueContributions: events,
+          pullRequestContributions: events,
+          pullRequestReviewContributions: events,
+        },
+      },
+      rateLimit: { cost: 1, remaining: 4998, resetAt: '2026-02-03T13:00:00.000Z' },
+    },
+  };
+}
+
+function mockClient(...responses: object[]): { client: AxiosInstance; post: ReturnType<typeof vi.fn> } {
+  const post = vi.fn();
+  for (const response of responses) post.mockResolvedValueOnce({ data: response });
+  return { client: { post } as unknown as AxiosInstance, post };
+}
+
+describe('GitHub GraphQL adapter', () => {
+  it('fetches typed public data with username and date variables', async () => {
+    const { client, post } = mockClient(initialResponse());
+    const adapter = createGitHubGraphqlAdapter({ httpClient: client, getToken: () => 'test-token' });
+
+    const result = await adapter.fetchUser('octo-user', window);
+
+    expect(result.profile.login).toBe('octo-user');
+    expect(result.contributionCalendar.days).toEqual([{ date: '2026-02-03', contributionCount: 4 }]);
+    expect(result.contributionEventPagination.isComplete).toBe(true);
+    expect(result.repositories[0]?.languages[0]?.bytes).toBe(123);
+    expect(post).toHaveBeenCalledOnce();
+    expect(post.mock.calls[0]?.[1]).toMatchObject({
+      variables: { login: 'octo-user', from: window.from, to: window.to },
+    });
+    expect(post.mock.calls[0]?.[1].query).not.toContain('octo-user');
+  });
+
+  it('rejects malformed usernames before calling GitHub', async () => {
+    const { client, post } = mockClient();
+    const adapter = createGitHubGraphqlAdapter({ httpClient: client, getToken: () => 'test-token' });
+
+    await expect(adapter.fetchUser('invalid username', window)).rejects.toMatchObject({
+      code: 'INVALID_USERNAME',
+    });
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['unknown owner', null, 'NOT_FOUND'],
+    ['organization', { __typename: 'Organization' }, 'UNSUPPORTED_ACCOUNT_TYPE'],
+    ['bot', userOwner({ isBot: true }), 'UNSUPPORTED_ACCOUNT_TYPE'],
+  ])('returns a typed error for %s', async (_label, owner, code) => {
+    const { client } = mockClient(initialResponse(owner));
+    const adapter = createGitHubGraphqlAdapter({ httpClient: client, getToken: () => 'test-token' });
+
+    await expect(adapter.fetchUser('octo-user', window)).rejects.toMatchObject({ code });
+  });
+
+  it('normalizes HTTP 200 GraphQL errors without preserving upstream text', async () => {
+    const { client } = mockClient({ errors: [{ message: 'token-sensitive upstream response' }] });
+    const adapter = createGitHubGraphqlAdapter({ httpClient: client, getToken: () => 'test-token' });
+
+    await expect(adapter.fetchUser('octo-user', window)).rejects.toMatchObject({ code: 'UNAVAILABLE' });
+  });
+
+  it('maps HTTP rate limits and timeouts to safe errors', async () => {
+    const ratePost = vi.fn().mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 429, headers: {} },
+    });
+    const timeoutPost = vi.fn().mockRejectedValue({ isAxiosError: true, code: 'ECONNABORTED' });
+    const rateLimited = createGitHubGraphqlAdapter({
+      httpClient: { post: ratePost } as unknown as AxiosInstance,
+      getToken: () => 'test-token',
+    });
+    const timedOut = createGitHubGraphqlAdapter({
+      httpClient: { post: timeoutPost } as unknown as AxiosInstance,
+      getToken: () => 'test-token',
+    });
+
+    await expect(rateLimited.fetchUser('octo-user', window)).rejects.toMatchObject({
+      code: 'RATE_LIMITED',
+    });
+    await expect(timedOut.fetchUser('octo-user', window)).rejects.toMatchObject({
+      code: 'UNAVAILABLE',
+    });
+  });
+
+  it('marks timestamp events complete after bounded follow-up pagination', async () => {
+    const { client, post } = mockClient(initialResponse(userOwner({ hasNextPage: true })), eventPage(false));
+    const adapter = createGitHubGraphqlAdapter({ httpClient: client, getToken: () => 'test-token' });
+
+    const result = await adapter.fetchUser('octo-user', window);
+
+    expect(result.contributionEventPagination).toMatchObject({ isComplete: true, pagesFetched: 2 });
+    expect(result.contributionEvents).toHaveLength(6);
+    expect(post).toHaveBeenCalledTimes(2);
+  });
+
+  it('marks timestamp metrics incomplete when the pagination safety cap is reached', async () => {
+    const pages = Array.from({ length: GITHUB_EVENT_PAGE_CAP }, () => eventPage(true));
+    const { client, post } = mockClient(initialResponse(userOwner({ hasNextPage: true })), ...pages);
+    const adapter = createGitHubGraphqlAdapter({ httpClient: client, getToken: () => 'test-token' });
+
+    const result = await adapter.fetchUser('octo-user', window);
+
+    expect(result.contributionEventPagination).toMatchObject({
+      isComplete: false,
+      pagesFetched: GITHUB_EVENT_PAGE_CAP,
+      connections: { issues: false, pullRequests: false, pullRequestReviews: false },
+    });
+    expect(post).toHaveBeenCalledTimes(GITHUB_EVENT_PAGE_CAP);
+  });
+
+  it('never serializes authorization details in adapter errors', async () => {
+    const token = 'test-token-that-must-not-leak';
+    const post = vi.fn().mockRejectedValue({
+      isAxiosError: true,
+      code: 'ECONNABORTED',
+      config: { headers: { Authorization: `Bearer ${token}` } },
+    });
+    const adapter = createGitHubGraphqlAdapter({
+      httpClient: { post } as unknown as AxiosInstance,
+      getToken: () => token,
+    });
+
+    try {
+      await adapter.fetchUser('octo-user', window);
+      throw new Error('Expected fetchUser to reject');
+    } catch (error) {
+      expect(isGitHubAdapterErrorCode(error, 'UNAVAILABLE')).toBe(true);
+      expect(JSON.stringify(error)).not.toContain(token);
+      expect(String(error)).not.toContain(token);
+    }
+  });
+});
