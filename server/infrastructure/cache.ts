@@ -69,33 +69,6 @@ export class InMemoryCache<T = unknown> implements Cache<T> {
   }
 }
 
-/** The subset of an Upstash Redis client used by this adapter. */
-export interface RedisCacheClient {
-  get<T>(key: string): Promise<T | null>;
-  set(key: string, value: unknown, options: { px: number }): Promise<unknown>;
-}
-
-/**
- * Serverless-safe production cache adapter. Supply an @upstash/redis client at
- * application composition time, keeping this module independent of that package.
- */
-export class RedisCache<T = unknown> implements Cache<T> {
-  constructor(
-    private readonly client: RedisCacheClient,
-    private readonly keyPrefix = 'git-wrapped:cache:',
-  ) {}
-
-  async get(key: string): Promise<T | undefined> {
-    const value = await this.client.get<T>(this.keyPrefix + key);
-    return value ?? undefined;
-  }
-
-  async set(key: string, value: T, ttlMs: number): Promise<void> {
-    if (!Number.isFinite(ttlMs) || ttlMs <= 0) throw new Error('Cache TTL must be positive.');
-    await this.client.set(this.keyPrefix + key, value, { px: ttlMs });
-  }
-}
-
 export type CacheableWrappedResult<T> =
   | { kind: 'success'; value: T }
   | { kind: 'not-found' };

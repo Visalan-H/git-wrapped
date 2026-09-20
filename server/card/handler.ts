@@ -1,20 +1,17 @@
-import type { VercelRequest, VercelResponse } from '@vercel/node';
+import type { Request, Response } from 'express';
 
 import { GITHUB_USERNAME_PATTERN, PUBLIC_API_ERROR_MESSAGES } from '../../shared/constants';
-import type { PublicApiError, WrappedResponseV1 } from '../../shared/contracts';
+import type { PublicApiError } from '../../shared/contracts';
 import { buildFinaleCardModel } from '../../shared/finaleCardModel';
 import { productConfig } from '../../src/config/product';
 import { getVercelClientIp, type EndpointRateLimiter } from '../infrastructure/rateLimit';
+import type { CachedWrappedGenerator } from '../wrapped/cachedGenerator';
 import { WrappedServiceError } from '../wrapped/errors';
 import { renderFinaleCardSvg } from './renderCard';
 
-export interface CardGenerator {
-  generateWrapped(username: string): Promise<WrappedResponseV1>;
-}
-
 export interface CardHandlerDependencies {
+  generator: CachedWrappedGenerator;
   rateLimiter: EndpointRateLimiter;
-  service: CardGenerator;
 }
 
 function errorBody(code: PublicApiError['code']): PublicApiError {
@@ -38,27 +35,21 @@ function statusForCode(code: PublicApiError['code']): number {
   }
 }
 
-function readUsername(request: VercelRequest): string | undefined {
-  const raw = request.query.username;
-  return Array.isArray(raw) ? raw[0] : raw;
-}
-
-/** GET /api/card/:username — a 1080x1350 SVG share card built from the same model as the browser finale. */
+/**
+ * GET /api/card/:username — a 1080x1350 SVG share card. Uses the same
+ * cached generator as /wrapped, so it reads the same cache entry instead of
+ * triggering a second GitHub fetch for a username someone already viewed.
+ */
 export function createCardHandler(dependencies: CardHandlerDependencies) {
-  return async function handler(request: VercelRequest, response: VercelResponse): Promise<void> {
-    if (request.method !== 'GET') {
-      response.setHeader('Allow', 'GET');
-      response.status(405).json(errorBody('UNKNOWN_ERROR'));
-      return;
-    }
-
-    const username = readUsername(request);
+  return async function handler(request: Request, response: Response): Promise<void> {
+    const rawUsername = request.params.username;
+    const username = Array.isArray(rawUsername) ? rawUsername[0] : rawUsername;
     if (!username || !GITHUB_USERNAME_PATTERN.test(username)) {
       response.status(400).json(errorBody('INVALID_USERNAME'));
       return;
     }
 
-    const clientIp = getVercelClientIp(request.headers) ?? '0.0.0.0';
+    const clientIp = getVercelClientIp(request.headers) ?? request.ip ?? '0.0.0.0';
     const limit = await dependencies.rateLimiter.check({ clientIp, username });
     if (!limit.allowed) {
       if (limit.retryAfterMs) response.setHeader('Retry-After', Math.ceil(limit.retryAfterMs / 1000).toString());
@@ -67,7 +58,7 @@ export function createCardHandler(dependencies: CardHandlerDependencies) {
     }
 
     try {
-      const data = await dependencies.service.generateWrapped(username);
+      const data = await dependencies.generator.generate(username);
       const model = buildFinaleCardModel(data);
       const svg = renderFinaleCardSvg(model);
 

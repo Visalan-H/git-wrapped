@@ -1,0 +1,123 @@
+import request from 'supertest';
+import { describe, expect, it, vi } from 'vitest';
+
+import { typicalActiveUserFixture } from '../tests/fixtures';
+import { createApp } from './app';
+import { InMemoryCache, type CacheableWrappedResult } from './infrastructure/cache';
+import { InFlightDeduper } from './infrastructure/dedupe';
+import { EndpointRateLimiter, InMemoryRateLimitStore } from './infrastructure/rateLimit';
+import { createCachedWrappedGenerator, type WrappedGenerator } from './wrapped/cachedGenerator';
+import { WrappedServiceError } from './wrapped/errors';
+import type { WrappedResponseV1 } from '../shared/contracts';
+
+function makeApp(generateWrapped: WrappedGenerator['generateWrapped']) {
+  const generator = createCachedWrappedGenerator({
+    service: { generateWrapped },
+    cache: new InMemoryCache<CacheableWrappedResult<WrappedResponseV1>>(),
+    deduper: new InFlightDeduper(),
+  });
+  const rateLimiter = new EndpointRateLimiter(new InMemoryRateLimitStore(), { salt: 'test-salt' });
+
+  return { app: createApp({ wrapped: { generator, rateLimiter }, card: { generator, rateLimiter } }), generator };
+}
+
+describe('GET /api/health', () => {
+  it('reports ok', async () => {
+    const { app } = makeApp(vi.fn());
+
+    const response = await request(app).get('/api/health');
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ status: 'ok' });
+  });
+});
+
+describe('GET /api/wrapped/:username', () => {
+  it('rejects an invalid username with 400 before calling the service', async () => {
+    const generateWrapped = vi.fn();
+    const { app } = makeApp(generateWrapped);
+
+    const response = await request(app).get('/api/wrapped/--nope--');
+
+    expect(response.status).toBe(400);
+    expect(generateWrapped).not.toHaveBeenCalled();
+  });
+
+  it('returns the normalized response on success', async () => {
+    const { app } = makeApp(vi.fn().mockResolvedValue(typicalActiveUserFixture));
+
+    const response = await request(app).get(`/api/wrapped/${typicalActiveUserFixture.profile.login}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual(typicalActiveUserFixture);
+  });
+
+  it('maps an unknown username to 404', async () => {
+    const { app } = makeApp(vi.fn().mockRejectedValue(new WrappedServiceError('NOT_FOUND')));
+
+    const response = await request(app).get('/api/wrapped/nobody-here');
+
+    expect(response.status).toBe(404);
+  });
+
+  it('maps GitHub rate limiting to 503', async () => {
+    const { app } = makeApp(vi.fn().mockRejectedValue(new WrappedServiceError('GITHUB_RATE_LIMITED')));
+
+    const response = await request(app).get('/api/wrapped/atlas-coder');
+
+    expect(response.status).toBe(503);
+  });
+
+  it('serves a second request from cache without calling the service again', async () => {
+    const generateWrapped = vi.fn().mockResolvedValue(typicalActiveUserFixture);
+    const { app } = makeApp(generateWrapped);
+
+    await request(app).get('/api/wrapped/atlas-coder');
+    await request(app).get('/api/wrapped/atlas-coder');
+
+    expect(generateWrapped).toHaveBeenCalledOnce();
+  });
+
+  it('rate limits repeated requests for the same username', async () => {
+    const { app } = makeApp(vi.fn().mockResolvedValue(typicalActiveUserFixture));
+
+    for (let index = 0; index < 5; index += 1) {
+      await request(app).get('/api/wrapped/atlas-coder');
+    }
+    const response = await request(app).get('/api/wrapped/atlas-coder');
+
+    expect(response.status).toBe(429);
+    expect(response.headers['retry-after']).toBeDefined();
+  });
+});
+
+describe('GET /api/card/:username', () => {
+  it('returns an SVG card with the correct content type', async () => {
+    const { app } = makeApp(vi.fn().mockResolvedValue(typicalActiveUserFixture));
+
+    const response = await request(app).get(`/api/card/${typicalActiveUserFixture.profile.login}`).buffer();
+
+    expect(response.status).toBe(200);
+    expect(response.headers['content-type']).toContain('image/svg+xml');
+    expect(Buffer.from(response.body as Buffer).toString('utf-8')).toContain('<svg');
+  });
+
+  it('rejects an invalid username with 400', async () => {
+    const { app } = makeApp(vi.fn());
+
+    const response = await request(app).get('/api/card/--nope--');
+
+    expect(response.status).toBe(400);
+  });
+
+  it('reuses the /wrapped cache entry instead of calling the service again', async () => {
+    const generateWrapped = vi.fn().mockResolvedValue(typicalActiveUserFixture);
+    const { app } = makeApp(generateWrapped);
+    const login = typicalActiveUserFixture.profile.login;
+
+    await request(app).get(`/api/wrapped/${login}`);
+    await request(app).get(`/api/card/${login}`);
+
+    expect(generateWrapped).toHaveBeenCalledOnce();
+  });
+});

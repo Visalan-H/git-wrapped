@@ -5,9 +5,10 @@ import {
   isGitHubUsername,
   publicApiErrorSchema,
   wrappedResponseV1Schema,
+  type WrappedResponseV1,
 } from './contracts';
 
-const completeResponse = {
+const completeResponse: WrappedResponseV1 = {
   schemaVersion: 1,
   profile: {
     login: 'octo-user',
