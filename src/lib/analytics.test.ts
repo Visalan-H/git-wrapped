@@ -1,8 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 
+const vercelTrack = vi.hoisted(() => vi.fn());
+vi.mock('@vercel/analytics', () => ({ track: vercelTrack }));
+
 import {
   analyticsEventSchema,
   createAnalytics,
+  scrubAnalyticsEvent,
+  scrubAnalyticsUrl,
+  vercelAnalyticsProvider,
   type AnalyticsEvent,
   type AnalyticsProvider,
 } from './analytics';
@@ -75,5 +81,72 @@ describe('analytics', () => {
 
     await Promise.resolve();
     expect(onAsyncError).toHaveBeenCalledOnce();
+  });
+});
+
+describe('scrubAnalyticsUrl', () => {
+  it.each([
+    ['https://gitwrapped.dev/wrapped/atlas-coder', 'https://gitwrapped.dev/wrapped/[username]'],
+    ['/wrapped/atlas-coder', '/wrapped/[username]'],
+    ['/wrapped/atlas-coder/', '/wrapped/[username]'],
+    ['/wrapped/atlas-coder?utm=x&u=atlas-coder', '/wrapped/[username]'],
+    ['/wrapped/atlas-coder#atlas-coder', '/wrapped/[username]'],
+    ['https://gitwrapped.dev/wrapped/atlas-coder/?a=1#b', 'https://gitwrapped.dev/wrapped/[username]'],
+    ['/wrapped/atlas%2Dcoder', '/wrapped/[username]'],
+    ['/wrapped/%E2%9C%93', '/wrapped/[username]'],
+    ['/Wrapped/Atlas-Coder', '/wrapped/[username]'],
+    ['/WRAPPED/atlas-coder', '/wrapped/[username]'],
+    ['/%77rapped/atlas-coder', '/wrapped/[username]'],
+    ['//wrapped//atlas-coder', '/wrapped/[username]'],
+    ['/wrapped/atlas-coder/extra', '/wrapped/[username]'],
+    ['/wrapped/%E0%A4%A', '/wrapped/[username]'],
+  ])('rewrites %s', (input, expected) => {
+    expect(scrubAnalyticsUrl(input)).toBe(expected);
+  });
+
+  it.each([
+    'https://gitwrapped.dev/',
+    'https://gitwrapped.dev',
+    '/',
+    '/?ref=home',
+    '/wrapped',
+    '/wrapped/',
+    '/about',
+    'https://gitwrapped.dev/not-wrapped/atlas-coder',
+  ])('leaves %s untouched', (input) => {
+    expect(scrubAnalyticsUrl(input)).toBe(input);
+  });
+
+  it('keeps the event type and rewrites its url', () => {
+    expect(
+      scrubAnalyticsEvent({ type: 'pageview', url: 'https://gitwrapped.dev/wrapped/atlas-coder?x=1' }),
+    ).toEqual({ type: 'pageview', url: 'https://gitwrapped.dev/wrapped/[username]' });
+    expect(scrubAnalyticsEvent({ type: 'event', url: '/' })).toEqual({ type: 'event', url: '/' });
+  });
+});
+
+describe('default Vercel provider', () => {
+  it('forwards only the event name and the validated payload', () => {
+    vercelTrack.mockClear();
+    const instance = createAnalytics(vercelAnalyticsProvider);
+
+    instance.track({ name: 'slide_completed', payload: { slide: 3 } });
+    instance.track({ name: 'username_submission_result', payload: { result: 'NOT_FOUND' } });
+    instance.track({ name: 'finale_reached', payload: {} });
+
+    expect(vercelTrack.mock.calls).toEqual([
+      ['slide_completed', { slide: 3 }],
+      ['username_submission_result', { result: 'NOT_FOUND' }],
+      ['finale_reached'],
+    ]);
+  });
+
+  it('never reaches the provider with events outside the allowlist', () => {
+    vercelTrack.mockClear();
+    const instance = createAnalytics(vercelAnalyticsProvider);
+
+    expect(instance.track({ name: 'landing_view', payload: { username: 'atlas-coder' } })).toBe(false);
+    expect(instance.track({ name: 'profile_viewed', payload: {} })).toBe(false);
+    expect(vercelTrack).not.toHaveBeenCalled();
   });
 });

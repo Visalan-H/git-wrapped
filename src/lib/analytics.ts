@@ -1,3 +1,4 @@
+import { track as vercelTrack, type BeforeSendEvent } from '@vercel/analytics';
 import { z } from 'zod';
 
 import { PUBLIC_API_ERROR_CODES } from '../../shared/constants';
@@ -37,7 +38,7 @@ export const analyticsEventSchema = z.discriminatedUnion('name', [
 
 export type AnalyticsEvent = z.infer<typeof analyticsEventSchema>;
 
-/** Implement this adapter with an approved provider (Vercel Analytics by default). */
+/** Adapter for an approved analytics provider. Vercel Analytics is the default. */
 export interface AnalyticsProvider {
   track(event: AnalyticsEvent): void | Promise<void>;
 }
@@ -107,5 +108,63 @@ export function createAnalytics(
   };
 }
 
-/** The default application instance is inert until an approved provider is wired in. */
-export const analytics = createAnalytics();
+/**
+ * Sends schema-validated events to Vercel Analytics. It receives only parsed
+ * events, so it forwards the event name and the validated payload and nothing
+ * else. Outside production the Analytics component is not mounted, so
+ * `window.va` is unset and the call does nothing.
+ */
+export const vercelAnalyticsProvider: AnalyticsProvider = {
+  track(event) {
+    const payload: Record<string, string | number> = event.payload;
+    if (Object.keys(payload).length === 0) {
+      vercelTrack(event.name);
+      return;
+    }
+
+    vercelTrack(event.name, payload);
+  },
+};
+
+const WRAPPED_USERNAME_PLACEHOLDER = '/wrapped/[username]';
+
+function decodePath(pathname: string): string {
+  try {
+    return decodeURIComponent(pathname);
+  } catch {
+    return pathname;
+  }
+}
+
+/**
+ * Rewrites any `/wrapped/<name>` URL to `/wrapped/[username]` and drops its
+ * query string and hash, so a GitHub username never reaches the provider.
+ * The router matches case-insensitively, ignores repeated slashes and decodes
+ * the path, so this does too. Other URLs pass through unchanged.
+ */
+export function scrubAnalyticsUrl(url: string): string {
+  const hasScheme = /^[a-z][a-z\d+.-]*:/i.test(url);
+  let parsed: URL;
+  try {
+    // Treat a leading `//` as a path, as the router does, not as a host.
+    parsed = new URL(hasScheme || !url.startsWith('/') ? url : `http://localhost${url}`, 'http://localhost');
+  } catch {
+    return url;
+  }
+
+  const segments = decodePath(parsed.pathname)
+    .split('/')
+    .filter((segment) => segment !== '');
+  if (segments.length < 2 || segments[0]?.toLowerCase() !== 'wrapped') {
+    return url;
+  }
+
+  return `${hasScheme ? parsed.origin : ''}${WRAPPED_USERNAME_PLACEHOLDER}`;
+}
+
+/** The `beforeSend` handler for the Analytics component. */
+export function scrubAnalyticsEvent(event: BeforeSendEvent): BeforeSendEvent {
+  return { ...event, url: scrubAnalyticsUrl(event.url) };
+}
+
+export const analytics = createAnalytics(vercelAnalyticsProvider);
