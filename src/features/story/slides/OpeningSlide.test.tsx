@@ -8,7 +8,7 @@ describe('OpeningSlide', () => {
     render(<OpeningSlide data={buildWrappedFixture()} />);
 
     expect(screen.getByText(/atlas coder/i)).toBeInTheDocument();
-    expect(screen.getByText(/@atlas-coder/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '@atlas-coder' })).toBeInTheDocument();
     expect(screen.getByText(/2026 in code/)).toBeInTheDocument();
   });
 

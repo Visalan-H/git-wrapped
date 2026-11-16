@@ -1,9 +1,10 @@
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import type { PublicApiError } from '../../../shared/contracts';
 import { PUBLIC_API_ERROR_MESSAGES } from '../../../shared/constants';
 import { Button } from '../../components/ui/Button';
-import { StatusMessage } from '../../components/ui/StatusMessage';
+import { productConfig } from '../../config/product';
 
 export interface ErrorStateProps {
   code: PublicApiError['code'];
@@ -28,37 +29,88 @@ function titleForCode(code: PublicApiError['code']): string {
       return 'Individual accounts only';
     case 'INVALID_USERNAME':
       return 'That username doesn’t look right';
+    case 'GITHUB_RATE_LIMITED':
+    case 'REQUEST_RATE_LIMITED':
+      return 'Too fast. Give it a moment';
     default:
       return 'Something got in the way';
   }
 }
 
+function useCountdown(seconds: number | undefined): number | undefined {
+  const [remaining, setRemaining] = useState(seconds);
+
+  useEffect(() => {
+    setRemaining(seconds);
+    if (!seconds) return;
+    const id = window.setInterval(() => {
+      setRemaining((value) => {
+        if (value === undefined || value <= 1) {
+          window.clearInterval(id);
+          return 0;
+        }
+        return value - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [seconds]);
+
+  return remaining;
+}
+
 export function ErrorState({ code, retryAfterSeconds, retry, username }: ErrorStateProps) {
   const navigate = useNavigate();
+  const remaining = useCountdown(retryAfterSeconds);
   const isCorrectable = code === 'NOT_FOUND' || code === 'INVALID_USERNAME' || code === 'UNSUPPORTED_ACCOUNT_TYPE';
   const isRetryable = RETRYABLE_CODES.has(code);
+  const isRateLimited = code === 'GITHUB_RATE_LIMITED' || code === 'REQUEST_RATE_LIMITED';
+  const showCountdown = isRateLimited && remaining !== undefined;
 
   return (
-    <main className="showcase showcase--centered full-viewport-panel">
-      <div className="showcase__controls">
-        <StatusMessage title={titleForCode(code)} tone="error">
-          {PUBLIC_API_ERROR_MESSAGES[code]}
-          {retryAfterSeconds ? ` Try again in about ${retryAfterSeconds} seconds.` : null}
-        </StatusMessage>
-        <div className="showcase__actions">
-          {isCorrectable ? (
-            <Button onClick={() => navigate('/')} tone="secondary">
-              Try a different username
-            </Button>
-          ) : null}
+    <main className={`state state--error state--${isCorrectable ? 'missing' : isRateLimited ? 'limited' : 'down'}`}>
+      <p className="state__brand">
+        <span>{productConfig.name}</span>
+        <span>Searching for @{username}.</span>
+      </p>
+
+      <div aria-hidden="true" className="error__art">
+        {showCountdown ? (
+          <p className="error__count">
+            {remaining}
+            <span>sec</span>
+          </p>
+        ) : isCorrectable ? (
+          <p className="error__handle">@{username}</p>
+        ) : (
+          <p className="error__handle error__handle--plain">No signal</p>
+        )}
+      </div>
+
+      <div className="state__copy">
+        <div aria-live="assertive" className="error__message" role="alert">
+          <h1 className="state__title">{titleForCode(code)}</h1>
+          <p className="state__voice">
+            {PUBLIC_API_ERROR_MESSAGES[code]}
+            {retryAfterSeconds ? ` Try again in about ${retryAfterSeconds} seconds.` : null}
+          </p>
+        </div>
+        <div className="state__actions">
           {isRetryable ? (
             <Button onClick={retry} tone="primary">
               Try again
             </Button>
           ) : null}
+          {isCorrectable ? (
+            <Button onClick={() => navigate('/')} tone="primary">
+              Try a different username
+            </Button>
+          ) : (
+            <Button onClick={() => navigate('/')} tone="secondary">
+              Back to the start
+            </Button>
+          )}
         </div>
       </div>
-      <p className="landing__disclosure">Searching for @{username}.</p>
     </main>
   );
 }

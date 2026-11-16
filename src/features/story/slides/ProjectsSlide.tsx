@@ -1,31 +1,91 @@
+import type { CSSProperties } from 'react';
+
 import type { WrappedResponseV1 } from '../../../../shared/contracts';
+import { fitSize, order, sizeStyle } from '../art/fit';
+import { Rise } from '../art/type';
 
 export interface ProjectsSlideProps {
   data: WrappedResponseV1;
 }
 
+function commits(count: number): string {
+  return `${count.toLocaleString('en-US')} commit contribution${count === 1 ? '' : 's'}`;
+}
+
+/** Lets a long repository name wrap after its separators instead of overflowing. */
+function breakable(name: string) {
+  return name.split(/(?<=[-_.])/).map((part, index) => (
+    <span key={index}>
+      {index > 0 ? <wbr /> : null}
+      {part}
+    </span>
+  ));
+}
+
 export function ProjectsSlide({ data }: ProjectsSlideProps) {
   const { repositories, repositoriesCreated } = data;
+  const ranked = repositories.available ? repositories.values : [];
+  const [first, ...rest] = ranked;
+  const largest = Math.max(1, ...ranked.map((repository) => repository.commitContributions));
+  const longestPart = first ? first.name.split(/[-_.]/).reduce((a, b) => (b.length > a.length ? b : a), '') : '';
 
   return (
     <div className="slide slide--projects">
-      {repositories.available && repositories.values.length > 0 ? (
+      {first ? (
         <ol className="slide__repo-list">
-          {repositories.values.map((repository) => (
-            <li key={`${repository.owner}/${repository.name}`}>
+          <li className="projects__top">
+            <p className="voice">
+              <Rise i={1}>Most of your commits went to</Rise>
+            </p>
+            <a
+              aria-label={`${first.owner}/${first.name}`}
+              className="projects__top-link"
+              href={first.githubUrl}
+              rel="noreferrer"
+              style={sizeStyle(fitSize(longestPart, { max: 30, min: 11, emPerChar: 0.52, maxWidth: 86 }))}
+              target="_blank"
+            >
+              <span className="projects__owner">{first.owner}/</span>
+              <span className="projects__name">{breakable(first.name)}</span>
+            </a>
+            <span className="label">{commits(first.commitContributions)}</span>
+          </li>
+          {rest.map((repository, index) => (
+            <li
+              className="projects__row"
+              key={`${repository.owner}/${repository.name}`}
+              style={
+                { ...order(index + 3), '--share': (repository.commitContributions / largest).toFixed(4) } as CSSProperties
+              }
+            >
+              <span aria-hidden="true" className="projects__rank">
+                {repository.rank}
+              </span>
               <a href={repository.githubUrl} rel="noreferrer" target="_blank">
                 {repository.owner}/{repository.name}
               </a>
-              <span>{repository.commitContributions} commit contributions</span>
+              <span className="label">{commits(repository.commitContributions)}</span>
+              <span aria-hidden="true" className="projects__bar" />
             </li>
           ))}
         </ol>
       ) : (
-        <p>No ranked public repository commits yet this year.</p>
+        <p className="voice projects__none">No ranked public repository commits yet this year.</p>
       )}
 
       {repositoriesCreated.available ? (
-        <p>{repositoriesCreated.count} public repositories started this year.</p>
+        <p className="projects__created">
+          <span className="visually-hidden">
+            {repositoriesCreated.count} public {repositoriesCreated.count === 1 ? 'repository' : 'repositories'} started
+            this year.
+          </span>
+          <span aria-hidden="true" className="projects__created-count">
+            {repositoriesCreated.count}
+          </span>
+          <span aria-hidden="true">
+            public {repositoriesCreated.count === 1 ? 'repository' : 'repositories'} started this year.
+          </span>
+        </p>
       ) : null}
     </div>
   );

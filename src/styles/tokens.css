@@ -1,59 +1,32 @@
 :root {
-  --color-ink: #18212f;
-  --color-ink-muted: #536174;
-  --color-paper: #fffdf7;
-  --color-paper-strong: #ffffff;
-  --color-lime: #c9f247;
-  --color-coral: #ff7565;
-  --color-sky: #6bd6ff;
-  --color-violet: #7c6cff;
-  --color-sun: #ffca4a;
-  --color-success: #087443;
-  --color-warning: #8a4b00;
-  --color-danger: #b42318;
-  --color-border: #c8d0d9;
-  --color-focus: #155eef;
-  --color-focus-ring: #ffffff;
-  --color-surface-info: #e0f5ff;
-  --color-surface-success: #e2f8bd;
-  --color-surface-warning: #fff0ba;
-  --color-surface-danger: #ffe6df;
+  /* The ink set. Every surface is one flat ground and one ink, like a two-colour print. */
+  --paper: #f3eee2;
+  --black: #141414;
+  --vermilion: #ff4b1f;
+  --vermilion-ink: #160b07;
+  --cobalt: #1b2a9c;
+  --forest: #0e3b2e;
+  --sun: #ffd84a;
+  --pink: #f2b8c6;
+  --burgundy: #5a0f2e;
 
-  --font-display: "Space Grotesk Variable", "Trebuchet MS", "Avenir Next", sans-serif;
-  --font-body: "Inter Variable", "Avenir Next", "Segoe UI", sans-serif;
-  --font-code: "JetBrains Mono", "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+  --ground: var(--paper);
+  --ink: var(--black);
+  --accent: var(--vermilion);
 
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 0.75rem;
-  --space-4: 1rem;
-  --space-5: 1.5rem;
-  --space-6: 2rem;
-  --space-7: 3rem;
-  --space-8: 4.5rem;
+  --font-display: 'Archivo Variable', 'Arial Narrow', 'Helvetica Neue', Arial, sans-serif;
+  --font-voice: 'Instrument Serif', 'Iowan Old Style', Georgia, serif;
+  --font-code: 'Martian Mono Variable', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
-  --radius-small: 0.5rem;
-  --radius-medium: 1rem;
-  --radius-large: 1.75rem;
-  --radius-pill: 999px;
-
-  --shadow-crisp: 0.25rem 0.25rem 0 var(--color-ink);
-  --shadow-lift: 0.5rem 0.625rem 0 rgb(24 33 47 / 16%);
-  --shadow-focus: 0 0 0 0.2rem var(--color-focus-ring), 0 0 0 0.4rem var(--color-focus);
-  --layer-base: 0;
-  --layer-raised: 1;
-  --layer-overlay: 10;
-
-  --duration-instant: 100ms;
-  --duration-fast: 180ms;
-  --duration-normal: 320ms;
-  --duration-slow: 700ms;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-swap: cubic-bezier(0.77, 0, 0.18, 1);
+  --ease-settle: cubic-bezier(0.34, 1.4, 0.64, 1);
 
-  --viewport-safe-top: max(var(--space-4), env(safe-area-inset-top));
-  --viewport-safe-right: max(var(--space-4), env(safe-area-inset-right));
-  --viewport-safe-bottom: max(var(--space-4), env(safe-area-inset-bottom));
-  --viewport-safe-left: max(var(--space-4), env(safe-area-inset-left));
-  --content-inline: min(100% - (var(--viewport-safe-left) + var(--viewport-safe-right)), 72rem);
+  --tap: 44px;
+  --min-text: 11px;
+
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
 }

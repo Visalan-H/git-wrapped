@@ -2,11 +2,10 @@ import { useEffect, useId, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { isGitHubUsername } from '../../../shared/contracts';
-import { Button } from '../../components/ui/Button';
-import { CodeMotif } from '../../components/ui/CodeMotif';
-import { TextInput } from '../../components/ui/TextInput';
 import { productConfig } from '../../config/product';
 import { analytics } from '../../lib/analytics';
+import { StoryPreview } from '../story/StoryPreview';
+import { sampleReport } from './sampleReport';
 
 function normalizeUsername(rawInput: string): string {
   return rawInput.trim().replace(/^@/, '');
@@ -15,6 +14,8 @@ function normalizeUsername(rawInput: string): string {
 export function Landing() {
   const navigate = useNavigate();
   const inputId = useId();
+  const hintId = useId();
+  const errorId = useId();
   const [rawInput, setRawInput] = useState('');
   const [error, setError] = useState<string | undefined>(undefined);
 
@@ -38,34 +39,64 @@ export function Landing() {
   }
 
   return (
-    <main className="showcase full-viewport-panel">
-      <CodeMotif className="showcase__motif" />
-      <p className="eyebrow">{productConfig.reportingYear}</p>
-      <h1>{productConfig.name}</h1>
-      <p className="showcase__lede">Your {productConfig.reportingYear} in code, wrapped.</p>
+    <main className="landing">
+      <div className="landing__pitch">
+        <p className="landing__brand">
+          <span>{productConfig.name}</span>
+          <span>{productConfig.reportingYear}</span>
+        </p>
 
-      <form className="showcase__controls" noValidate onSubmit={handleSubmit}>
-        <TextInput
-          error={error}
-          hint="Letters, numbers, and single hyphens. We'll add the @ for you."
-          id={inputId}
-          label="GitHub username"
-          onChange={(event) => setRawInput(event.target.value)}
-          placeholder="octocat"
-          required
-          value={rawInput}
-        />
-        <div className="showcase__actions">
-          <Button tone="primary" type="submit">
-            Generate my Wrapped
-          </Button>
-        </div>
-      </form>
+        <h1 className="landing__title">
+          Your {productConfig.reportingYear} in code, <em>wrapped.</em>
+        </h1>
 
-      <p className="landing__disclosure">{productConfig.publicDataDisclaimer}</p>
-      <p className="landing__disclosure">
-        The story lives at a public URL that anyone with the link can open.
-      </p>
+        <form className="landing__form" noValidate onSubmit={handleSubmit}>
+          <label className="landing__label" htmlFor={inputId}>
+            GitHub username
+          </label>
+          <div className={error ? 'landing__field landing__field--invalid' : 'landing__field'}>
+            <span aria-hidden="true" className="landing__at">
+              @
+            </span>
+            <input
+              aria-describedby={error ? `${hintId} ${errorId}` : hintId}
+              aria-invalid={error ? true : undefined}
+              autoCapitalize="none"
+              autoComplete="off"
+              autoCorrect="off"
+              className="landing__input"
+              id={inputId}
+              onChange={(event) => setRawInput(event.target.value)}
+              placeholder="octocat"
+              required
+              spellCheck={false}
+              value={rawInput}
+            />
+            <button className="landing__submit" type="submit">
+              <span>Generate my Wrapped</span>
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M4 12h15M13 5l7 7-7 7" />
+              </svg>
+            </button>
+          </div>
+          {error ? (
+            <p className="landing__error" id={errorId} role="alert">
+              {error}
+            </p>
+          ) : null}
+          <p className="landing__hint" id={hintId}>
+            {productConfig.publicDataDisclaimer} The story lives at a public URL that anyone with the link can
+            open.
+          </p>
+        </form>
+      </div>
+
+      <div className="landing__preview">
+        <StoryPreview data={sampleReport} />
+        <p aria-hidden="true" className="landing__preview-note">
+          Sample story. Yours is drawn from your own year.
+        </p>
+      </div>
     </main>
   );
 }

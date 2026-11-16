@@ -7,7 +7,8 @@ describe('AtAGlanceSlide', () => {
   it('shows the total contributions as the dominant statistic', () => {
     render(<AtAGlanceSlide data={buildWrappedFixture({ totals: { ...buildWrappedFixture().totals, contributions: 1234 } })} />);
 
-    expect(screen.getByText('1,234')).toBeInTheDocument();
+    expect(screen.getByText('1,234', { selector: '.visually-hidden' })).toBeInTheDocument();
+    expect(screen.getByText(/public contributions in 2026/i)).toBeInTheDocument();
   });
 
   it('shows every available contribution type, including a genuine zero', () => {

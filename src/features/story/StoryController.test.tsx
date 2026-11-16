@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { vi } from 'vitest';
+import { afterEach, vi } from 'vitest';
 
 import { StoryController, type StorySlideDefinition } from './StoryController';
 
@@ -137,5 +137,128 @@ describe('StoryController', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Next slide' }));
 
     expect(screen.getByText('Heading b')).toHaveFocus();
+  });
+});
+
+describe('StoryController autoplay', () => {
+  function allowMotion() {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: false,
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const fill = () => document.querySelector('.story__segment-fill');
+  const story = () => document.querySelector('.story')!;
+
+  it('stays still and offers no pause control when motion is reduced', () => {
+    renderController();
+
+    expect(fill()).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Pause story' })).not.toBeInTheDocument();
+    expect(story()).toHaveAttribute('data-playing', 'false');
+  });
+
+  it('advances when the progress segment finishes, without stealing focus', () => {
+    allowMotion();
+    renderController();
+    expect(story()).toHaveAttribute('data-playing', 'true');
+
+    fireEvent.animationEnd(fill()!);
+
+    expect(screen.getByText('Slide 2 of 3')).toBeInTheDocument();
+    expect(screen.getByText('Heading b')).not.toHaveFocus();
+  });
+
+  it('stops on the last slide', () => {
+    allowMotion();
+    renderController(['a', 'b']);
+
+    fireEvent.animationEnd(fill()!);
+
+    expect(screen.getByText('Slide 2 of 2')).toBeInTheDocument();
+    expect(fill()).not.toBeInTheDocument();
+    expect(story()).toHaveAttribute('data-playing', 'false');
+  });
+
+  it('pauses and resumes from the pause control', () => {
+    allowMotion();
+    renderController();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pause story' }));
+    expect(story()).toHaveAttribute('data-playing', 'false');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Play story' }));
+    expect(story()).toHaveAttribute('data-playing', 'true');
+  });
+
+  it('pauses while a tap zone is held, and a long hold does not turn the page', () => {
+    allowMotion();
+    renderController();
+    const next = screen.getByRole('button', { name: 'Next slide' });
+    const clock = vi.spyOn(performance, 'now');
+
+    clock.mockReturnValue(1000);
+    fireEvent.pointerDown(next);
+    expect(story()).toHaveAttribute('data-playing', 'false');
+
+    clock.mockReturnValue(1900);
+    fireEvent.pointerUp(next);
+    fireEvent.click(next);
+
+    expect(story()).toHaveAttribute('data-playing', 'true');
+    expect(screen.getByText('Slide 1 of 3')).toBeInTheDocument();
+
+    clock.mockReturnValue(2000);
+    fireEvent.pointerDown(next);
+    clock.mockReturnValue(2080);
+    fireEvent.pointerUp(next);
+    fireEvent.click(next);
+    expect(screen.getByText('Slide 2 of 3')).toBeInTheDocument();
+    clock.mockRestore();
+  });
+
+  it('hands control to the keyboard: arrow keys pause the timer', () => {
+    allowMotion();
+    renderController();
+
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+
+    expect(screen.getByText('Slide 2 of 3')).toBeInTheDocument();
+    expect(story()).toHaveAttribute('data-playing', 'false');
+  });
+
+  it('leaves the space key to a focused control', () => {
+    renderController();
+
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Exit story' }), { key: ' ' });
+
+    expect(screen.getByText('Slide 1 of 3')).toBeInTheDocument();
+  });
+
+  it('exits on Escape', () => {
+    const { onExit } = renderController();
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+
+    expect(onExit).toHaveBeenCalledOnce();
+  });
+
+  it('marks finished, current and upcoming segments', () => {
+    renderController();
+    fireEvent.click(screen.getByRole('button', { name: 'Next slide' }));
+
+    const segments = [...document.querySelectorAll('.story__segment')].map((segment) => segment.className);
+    expect(segments).toEqual([
+      'story__segment story__segment--done',
+      'story__segment story__segment--current',
+      'story__segment',
+    ]);
   });
 });

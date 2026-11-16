@@ -13,7 +13,7 @@ describe('RhythmSlide', () => {
       />,
     );
 
-    expect(screen.getByText(/most active around 10:00 pm utc/i)).toBeInTheDocument();
+    expect(screen.getByText(/peak around 22:00 utc/i)).toBeInTheDocument();
   });
 
   it('shows a broad band when only the band is trustworthy', () => {
@@ -25,7 +25,8 @@ describe('RhythmSlide', () => {
       />,
     );
 
-    expect(screen.getByText(/most active late at night \(utc\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/peak between 22:00 and 04:59 utc/i)).toBeInTheDocument();
+    expect(screen.queryByText(/night|morning|evening|afternoon/i)).not.toBeInTheDocument();
   });
 
   it('centers on the archetype when no timestamp insight is trustworthy', () => {
@@ -37,7 +38,36 @@ describe('RhythmSlide', () => {
       />,
     );
 
-    expect(screen.queryByText(/most active/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/utc/i)).not.toBeInTheDocument();
     expect(screen.getByText('The Builder')).toBeInTheDocument();
+  });
+
+  it('names the busiest weekday and sizes each day from the calendar', () => {
+    const { container } = render(
+      <RhythmSlide
+        data={buildWrappedFixture({
+          calendar: [
+            { date: '2026-01-06', count: 16, weekday: 2 },
+            { date: '2026-01-07', count: 4, weekday: 3 },
+          ],
+          busiestWeekdays: { weekdays: [2], count: 16, isTie: false },
+        })}
+      />,
+    );
+
+    expect(screen.getByText('Tuesday is your busiest day of the week.')).toBeInTheDocument();
+    expect(screen.getByRole('listitem', { name: 'Tuesday: 16 contributions' })).toHaveClass('rhythm__dot--peak');
+    const scales = [...container.querySelectorAll<HTMLElement>('.rhythm__dot')].map((dot) =>
+      Number(dot.style.getPropertyValue('--scale')),
+    );
+    expect(scales).toEqual([0, 0, 1, 0.5, 0, 0, 0]);
+  });
+
+  it('uses neutral tied copy for multiple busiest weekdays', () => {
+    render(
+      <RhythmSlide data={buildWrappedFixture({ busiestWeekdays: { weekdays: [1, 3, 5], count: 10, isTie: true } })} />,
+    );
+
+    expect(screen.getByText(/equally active on monday, wednesday and friday/i)).toBeInTheDocument();
   });
 });

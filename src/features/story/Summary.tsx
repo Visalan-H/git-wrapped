@@ -1,5 +1,7 @@
 import type { WrappedResponseV1 } from '../../../shared/contracts';
 import { Button } from '../../components/ui/Button';
+import { describeActivityTime } from './activityTime';
+import { reportTitle } from './storyModel';
 
 export interface SummaryProps {
   data: WrappedResponseV1;
@@ -20,7 +22,7 @@ export function Summary({ data, onReturn }: SummaryProps) {
       </Button>
 
       <h1>
-        {data.profile.displayName ?? data.profile.login}&apos;s {data.reporting.displayLabel}
+        {reportTitle(data)}
       </h1>
       <p>
         <a href={data.profile.githubUrl} rel="noreferrer" target="_blank">
@@ -75,15 +77,11 @@ export function Summary({ data, onReturn }: SummaryProps) {
 
       <h2>Coding rhythm</h2>
       {data.activityTime.available ? (
-        <p>
-          {data.activityTime.value.kind === 'PEAK_HOUR'
-            ? `Peak activity around ${data.activityTime.value.utcHour}:00 UTC.`
-            : `Most active during the ${data.activityTime.value.band.toLowerCase()} UTC band.`}
-        </p>
+        <p>{describeActivityTime(data.activityTime.value)}</p>
       ) : (
         <p>Not enough trustworthy timestamp data to show a rhythm.</p>
       )}
-      <p>Archetype: {data.archetype.displayName} &mdash; {data.archetype.explanation}</p>
+      <p>Archetype: {data.archetype.displayName}. {data.archetype.explanation}</p>
 
       <h2>Languages</h2>
       {data.languages.available ? (
@@ -111,8 +109,8 @@ export function Summary({ data, onReturn }: SummaryProps) {
             <li key={`${repository.owner}/${repository.name}`}>
               <a href={repository.githubUrl} rel="noreferrer" target="_blank">
                 {repository.owner}/{repository.name}
-              </a>{' '}
-              &mdash; {repository.commitContributions} commit contributions
+              </a>
+              : {repository.commitContributions} commit contributions
             </li>
           ))}
         </ul>
