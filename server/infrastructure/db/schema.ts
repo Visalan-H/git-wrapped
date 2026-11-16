@@ -1,4 +1,4 @@
-import { jsonb, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
+import { index, integer, jsonb, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
 
 /**
  * A plain key/value cache table. `key` is the wrapped-response cache key
@@ -11,3 +11,18 @@ export const wrappedCache = pgTable('wrapped_cache', {
   value: jsonb('value').notNull(),
   expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
 });
+
+/**
+ * One fixed-window counter per hashed rate-limit key. `resetAt` is the end of
+ * the current window; once it passes, the next hit starts a new window at 1.
+ * The index on `resetAt` keeps the expired-row cleanup cheap.
+ */
+export const rateLimits = pgTable(
+  'rate_limits',
+  {
+    key: text('key').primaryKey(),
+    count: integer('count').notNull(),
+    resetAt: timestamp('reset_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [index('rate_limits_reset_at_idx').on(table.resetAt)],
+);
