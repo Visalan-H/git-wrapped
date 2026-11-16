@@ -113,35 +113,6 @@ export class InMemoryRateLimitStore implements RateLimitStore {
   }
 }
 
-/**
- * Production adapter for a Redis-backed atomic limiter supplied by the app.
- * An Upstash Ratelimit adapter can implement this tiny contract without making
- * the infrastructure layer depend on an optional package.
- */
-export interface AtomicRateLimitBackend {
-  consume(input: {
-    key: string;
-    limit: number;
-    windowMs: number;
-    algorithm: RateLimitAlgorithm;
-    now: number;
-  }): Promise<RateLimitStoreResult>;
-}
-
-export class RedisRateLimitStore implements RateLimitStore {
-  constructor(private readonly backend: AtomicRateLimitBackend) {}
-
-  consume(input: {
-    key: string;
-    limit: number;
-    windowMs: number;
-    algorithm: RateLimitAlgorithm;
-    now: number;
-  }): Promise<RateLimitStoreResult> {
-    return this.backend.consume(input);
-  }
-}
-
 export interface RateLimitIdentity {
   clientIp: string;
   username: string;
@@ -217,4 +188,23 @@ export function getVercelClientIp(headers: Record<string, string | string[] | un
   const forwarded = headers['x-forwarded-for'];
   const value = Array.isArray(forwarded) ? forwarded[0] : forwarded;
   return value?.split(',')[0]?.trim() || undefined;
+}
+
+export const DEVELOPMENT_RATE_LIMIT_SALT = 'development-only-salt';
+
+/**
+ * Picks the HMAC salt for rate-limit keys. Outside production a missing salt
+ * falls back to a development value. In production a missing, blank, or
+ * development salt throws, so a deployment never hashes identities with a
+ * value that is public in this repository.
+ */
+export function resolveRateLimitSalt(env: Record<string, string | undefined>): string {
+  const salt = env.RATE_LIMIT_SALT?.trim();
+  if (env.VERCEL_ENV === 'production') {
+    if (!salt || salt === DEVELOPMENT_RATE_LIMIT_SALT) {
+      throw new Error('RATE_LIMIT_SALT must be set to a private value when VERCEL_ENV is production.');
+    }
+    return salt;
+  }
+  return salt || DEVELOPMENT_RATE_LIMIT_SALT;
 }
