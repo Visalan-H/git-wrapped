@@ -12,6 +12,10 @@ describe('central product configuration', () => {
     });
   });
 
+  it('resolves the canonical base URL without a hardcoded domain', () => {
+    expect(productConfig.canonicalBaseUrl).not.toMatch(/example/);
+  });
+
   it('defines provisional thresholds in one typed configuration object', () => {
     expect(thresholds.archetypes.nightOwl.minimumShare).toBe(0.4);
     expect(thresholds.badges.polyglot.minimumLanguageShare).toBe(0.05);
