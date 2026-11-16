@@ -1,19 +1,16 @@
 /**
  * Provisional beta-calibration thresholds. Do not change these values without
  * validating them against representative public-data fixtures.
+ *
+ * There are no time-of-day archetypes. GitHub reports contribution events in
+ * UTC with no author offset, so an hour of the day cannot be placed in the
+ * author's local time.
  */
 export const thresholds = {
+  activityTime: {
+    minimumTimestampedActivities: 20,
+  },
   archetypes: {
-    nightOwl: {
-      minimumTimestampedActivities: 20,
-      minimumShare: 0.4,
-      utcHours: [22, 23, 0, 1, 2, 3, 4],
-    },
-    earlyBird: {
-      minimumTimestampedActivities: 20,
-      minimumShare: 0.4,
-      utcHours: [5, 6, 7, 8, 9],
-    },
     weekendWarrior: {
       minimumCalendarContributions: 20,
       minimumShare: 0.35,

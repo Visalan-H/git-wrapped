@@ -245,8 +245,6 @@ const repositoriesCreatedSchema = z.discriminatedUnion('available', [
 const archetypeSchema = z
   .object({
     id: z.enum([
-      'night-owl',
-      'early-bird',
       'weekend-warrior',
       'consistency-champion',
       'open-source-contributor',
