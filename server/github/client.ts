@@ -2,6 +2,7 @@ import axios, { type AxiosError, type AxiosInstance } from 'axios';
 import { z } from 'zod';
 import { githubUsernameSchema } from '../../shared/contracts.js';
 import {
+  GITHUB_COMMIT_REPOSITORIES_QUERY,
   GITHUB_CONTRIBUTION_EVENTS_PAGE_QUERY,
   GITHUB_USER_QUERY,
   GITHUB_USER_QUERY_VARIABLES,
@@ -94,12 +95,6 @@ const userOwnerSchema = z.object({
     totalIssueContributions: z.number().int().nonnegative(),
     totalPullRequestContributions: z.number().int().nonnegative(),
     totalPullRequestReviewContributions: z.number().int().nonnegative(),
-    commitContributionsByRepository: z.array(
-      z.object({
-        contributions: z.object({ totalCount: z.number().int().nonnegative() }),
-        repository: repositoryReferenceSchema,
-      }),
-    ),
     issueContributions: issueEventConnectionSchema,
     pullRequestContributions: pullRequestEventConnectionSchema,
     pullRequestReviewContributions: eventConnectionSchema,
@@ -132,6 +127,31 @@ const graphqlErrorsSchema = z.array(
   }),
 );
 type GraphqlError = z.infer<typeof graphqlErrorsSchema>[number];
+
+const commitRepositorySchema = z.object({
+  contributions: z.object({ totalCount: z.number().int().nonnegative() }),
+  repository: repositoryReferenceSchema,
+});
+type CommitRepository = z.infer<typeof commitRepositorySchema>;
+const commitRepositoriesResponseSchema = z.object({
+  data: z
+    .object({
+      user: z
+        .object({
+          contributionsCollection: z.object({
+            commitContributionsByRepository: z.array(commitRepositorySchema),
+          }),
+        })
+        .nullable(),
+    })
+    .nullable(),
+  errors: graphqlErrorsSchema.optional(),
+});
+
+/** Either the list, or why GitHub withheld it. Logged once the account is known to be a user. */
+type CommitRepositoriesResult =
+  | { items: CommitRepository[]; errors: GraphqlError[] }
+  | { items: null; errors: GraphqlError[]; shapeIssues: z.ZodIssue[] };
 
 const initialResponseSchema = z.object({
   data: z.object({
@@ -185,8 +205,8 @@ function readGraphqlErrors(raw: unknown): GraphqlError[] {
   return parsed.success ? parsed.data : [];
 }
 
-type UpstreamStage = 'initial' | 'event-page';
-type UpstreamOutcome = 'partial-data-kept' | 'rejected';
+type UpstreamStage = 'initial' | 'event-page' | 'commit-repositories';
+type UpstreamOutcome = 'partial-data-kept' | 'rejected' | 'section-dropped';
 
 /**
  * Records why GitHub's response was rejected or trimmed. Logs the error type
@@ -293,6 +313,31 @@ export function createGitHubGraphqlAdapter(options: GitHubGraphqlAdapterOptions 
     }
   }
 
+  /**
+   * Runs beside the user query. A GraphQL-level failure returns null items so
+   * the report still builds without per-repository commit counts. HTTP
+   * failures and rate limits still fail the request, as they would for the
+   * user query.
+   */
+  async function fetchCommitRepositories(
+    username: string,
+    window: GitHubReportingWindow,
+  ): Promise<CommitRepositoriesResult> {
+    const raw = await execute<unknown>(GITHUB_COMMIT_REPOSITORIES_QUERY, {
+      login: username,
+      from: window.from,
+      to: window.to,
+    });
+    const errors = readGraphqlErrors(raw);
+    if (hasRateLimitError(errors)) throw new GitHubAdapterError('RATE_LIMITED');
+
+    const parsed = commitRepositoriesResponseSchema.safeParse(raw);
+    if (!parsed.success) return { items: null, errors, shapeIssues: parsed.error.issues };
+    const items = parsed.data.data?.user?.contributionsCollection.commitContributionsByRepository;
+    if (items === undefined) return { items: null, errors, shapeIssues: [] };
+    return { items, errors };
+  }
+
   return {
     async fetchUser(username: string, window: GitHubReportingWindow): Promise<GitHubUserData> {
       if (!githubUsernameSchema.safeParse(username).success) {
@@ -301,13 +346,17 @@ export function createGitHubGraphqlAdapter(options: GitHubGraphqlAdapterOptions 
       assertReportingWindow(window);
 
       let initialRaw: unknown;
+      let commitRepositories: CommitRepositoriesResult;
       try {
-        initialRaw = await execute<unknown>(GITHUB_USER_QUERY, {
-          login: username,
-          from: window.from,
-          to: window.to,
-          ...GITHUB_USER_QUERY_VARIABLES,
-        });
+        [initialRaw, commitRepositories] = await Promise.all([
+          execute<unknown>(GITHUB_USER_QUERY, {
+            login: username,
+            from: window.from,
+            to: window.to,
+            ...GITHUB_USER_QUERY_VARIABLES,
+          }),
+          fetchCommitRepositories(username, window),
+        ]);
       } catch (error) {
         if (error instanceof GitHubAdapterError) throw error;
         throw new GitHubAdapterError('UNKNOWN');
@@ -319,7 +368,10 @@ export function createGitHubGraphqlAdapter(options: GitHubGraphqlAdapterOptions 
       const owner = initial.data.repositoryOwner;
       if (owner === null) {
         // A null owner next to errors means the lookup failed, not that the account is missing.
-        if (initialErrors.length > 0) throw new GitHubAdapterError('UNAVAILABLE');
+        if (initialErrors.length > 0) {
+          logUpstreamIssue('initial', 'rejected', initialErrors);
+          throw new GitHubAdapterError('UNAVAILABLE');
+        }
         throw new GitHubAdapterError('NOT_FOUND');
       }
       if (owner.__typename !== 'User') throw new GitHubAdapterError('UNSUPPORTED_ACCOUNT_TYPE');
@@ -331,6 +383,16 @@ export function createGitHubGraphqlAdapter(options: GitHubGraphqlAdapterOptions 
       }
 
       const collection = user.data.contributionsCollection;
+      if (commitRepositories.items === null) {
+        logUpstreamIssue(
+          'commit-repositories',
+          'section-dropped',
+          commitRepositories.errors,
+          commitRepositories.shapeIssues,
+        );
+      } else if (commitRepositories.errors.length > 0) {
+        logUpstreamIssue('commit-repositories', 'partial-data-kept', commitRepositories.errors);
+      }
       const events = [
         ...toContributionEvents(collection.issueContributions, 'ISSUE'),
         ...toContributionEvents(collection.pullRequestContributions, 'PULL_REQUEST'),
@@ -415,7 +477,7 @@ export function createGitHubGraphqlAdapter(options: GitHubGraphqlAdapterOptions 
           pullRequests: collection.totalPullRequestContributions,
           pullRequestReviews: collection.totalPullRequestReviewContributions,
         },
-        commitContributionsByRepository: collection.commitContributionsByRepository.map((item) => ({
+        commitContributionsByRepository: (commitRepositories.items ?? []).map((item) => ({
           repository: {
             nameWithOwner: item.repository.nameWithOwner,
             url: item.repository.url,

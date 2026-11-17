@@ -38,18 +38,6 @@ export const GITHUB_USER_QUERY = /* GraphQL */ `
           totalIssueContributions
           totalPullRequestContributions
           totalPullRequestReviewContributions
-          commitContributionsByRepository(maxRepositories: 100) {
-            contributions {
-              totalCount
-            }
-            repository {
-              nameWithOwner
-              url
-              owner {
-                login
-              }
-            }
-          }
           issueContributions(first: $eventPageSize) {
             pageInfo {
               hasNextPage
@@ -223,6 +211,34 @@ export const GITHUB_CONTRIBUTION_EVENTS_PAGE_QUERY = /* GraphQL */ `
       cost
       remaining
       resetAt
+    }
+  }
+`;
+
+/**
+ * Commit counts per repository, kept out of GITHUB_USER_QUERY on purpose.
+ * GitHub types this list as non-null, so when the token cannot read one of
+ * the repositories GitHub nulls the whole list, then every non-null parent up
+ * to the nearest nullable field. Inside the user query that wipes the entire
+ * profile. On its own it only loses this list.
+ */
+export const GITHUB_COMMIT_REPOSITORIES_QUERY = /* GraphQL */ `
+  query GitWrappedCommitRepositories($login: String!, $from: DateTime!, $to: DateTime!) {
+    user(login: $login) {
+      contributionsCollection(from: $from, to: $to) {
+        commitContributionsByRepository(maxRepositories: 100) {
+          contributions {
+            totalCount
+          }
+          repository {
+            nameWithOwner
+            url
+            owner {
+              login
+            }
+          }
+        }
+      }
     }
   }
 `;

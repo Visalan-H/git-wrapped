@@ -51,16 +51,6 @@ function userOwner(options: { hasNextPage?: boolean } = {}) {
       totalIssueContributions: 1,
       totalPullRequestContributions: 1,
       totalPullRequestReviewContributions: 1,
-      commitContributionsByRepository: [
-        {
-          contributions: { totalCount: 1 },
-          repository: {
-            nameWithOwner: 'octo-user/wrapped',
-            url: 'https://github.com/octo-user/wrapped',
-            owner: { login: 'octo-user' },
-          },
-        },
-      ],
       ...events,
     },
     repositories: {
@@ -110,10 +100,33 @@ function eventPage(hasNextPage: boolean) {
   };
 }
 
-function mockClient(...responses: object[]): { client: AxiosInstance; post: ReturnType<typeof vi.fn> } {
+function commitRepositoriesResponse() {
+  return {
+    data: {
+      user: {
+        contributionsCollection: {
+          commitContributionsByRepository: [{ contributions: { totalCount: 1 }, repository }],
+        },
+      },
+    },
+  };
+}
+
+/**
+ * Routes the commit-repositories query to its own mock so the main mock sees
+ * the user query and event pages in order, as before the split.
+ */
+function mockClient(...responses: object[]): {
+  client: AxiosInstance;
+  post: ReturnType<typeof vi.fn>;
+  commitPost: ReturnType<typeof vi.fn>;
+} {
   const post = vi.fn();
   for (const response of responses) post.mockResolvedValueOnce({ data: response });
-  return { client: { post } as unknown as AxiosInstance, post };
+  const commitPost = vi.fn().mockResolvedValue({ data: commitRepositoriesResponse() });
+  const route = (url: string, body: { query: string }, config: unknown) =>
+    body.query.includes('GitWrappedCommitRepositories') ? commitPost(url, body, config) : post(url, body, config);
+  return { client: { post: route } as unknown as AxiosInstance, post, commitPost };
 }
 
 describe('GitHub GraphQL adapter', () => {
@@ -185,6 +198,53 @@ describe('GitHub GraphQL adapter', () => {
     expect(logged).toContain('FORBIDDEN');
     expect(logged).not.toContain('private-repository-name');
     warn.mockRestore();
+  });
+
+  it('builds the report without commit repositories when GitHub withholds them', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { client, commitPost } = mockClient(initialResponse());
+    commitPost.mockResolvedValueOnce({
+      data: {
+        data: { user: null },
+        errors: [
+          {
+            type: 'FORBIDDEN',
+            message: 'private-repository-name must not reach the log',
+            path: ['user', 'contributionsCollection', 'commitContributionsByRepository'],
+          },
+        ],
+      },
+    });
+    const adapter = createGitHubGraphqlAdapter({ httpClient: client, getToken: () => 'test-token' });
+
+    const result = await adapter.fetchUser('octo-user', window);
+
+    expect(result.profile.login).toBe('octo-user');
+    expect(result.commitContributionsByRepository).toEqual([]);
+    expect(result.contributionEvents).toHaveLength(3);
+    const logged = warn.mock.calls.flat().join(' ');
+    expect(logged).toContain('section-dropped');
+    expect(logged).toContain('commitContributionsByRepository');
+    expect(logged).not.toContain('private-repository-name');
+    warn.mockRestore();
+  });
+
+  it('keeps commit repositories when GitHub returns them', async () => {
+    const { client } = mockClient(initialResponse());
+    const adapter = createGitHubGraphqlAdapter({ httpClient: client, getToken: () => 'test-token' });
+
+    const result = await adapter.fetchUser('octo-user', window);
+
+    expect(result.commitContributionsByRepository).toEqual([
+      {
+        repository: {
+          nameWithOwner: 'octo-user/wrapped',
+          url: 'https://github.com/octo-user/wrapped',
+          ownerLogin: 'octo-user',
+        },
+        contributions: 1,
+      },
+    ]);
   });
 
   it('reports the account as unavailable, not missing, when the owner is null beside errors', async () => {
