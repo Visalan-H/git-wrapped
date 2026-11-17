@@ -1,5 +1,7 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 
+import { buildFinaleCardModel } from '../../../../shared/finaleCardModel';
+import { renderFinaleCardSvg } from '../../../../shared/finaleCardSvg';
 import { buildWrappedFixture } from '../../../../tests/fixtures';
 import { FinaleSlide } from './FinaleSlide';
 
@@ -39,12 +41,13 @@ describe('FinaleSlide', () => {
     expect(screen.getByRole('button', { name: 'Download PNG' })).toBeInTheDocument();
   });
 
-  it('shows an initials fallback when the avatar fails to load', () => {
-    render(<FinaleSlide data={buildWrappedFixture()} />);
+  it('shows the same poster the card endpoint serves', () => {
+    const data = buildWrappedFixture();
+    const { container } = render(<FinaleSlide data={data} />);
 
-    fireEvent.error(document.querySelector('.slide__avatar')!);
-
-    expect(document.querySelector('.slide__avatar')).not.toBeInTheDocument();
-    expect(screen.getByText('A')).toBeInTheDocument();
+    const expected = document.createElement('div');
+    expected.innerHTML = renderFinaleCardSvg(buildFinaleCardModel(data));
+    expect(container.querySelector('.finale__sheet')!.innerHTML).toBe(expected.innerHTML);
+    expect(container.querySelector('.finale__sheet')).toHaveAttribute('aria-hidden', 'true');
   });
 });

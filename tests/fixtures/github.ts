@@ -96,11 +96,11 @@ export const boundaryStreakGraphqlFixture = buildGitHubUserResponse({
   login: 'boundary-beacon',
   calendar: [calendarEntry('2025-12-31', 3), calendarEntry('2026-01-01', 4), calendarEntry('2026-01-02', 5)],
 });
-export const nightOwlGraphqlFixture = buildGitHubUserResponse({
+export const lateUtcEventsGraphqlFixture = buildGitHubUserResponse({
   login: 'midnight-pixel',
   eventTimestamps: Array.from({ length: 5 }, (_, index) => timestamp('2026-04-10', 22 + (index % 2))),
 });
-export const earlyBirdGraphqlFixture = buildGitHubUserResponse({
+export const earlyUtcEventsGraphqlFixture = buildGitHubUserResponse({
   login: 'dawn-compiler',
   eventTimestamps: Array.from({ length: 5 }, (_, index) => timestamp('2026-04-10', 5 + (index % 2))),
 });
@@ -164,8 +164,8 @@ export const graphqlFixtures = {
   highVolumePaginatedGraphqlFixture,
   tiedActivityGraphqlFixture,
   boundaryStreakGraphqlFixture,
-  nightOwlGraphqlFixture,
-  earlyBirdGraphqlFixture,
+  lateUtcEventsGraphqlFixture,
+  earlyUtcEventsGraphqlFixture,
   weekendWarriorGraphqlFixture,
   consistencyChampionGraphqlFixture,
   openSourceContributorGraphqlFixture,

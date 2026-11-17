@@ -1,39 +1,47 @@
-import { useState } from 'react';
+import { useMemo } from 'react';
 
 import type { WrappedResponseV1 } from '../../../../shared/contracts';
+import { fillYear } from '../../../../shared/yearShape';
+import { Avatar } from '../art/Avatar';
+import { fitSize, sizeStyle } from '../art/fit';
+import { Rise } from '../art/type';
+import { YearSkyline } from '../art/YearArt';
 
 export interface OpeningSlideProps {
   data: WrappedResponseV1;
 }
 
 export function OpeningSlide({ data }: OpeningSlideProps) {
-  const [avatarFailed, setAvatarFailed] = useState(false);
   const displayName = data.profile.displayName ?? data.profile.login;
+  const days = useMemo(() => fillYear(data.calendar, data.reporting.year), [data.calendar, data.reporting.year]);
   const yearCopy = data.reporting.isYearToDate
     ? `${data.reporting.year} so far, in code`
     : `${data.reporting.year} in code`;
+  const longestWord = displayName.split(/\s+/).reduce((longest, word) => (word.length > longest.length ? word : longest), '');
 
   return (
     <div className="slide slide--opening">
-      {avatarFailed ? (
-        <div aria-hidden="true" className="slide__avatar-fallback">
-          {displayName.slice(0, 1).toUpperCase()}
-        </div>
-      ) : (
-        <img
-          alt={`${displayName}'s GitHub avatar`}
-          className="slide__avatar"
-          onError={() => setAvatarFailed(true)}
-          src={data.profile.avatarUrl}
-        />
-      )}
-      <p className="slide__display-name">{displayName}</p>
-      <p>
-        <a href={data.profile.githubUrl} rel="noreferrer" target="_blank">
+      <div className="opening__id">
+        <Avatar alt={`${displayName}'s GitHub avatar`} name={displayName} src={data.profile.avatarUrl} />
+        <a className="opening__login" href={data.profile.githubUrl} rel="noreferrer" target="_blank">
           @{data.profile.login}
         </a>
-        's {yearCopy}
+      </div>
+
+      <p aria-hidden="true" className="opening__year">
+        <Rise i={1}>{data.reporting.year}</Rise>
       </p>
+
+      <div className="opening__who">
+        <p className="slide__display-name" style={sizeStyle(fitSize(longestWord, { max: 17, min: 8, emPerChar: 0.5 }))}>
+          <Rise i={2}>{displayName}</Rise>
+        </p>
+        <p className="voice">
+          <Rise i={3}>{yearCopy}</Rise>
+        </p>
+      </div>
+
+      <YearSkyline className="opening__skyline" days={days} />
     </div>
   );
 }

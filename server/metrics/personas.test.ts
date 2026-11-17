@@ -2,25 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { thresholds } from '../../src/config/thresholds';
 import { selectPersonas, type PersonaSelectionInput } from './personas';
 
-const unavailableActivity = {
-  activityTime: {
-    available: false as const,
-    value: null,
-    sampleSize: 0,
-    isComplete: true,
-    reason: 'INSUFFICIENT_DATA' as const,
-  },
-  distribution: {
-    utcHourCounts: Array.from({ length: 24 }, () => 0),
-    utcBandCounts: { NIGHT: 0, MORNING: 0, AFTERNOON: 0, EVENING: 0 },
-  },
-};
-
 function input(overrides: Partial<PersonaSelectionInput> = {}): PersonaSelectionInput {
   return {
     calendar: [],
     longestStreak: { days: 0, from: null, to: null },
-    timestampActivity: unavailableActivity,
     externalContributionActivity: { available: false, reason: 'NOT_FETCHED' },
     commits: { available: true, count: 0 },
     pullRequests: { available: true, count: 0 },
@@ -31,38 +16,20 @@ function input(overrides: Partial<PersonaSelectionInput> = {}): PersonaSelection
   };
 }
 
-function timestampInput(hour: number, matching: number, total = 100): PersonaSelectionInput['timestampActivity'] {
-  const utcHourCounts = Array.from({ length: 24 }, () => 0);
-  utcHourCounts[hour] = matching;
-  utcHourCounts[12] = total - matching;
-  return {
-    activityTime: {
-      available: true,
-      value: { kind: 'PEAK_HOUR', utcHour: hour },
-      sampleSize: total,
-      isComplete: true,
-    },
-    distribution: {
-      utcHourCounts,
-      utcBandCounts: { NIGHT: 0, MORNING: 0, AFTERNOON: 0, EVENING: 0 },
-    },
-  };
-}
-
 describe('persona selection', () => {
-  it('uses strict timestamp-share boundaries for Night Owl and Early Bird', () => {
-    for (const [hour, id] of [[22, 'night-owl'], [5, 'early-bird']] as const) {
-      const select = (matching: number) => selectPersonas(input({ timestampActivity: timestampInput(hour, matching) })).archetype.id;
-      expect(select(39)).toBe('the-builder');
-      expect(select(40)).toBe('the-builder');
-      expect(select(41)).toBe(id);
+  it('never selects a time-of-day archetype, because event times carry no author offset', () => {
+    const ids = new Set<string>();
+    for (const streak of [0, 30]) {
+      for (const weekend of [0, 100]) {
+        ids.add(selectPersonas(input({
+          calendar: [{ date: '2026-01-03', count: weekend, weekday: 6 }, { date: '2026-01-05', count: 100 - weekend, weekday: 1 }],
+          longestStreak: streak === 0 ? { days: 0, from: null, to: null } : { days: streak, from: '2026-01-01', to: '2026-01-30' },
+        })).archetype.id);
+      }
     }
-  });
-
-  it('requires available, sufficiently sampled timestamp activity', () => {
-    const belowSample = timestampInput(22, 9, thresholds.archetypes.nightOwl.minimumTimestampedActivities - 1);
-    expect(selectPersonas(input({ timestampActivity: belowSample })).archetype.id).toBe('the-builder');
-    expect(selectPersonas(input({ timestampActivity: unavailableActivity })).archetype.id).toBe('the-builder');
+    expect([...ids].sort()).toEqual(['consistency-champion', 'the-builder', 'weekend-warrior']);
+    expect('nightOwl' in thresholds.archetypes).toBe(false);
+    expect('earlyBird' in thresholds.archetypes).toBe(false);
   });
 
   it('uses strict weekend-share and minimum-calendar boundaries', () => {
@@ -85,10 +52,9 @@ describe('persona selection', () => {
     expect(archetype(30)).toBe('consistency-champion');
     expect(archetype(31)).toBe('consistency-champion');
     expect(selectPersonas(input({
-      timestampActivity: timestampInput(22, 41),
       calendar: [{ date: '2026-01-03', count: 100, weekday: 6 }],
       longestStreak: { days: 30, from: '2026-01-01', to: '2026-01-30' },
-    })).archetype.id).toBe('night-owl');
+    })).archetype.id).toBe('weekend-warrior');
   });
 
   it('requires both external-activity thresholds for Open-Source Contributor', () => {

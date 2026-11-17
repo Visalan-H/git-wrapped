@@ -1,14 +1,7 @@
 import { thresholds } from '../../src/config/thresholds';
-import type {
-  ActivityTime,
-  CalendarEntry,
-  LongestStreak,
-  TimestampDistribution,
-} from './calendar';
+import type { CalendarEntry, LongestStreak } from './calendar';
 
 export type ArchetypeId =
-  | 'night-owl'
-  | 'early-bird'
   | 'weekend-warrior'
   | 'consistency-champion'
   | 'open-source-contributor'
@@ -56,18 +49,14 @@ export type LanguageMetrics =
   | { available: false; values: null; reason: string };
 
 /**
- * Inputs are the normalized outputs of the calendar, timestamp, repository,
- * language, and contribution-total metric stages. Timestamp distributions are
- * intentionally retained here because a peak hour alone cannot establish the
- * required Night Owl or Early Bird share.
+ * Inputs are the normalized outputs of the calendar, repository, language, and
+ * contribution-total metric stages. Event timestamps are not an input: they
+ * arrive in UTC without the author's offset, so they cannot support a claim
+ * about the time of day someone works.
  */
 export type PersonaSelectionInput = {
   calendar: readonly CalendarEntry[];
   longestStreak: LongestStreak;
-  timestampActivity: {
-    activityTime: ActivityTime;
-    distribution: TimestampDistribution;
-  };
   externalContributionActivity: ExternalContributionActivity;
   commits: MetricCount;
   pullRequests: MetricCount;
@@ -98,23 +87,6 @@ function sum(values: readonly number[]): number {
   return values.reduce((total, value) => total + value, 0);
 }
 
-function timestampShare(
-  distribution: TimestampDistribution,
-  hours: readonly number[],
-): { matched: number; total: number; share: number } | null {
-  if (
-    distribution.utcHourCounts.length !== 24
-    || distribution.utcHourCounts.some((count) => !isNonNegativeInteger(count))
-  ) {
-    return null;
-  }
-
-  const total = sum(distribution.utcHourCounts);
-  if (total === 0) return null;
-  const matched = sum(hours.map((hour) => distribution.utcHourCounts[hour]));
-  return { matched, total, share: matched / total };
-}
-
 function weekendShare(calendar: readonly CalendarEntry[]): { weekend: number; total: number; share: number } | null {
   if (calendar.some((entry) => !isNonNegativeInteger(entry.count) || entry.weekday < 0 || entry.weekday > 6)) {
     return null;
@@ -130,42 +102,7 @@ function formatPercent(value: number): string {
   return `${Math.round(value * 100)}%`;
 }
 
-function qualifiesTimestampArchetype(input: PersonaSelectionInput, id: 'night-owl' | 'early-bird') {
-  if (!input.timestampActivity.activityTime.available) return null;
-
-  const threshold = id === 'night-owl' ? thresholds.archetypes.nightOwl : thresholds.archetypes.earlyBird;
-  const share = timestampShare(input.timestampActivity.distribution, threshold.utcHours);
-  if (
-    share === null
-    || share.total < threshold.minimumTimestampedActivities
-    || share.share <= threshold.minimumShare
-  ) {
-    return null;
-  }
-  return share;
-}
-
 function selectArchetype(input: PersonaSelectionInput): PersonaArchetype {
-  const nightOwl = qualifiesTimestampArchetype(input, 'night-owl');
-  if (nightOwl) {
-    return {
-      id: 'night-owl',
-      displayName: 'Night Owl',
-      explanation: 'Your trustworthy timestamped public activity was concentrated late at night in UTC.',
-      evidence: [`${nightOwl.matched} of ${nightOwl.total} timestamped activities (${formatPercent(nightOwl.share)}) were from 22:00–04:59 UTC.`],
-    };
-  }
-
-  const earlyBird = qualifiesTimestampArchetype(input, 'early-bird');
-  if (earlyBird) {
-    return {
-      id: 'early-bird',
-      displayName: 'Early Bird',
-      explanation: 'Your trustworthy timestamped public activity was concentrated early in the UTC day.',
-      evidence: [`${earlyBird.matched} of ${earlyBird.total} timestamped activities (${formatPercent(earlyBird.share)}) were from 05:00–09:59 UTC.`],
-    };
-  }
-
   const weekend = weekendShare(input.calendar);
   if (
     weekend
@@ -278,8 +215,7 @@ function selectBadges(input: PersonaSelectionInput): PersonaBadge[] {
 
 /**
  * Selects exactly one archetype and at most two badges. Priority is fixed as
- * Night Owl, Early Bird, Weekend Warrior, Consistency Champion, Open-Source
- * Contributor, Builder; badges are Daily Driver, Ship It, Community Reviewer,
+ * Weekend Warrior, Consistency Champion, Open-Source Contributor, Builder; badges are Daily Driver, Ship It, Community Reviewer,
  * Project Starter, then Polyglot.
  */
 export function selectPersonas(input: PersonaSelectionInput): PersonaSelection {

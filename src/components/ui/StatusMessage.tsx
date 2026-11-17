@@ -8,13 +8,6 @@ export type StatusMessageProps = HTMLAttributes<HTMLDivElement> & {
   tone?: StatusTone;
 };
 
-const marks: Record<StatusTone, string> = {
-  error: '!',
-  info: 'i',
-  success: '✓',
-  warning: '!',
-};
-
 export function StatusMessage({ children, className = '', title, tone = 'info', ...props }: StatusMessageProps) {
   const isError = tone === 'error';
 
@@ -25,7 +18,6 @@ export function StatusMessage({ children, className = '', title, tone = 'info', 
       role={isError ? 'alert' : 'status'}
       {...props}
     >
-      <span aria-hidden="true" className="status__mark">{marks[tone]}</span>
       <div>
         {title ? <strong className="status__title">{title}</strong> : null}
         <div>{children}</div>

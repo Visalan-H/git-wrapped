@@ -1,50 +1,64 @@
+import type { CSSProperties } from 'react';
+
 import type { WrappedResponseV1 } from '../../../../shared/contracts';
+import { languageColor, readableInk } from '../../../../shared/yearShape';
+import { fitSize } from '../art/fit';
+import { Rise } from '../art/type';
 
 export interface CodeDnaSlideProps {
   data: WrappedResponseV1;
 }
 
-const FALLBACK_COLOR = '#8f8f8f';
-
 export function CodeDnaSlide({ data }: CodeDnaSlideProps) {
   const { languages } = data;
 
-  if (!languages.available) {
+  if (!languages.available || languages.values.length === 0) {
     return (
-      <div className="slide slide--code-dna">
-        <p>We couldn&apos;t determine a language breakdown from your public repositories.</p>
+      <div className="slide slide--code-dna slide--code-dna-empty">
+        <p className="voice">We couldn&apos;t determine a language breakdown from your public repositories.</p>
       </div>
     );
   }
 
+  const top = languages.values[0];
+
   return (
     <div className="slide slide--code-dna">
-      <h3 className="visually-hidden">Languages in your public repos</h3>
-      <p className="eyebrow">Languages in your public repos</p>
+      <div className="dna__intro">
+        <h3 className="label">Languages in your public repos</h3>
+        <p className="voice">
+          <Rise i={1}>Mostly {top.name}, by weight of code.</Rise>
+        </p>
+      </div>
 
-      <ul aria-label="Languages in your public repos" className="slide__language-bar">
-        {languages.values.map((language) => (
-          <li
-            key={language.name}
-            style={{ width: `${language.percentage}%`, background: language.color ?? FALLBACK_COLOR }}
-          >
-            <span className="visually-hidden">
-              {language.name}: {language.percentage.toFixed(1)}%
-            </span>
-          </li>
-        ))}
+      <ul aria-label="Languages in your public repos" className="dna__strata">
+        {languages.values.map((language, index) => {
+          const ground = languageColor(language.color, index);
+          return (
+            <li
+              className="dna__band"
+              key={language.name}
+              style={
+                {
+                  '--i': index,
+                  '--p': language.percentage.toFixed(2),
+                  '--size': Math.min(
+                    fitSize(language.name, { max: 30, min: 7, maxWidth: 62, emPerChar: 0.5 }),
+                    Math.max(8, language.percentage * 0.62),
+                  ).toFixed(2),
+                  '--band': ground,
+                  '--band-ink': readableInk(ground),
+                } as CSSProperties
+              }
+            >
+              <span className="dna__name">{language.name}</span>
+              <span className="dna__share">{language.percentage.toFixed(1)}%</span>
+            </li>
+          );
+        })}
       </ul>
 
-      <dl className="slide__language-legend">
-        {languages.values.map((language) => (
-          <div key={language.name}>
-            <dt>{language.name}</dt>
-            <dd>{language.percentage.toFixed(1)}%</dd>
-          </div>
-        ))}
-      </dl>
-
-      <p>
+      <p className="label dna__sample">
         Based on up to {languages.repositorySample.examined} of {languages.repositorySample.totalPublic} public,
         non-fork repos.
       </p>

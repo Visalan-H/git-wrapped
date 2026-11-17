@@ -21,7 +21,7 @@ export function WrappedRoute() {
 
   if (!isValid) return <NotFoundRoute />;
 
-  if (state.status === 'loading') return <LoadingState />;
+  if (state.status === 'loading') return <LoadingState username={username!} />;
 
   if (state.status === 'error') {
     return <ErrorState code={state.code} retry={retry} retryAfterSeconds={state.retryAfterSeconds} username={username!} />;

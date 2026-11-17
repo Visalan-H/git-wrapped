@@ -1,4 +1,8 @@
+import type { CSSProperties } from 'react';
+
 import type { WrappedResponseV1 } from '../../../../shared/contracts';
+import { fitSize, sizeStyle } from '../art/fit';
+import { Rise } from '../art/type';
 
 export interface MomentumSlideProps {
   data: WrappedResponseV1;
@@ -18,32 +22,57 @@ function formatDate(date: string): string {
 }
 
 export function MomentumSlide({ data }: MomentumSlideProps) {
-  const maxCount = Math.max(1, ...data.monthlyActivity.map((month) => month.count));
   const highestCount = Math.max(...data.monthlyActivity.map((month) => month.count));
-  const highestMonths = data.monthlyActivity.filter((month) => month.count === highestCount && highestCount > 0);
+  const maxCount = Math.max(1, highestCount);
+  const peaks = data.monthlyActivity.filter((month) => month.count === highestCount && highestCount > 0);
+  const peakNames = peaks.map((month) => MONTH_LABELS[month.month - 1]);
+  const headline = peakNames.length <= 2 ? peakNames.join(' + ') : `${peakNames[0]} + ${peakNames.length - 1} more`;
+  const isShared = peaks.length > 1;
 
   return (
     <div className="slide slide--momentum">
+      {peaks.length > 0 ? (
+        <div className="momentum__peak">
+          <p className="voice">
+            <Rise i={1}>{isShared ? 'Your loudest months were' : 'Your loudest month was'}</Rise>
+          </p>
+          <p className="momentum__month" style={sizeStyle(fitSize(headline, { max: 34, min: 13, emPerChar: 0.5 }))}>
+            <Rise i={2}>{headline}</Rise>
+          </p>
+          <p className="label">
+            <Rise i={3}>
+              {highestCount.toLocaleString('en-US')} contributions{isShared ? ' each' : ''}
+            </Rise>
+          </p>
+        </div>
+      ) : null}
+
+      <p className="momentum__day">
+        <Rise i={4}>
+          {data.biggestDays.isTie ? 'One of your biggest days: ' : 'Your biggest day: '}
+          {formatDate(data.biggestDays.dates[0])}, with {data.biggestDays.count} contributions.
+        </Rise>
+      </p>
+
       <h3 className="visually-hidden">Monthly contribution activity</h3>
       <ul aria-label="Monthly contribution activity" className="slide__month-chart">
-        {data.monthlyActivity.map((month) => (
-          <li
-            aria-label={`${MONTH_LABELS[month.month - 1]}: ${month.count} contributions`}
-            className={highestMonths.some((highest) => highest.month === month.month) ? 'slide__month-bar slide__month-bar--peak' : 'slide__month-bar'}
-            key={month.month}
-          >
-            <span aria-hidden="true" className="slide__month-bar-fill" style={{ height: `${(month.count / maxCount) * 100}%` }} />
-            <span aria-hidden="true" className="slide__month-bar-label">
-              {MONTH_LABELS[month.month - 1].slice(0, 3)}
-            </span>
-          </li>
-        ))}
+        {data.monthlyActivity.map((month) => {
+          const isPeak = peaks.some((peak) => peak.month === month.month);
+          return (
+            <li
+              aria-label={`${MONTH_LABELS[month.month - 1]}: ${month.count} contributions`}
+              className={isPeak ? 'slide__month-bar slide__month-bar--peak' : 'slide__month-bar'}
+              key={month.month}
+              style={{ '--i': month.month, '--share': (month.count / maxCount).toFixed(4) } as CSSProperties}
+            >
+              <span aria-hidden="true" className="slide__month-bar-fill" />
+              <span aria-hidden="true" className="slide__month-bar-label">
+                {MONTH_LABELS[month.month - 1].slice(0, 1)}
+              </span>
+            </li>
+          );
+        })}
       </ul>
-
-      <p>
-        {data.biggestDays.isTie ? 'One of your biggest days: ' : 'Your biggest day: '}
-        {formatDate(data.biggestDays.dates[0])}, with {data.biggestDays.count} contributions.
-      </p>
     </div>
   );
 }

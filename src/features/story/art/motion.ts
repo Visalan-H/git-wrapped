@@ -1,0 +1,56 @@
+import { useEffect, useState } from 'react';
+
+function queryReducedMotion(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return true;
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+/** True when the visitor asked for less motion, or when motion cannot be detected at all. */
+export function usePrefersReducedMotion(): boolean {
+  const [reduced, setReduced] = useState(queryReducedMotion);
+
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return;
+    const query = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => setReduced(query.matches);
+    update();
+    query.addEventListener?.('change', update);
+    return () => query.removeEventListener?.('change', update);
+  }, []);
+
+  return reduced;
+}
+
+function easeOutExpo(progress: number): number {
+  return progress >= 1 ? 1 : 1 - 2 ** (-10 * progress);
+}
+
+/**
+ * Counts from zero up to `target`. With reduced motion it returns the final
+ * value on the first render, so the number is never wrong, only still.
+ */
+export function useCountUp(target: number, options: { durationMs?: number; delayMs?: number } = {}): number {
+  const { durationMs = 1400, delayMs = 250 } = options;
+  const reduced = usePrefersReducedMotion();
+  const [value, setValue] = useState(reduced ? target : 0);
+
+  useEffect(() => {
+    if (reduced || target === 0) {
+      setValue(target);
+      return;
+    }
+
+    let frame = 0;
+    let startedAt: number | undefined;
+    const tick = (now: number) => {
+      startedAt ??= now + delayMs;
+      const progress = Math.max(0, (now - startedAt) / durationMs);
+      setValue(Math.round(target * easeOutExpo(Math.min(progress, 1))));
+      if (progress < 1) frame = window.requestAnimationFrame(tick);
+    };
+    frame = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(frame);
+  }, [target, durationMs, delayMs, reduced]);
+
+  return value;
+}
