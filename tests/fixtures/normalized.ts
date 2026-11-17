@@ -1,5 +1,5 @@
-import type { WrappedResponseV1 } from '../../shared/contracts';
-import { buildWrappedFixture, calendarEntry, monthlyActivity } from './builders';
+import type { WrappedResponseV1 } from '../../shared/contracts.js';
+import { buildWrappedFixture, calendarEntry, monthlyActivity } from './builders.js';
 
 const unavailable = (reason: 'INSUFFICIENT_DATA' | 'INCOMPLETE_DATA') => ({
   available: false as const,

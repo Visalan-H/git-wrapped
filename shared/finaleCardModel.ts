@@ -1,6 +1,6 @@
-import type { WrappedResponseV1 } from './contracts';
-import { fillYear, languageColor, weeklyTotals } from './yearShape';
-import { productConfig } from '../src/config/product';
+import type { WrappedResponseV1 } from './contracts.js';
+import { fillYear, languageColor, weeklyTotals } from './yearShape.js';
+import { productConfig } from '../src/config/product.js';
 
 export interface FinaleCardLanguage {
   name: string;

@@ -5,7 +5,7 @@ import {
   loadOrCacheWrapped,
   type CacheableWrappedResult,
   type Clock,
-} from './cache';
+} from './cache.js';
 
 function fakeClock(initial = 0): Clock & { advance(ms: number): void } {
   let now = initial;

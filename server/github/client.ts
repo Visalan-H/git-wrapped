@@ -1,11 +1,11 @@
 import axios, { type AxiosError, type AxiosInstance } from 'axios';
 import { z } from 'zod';
-import { githubUsernameSchema } from '../../shared/contracts';
+import { githubUsernameSchema } from '../../shared/contracts.js';
 import {
   GITHUB_CONTRIBUTION_EVENTS_PAGE_QUERY,
   GITHUB_USER_QUERY,
   GITHUB_USER_QUERY_VARIABLES,
-} from './queries';
+} from './queries.js';
 import {
   GITHUB_EVENT_PAGE_CAP,
   GITHUB_GRAPHQL_URL,
@@ -17,7 +17,7 @@ import {
   type GitHubRateLimit,
   type GitHubReportingWindow,
   type GitHubUserData,
-} from './types';
+} from './types.js';
 
 const DEFAULT_TIMEOUT_MS = 8_000;
 const pageInfoSchema = z.object({

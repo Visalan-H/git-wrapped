@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { typicalActiveUserFixture } from '../../tests/fixtures';
-import { InMemoryCache, type CacheableWrappedResult } from '../infrastructure/cache';
-import { InFlightDeduper } from '../infrastructure/dedupe';
-import { createCachedWrappedGenerator } from './cachedGenerator';
-import { WrappedServiceError } from './errors';
-import type { WrappedResponseV1 } from '../../shared/contracts';
+import { typicalActiveUserFixture } from '../../tests/fixtures/index.js';
+import { InMemoryCache, type CacheableWrappedResult } from '../infrastructure/cache.js';
+import { InFlightDeduper } from '../infrastructure/dedupe.js';
+import { createCachedWrappedGenerator } from './cachedGenerator.js';
+import { WrappedServiceError } from './errors.js';
+import type { WrappedResponseV1 } from '../../shared/contracts.js';
 
 function makeGenerator(generateWrapped: ReturnType<typeof vi.fn>) {
   return createCachedWrappedGenerator({

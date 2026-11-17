@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { filterGitHubDataToWindow, toRepositoryContributions } from './normalize';
-import type { GitHubUserData } from './types';
+import { filterGitHubDataToWindow, toRepositoryContributions } from './normalize.js';
+import type { GitHubUserData } from './types.js';
 
 const window = { from: '2026-01-01T00:00:00.000Z', to: '2026-12-31T23:59:59.000Z' };
 

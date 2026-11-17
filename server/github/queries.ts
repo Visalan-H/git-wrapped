@@ -2,7 +2,7 @@ import {
   GITHUB_EVENT_PAGE_SIZE,
   GITHUB_LANGUAGE_SAMPLE_SIZE,
   GITHUB_REPOSITORY_SAMPLE_SIZE,
-} from './types';
+} from './types.js';
 
 /**
  * User-controlled values are always variables. This operation deliberately

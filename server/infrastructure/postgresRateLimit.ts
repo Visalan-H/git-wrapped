@@ -1,8 +1,8 @@
 import { lte, sql } from 'drizzle-orm';
 
-import type { Database } from './db/client';
-import { rateLimits } from './db/schema';
-import type { RateLimitAlgorithm, RateLimitStore, RateLimitStoreResult } from './rateLimit';
+import type { Database } from './db/client.js';
+import { rateLimits } from './db/schema.js';
+import type { RateLimitAlgorithm, RateLimitStore, RateLimitStoreResult } from './rateLimit.js';
 
 /** The two statements this store needs; keeps PostgresRateLimitStore testable without a real database. */
 export interface RateLimitQueries {

@@ -1,13 +1,13 @@
 import type { Request, Response } from 'express';
 
-import { GITHUB_USERNAME_PATTERN, PUBLIC_API_ERROR_MESSAGES } from '../../shared/constants';
-import type { PublicApiError } from '../../shared/contracts';
-import { buildFinaleCardModel } from '../../shared/finaleCardModel';
-import { productConfig } from '../../src/config/product';
-import { getVercelClientIp, type EndpointRateLimiter } from '../infrastructure/rateLimit';
-import type { CachedWrappedGenerator } from '../wrapped/cachedGenerator';
-import { WrappedServiceError } from '../wrapped/errors';
-import { renderFinaleCardSvg } from './renderCard';
+import { GITHUB_USERNAME_PATTERN, PUBLIC_API_ERROR_MESSAGES } from '../../shared/constants.js';
+import type { PublicApiError } from '../../shared/contracts.js';
+import { buildFinaleCardModel } from '../../shared/finaleCardModel.js';
+import { productConfig } from '../../src/config/product.js';
+import { getVercelClientIp, type EndpointRateLimiter } from '../infrastructure/rateLimit.js';
+import type { CachedWrappedGenerator } from '../wrapped/cachedGenerator.js';
+import { WrappedServiceError } from '../wrapped/errors.js';
+import { renderFinaleCardSvg } from './renderCard.js';
 
 export interface CardHandlerDependencies {
   generator: CachedWrappedGenerator;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveBuildBaseUrl, resolveCanonicalBaseUrl } from './baseUrl';
+import { resolveBuildBaseUrl, resolveCanonicalBaseUrl } from './baseUrl.js';
 
 describe('resolveCanonicalBaseUrl', () => {
   it('trims the env value and strips trailing slashes', () => {

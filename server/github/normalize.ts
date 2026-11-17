@@ -3,9 +3,9 @@ import type {
   GitHubRepository,
   GitHubReportingWindow,
   GitHubUserData,
-} from './types';
-import type { LanguageRepositorySample } from '../metrics/languages';
-import type { RepositoryContribution, RepositoryRecord } from '../metrics/repositories';
+} from './types.js';
+import type { LanguageRepositorySample } from '../metrics/languages.js';
+import type { RepositoryContribution, RepositoryRecord } from '../metrics/repositories.js';
 
 function isInWindow(value: string, window: GitHubReportingWindow): boolean {
   const timestamp = Date.parse(value);

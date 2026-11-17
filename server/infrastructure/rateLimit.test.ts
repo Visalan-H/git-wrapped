@@ -4,7 +4,7 @@ import {
   getVercelClientIp,
   resolveRateLimitSalt,
   type RateLimitStore,
-} from './rateLimit';
+} from './rateLimit.js';
 
 describe('EndpointRateLimiter', () => {
   const identity = { clientIp: '203.0.113.8', username: 'OctoCat' };

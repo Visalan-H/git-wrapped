@@ -1,14 +1,14 @@
-import { REPORTING_WINDOW_END, REPORTING_WINDOW_START } from '../../shared/constants';
-import type { WrappedResponseV1 } from '../../shared/contracts';
+import { REPORTING_WINDOW_END, REPORTING_WINDOW_START } from '../../shared/constants.js';
+import type { WrappedResponseV1 } from '../../shared/contracts.js';
 import {
   CACHE_DEFAULT_TTL_MS,
   createWrappedCacheKey,
   loadOrCacheWrapped,
   type Cache,
   type CacheableWrappedResult,
-} from '../infrastructure/cache';
-import type { InFlightDeduper } from '../infrastructure/dedupe';
-import { WrappedServiceError } from './errors';
+} from '../infrastructure/cache.js';
+import type { InFlightDeduper } from '../infrastructure/dedupe.js';
+import { WrappedServiceError } from './errors.js';
 
 export interface WrappedGenerator {
   generateWrapped(username: string): Promise<WrappedResponseV1>;

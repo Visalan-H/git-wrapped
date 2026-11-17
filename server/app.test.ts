@@ -1,14 +1,14 @@
 import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
 
-import { typicalActiveUserFixture } from '../tests/fixtures';
-import { createApp } from './app';
-import { InMemoryCache, type CacheableWrappedResult } from './infrastructure/cache';
-import { InFlightDeduper } from './infrastructure/dedupe';
-import { EndpointRateLimiter, InMemoryRateLimitStore } from './infrastructure/rateLimit';
-import { createCachedWrappedGenerator, type WrappedGenerator } from './wrapped/cachedGenerator';
-import { WrappedServiceError } from './wrapped/errors';
-import type { WrappedResponseV1 } from '../shared/contracts';
+import { typicalActiveUserFixture } from '../tests/fixtures/index.js';
+import { createApp } from './app.js';
+import { InMemoryCache, type CacheableWrappedResult } from './infrastructure/cache.js';
+import { InFlightDeduper } from './infrastructure/dedupe.js';
+import { EndpointRateLimiter, InMemoryRateLimitStore } from './infrastructure/rateLimit.js';
+import { createCachedWrappedGenerator, type WrappedGenerator } from './wrapped/cachedGenerator.js';
+import { WrappedServiceError } from './wrapped/errors.js';
+import type { WrappedResponseV1 } from '../shared/contracts.js';
 
 function makeApp(generateWrapped: WrappedGenerator['generateWrapped']) {
   const generator = createCachedWrappedGenerator({

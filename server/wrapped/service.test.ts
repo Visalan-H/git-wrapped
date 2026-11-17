@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { GitHubUserData } from '../github/types';
-import { GitHubAdapterError } from '../github/types';
-import { WrappedServiceError } from './errors';
-import { createWrappedService } from './service';
+import type { GitHubUserData } from '../github/types.js';
+import { GitHubAdapterError } from '../github/types.js';
+import { WrappedServiceError } from './errors.js';
+import { createWrappedService } from './service.js';
 
 const reportingNow = new Date('2026-06-15T12:00:00.000Z');
 

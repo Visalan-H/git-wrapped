@@ -1,8 +1,8 @@
-import { InMemoryCache } from './infrastructure/cache';
-import { PostgresCache } from './infrastructure/postgresCache';
-import { PostgresRateLimitStore } from './infrastructure/postgresRateLimit';
-import { InMemoryRateLimitStore } from './infrastructure/rateLimit';
-import { createProductionApp, createSharedInfrastructure } from './runtime';
+import { InMemoryCache } from './infrastructure/cache.js';
+import { PostgresCache } from './infrastructure/postgresCache.js';
+import { PostgresRateLimitStore } from './infrastructure/postgresRateLimit.js';
+import { InMemoryRateLimitStore } from './infrastructure/rateLimit.js';
+import { createProductionApp, createSharedInfrastructure } from './runtime.js';
 
 describe('createSharedInfrastructure', () => {
   afterEach(() => vi.unstubAllEnvs());

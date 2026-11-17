@@ -1,4 +1,4 @@
-import { calendarEntry, pageInfo, rateLimit, timestamp } from './builders';
+import { calendarEntry, pageInfo, rateLimit, timestamp } from './builders.js';
 
 type ContributionDay = ReturnType<typeof calendarEntry>;
 
