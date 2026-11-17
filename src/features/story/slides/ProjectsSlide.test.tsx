@@ -28,9 +28,46 @@ describe('ProjectsSlide', () => {
     expect(screen.queryByText(/repositories started this year/i)).not.toBeInTheDocument();
   });
 
-  it('shows a plain message with zero ranked repositories', () => {
-    render(<ProjectsSlide data={buildWrappedFixture({ repositories: { available: true, values: [] } })} />);
+  it('shows only an empty state when there are no public repositories', () => {
+    const { container } = render(
+      <ProjectsSlide
+        data={buildWrappedFixture({
+          repositories: { available: true, values: [] },
+          repositoriesCreated: { available: true, count: 0 },
+        })}
+      />,
+    );
 
-    expect(screen.getByText(/no ranked public repository commits yet/i)).toBeInTheDocument();
+    expect(screen.getByText(/no public repository commits to rank this year/i)).toBeInTheDocument();
+    expect(screen.queryByRole('list')).not.toBeInTheDocument();
+    expect(screen.queryByText(/repositories started this year/i)).not.toBeInTheDocument();
+    expect(container.querySelector('.slide--projects-empty')).not.toBeNull();
+  });
+
+  it('says the ranking is missing, not empty, when repositories are unavailable', () => {
+    render(
+      <ProjectsSlide
+        data={buildWrappedFixture({
+          repositories: { available: false, values: null, reason: 'INCOMPLETE_DATA' },
+          repositoriesCreated: { available: false, count: null, reason: 'INCOMPLETE_DATA' },
+        })}
+      />,
+    );
+
+    expect(screen.getByText(/couldn't rank your public repositories/i)).toBeInTheDocument();
+  });
+
+  it('keeps the created count when repositories were started but none took commits', () => {
+    render(
+      <ProjectsSlide
+        data={buildWrappedFixture({
+          repositories: { available: true, values: [] },
+          repositoriesCreated: { available: true, count: 2 },
+        })}
+      />,
+    );
+
+    expect(screen.getByText(/no public repository commits to rank this year/i)).toBeInTheDocument();
+    expect(screen.getByText(/2 public repositories started this year/i)).toBeInTheDocument();
   });
 });
