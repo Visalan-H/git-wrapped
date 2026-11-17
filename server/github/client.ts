@@ -124,12 +124,21 @@ const userOwnerSchema = z.object({
     ),
   }),
 });
+const graphqlErrorsSchema = z.array(
+  z.object({
+    message: z.string(),
+    type: z.string().optional(),
+    path: z.array(z.union([z.string(), z.number()])).optional(),
+  }),
+);
+type GraphqlError = z.infer<typeof graphqlErrorsSchema>[number];
+
 const initialResponseSchema = z.object({
   data: z.object({
     repositoryOwner: z.object({ __typename: z.string() }).passthrough().nullable(),
     rateLimit: rateLimitSchema,
   }),
-  errors: z.array(z.object({ message: z.string(), type: z.string().optional() })).optional(),
+  errors: graphqlErrorsSchema.optional(),
 });
 const eventPageResponseSchema = z.object({
   data: z.object({
@@ -142,7 +151,7 @@ const eventPageResponseSchema = z.object({
     }),
     rateLimit: rateLimitSchema,
   }),
-  errors: z.array(z.object({ message: z.string(), type: z.string().optional() })).optional(),
+  errors: graphqlErrorsSchema.optional(),
 });
 
 type EventConnection = z.infer<typeof eventConnectionSchema>;
@@ -164,15 +173,72 @@ function toContributionEvents(connection: EventConnection, kind: EventKind): Git
   });
 }
 
-function hasRateLimitError(errors: Array<{ message: string; type?: string }>): boolean {
+function hasRateLimitError(errors: GraphqlError[]): boolean {
   return errors.some(
     (error) => error.type === 'RATE_LIMITED' || /rate limit/i.test(error.message),
   );
 }
 
-function throwForGraphqlErrors(errors: Array<{ message: string; type?: string }> | undefined): void {
-  if (!errors?.length) return;
-  throw new GitHubAdapterError(hasRateLimitError(errors) ? 'RATE_LIMITED' : 'UNAVAILABLE');
+/** Reads the errors array from an unvalidated response body. */
+function readGraphqlErrors(raw: unknown): GraphqlError[] {
+  const parsed = graphqlErrorsSchema.safeParse((raw as { errors?: unknown } | null)?.errors);
+  return parsed.success ? parsed.data : [];
+}
+
+type UpstreamStage = 'initial' | 'event-page';
+type UpstreamOutcome = 'partial-data-kept' | 'rejected';
+
+/**
+ * Records why GitHub's response was rejected or trimmed. Logs the error type
+ * and field path only. GitHub's message text can quote the request, so it
+ * never reaches the log.
+ */
+function logUpstreamIssue(
+  stage: UpstreamStage,
+  outcome: UpstreamOutcome,
+  errors: GraphqlError[],
+  shapeIssues: z.ZodIssue[] = [],
+): void {
+  console.warn(
+    JSON.stringify({
+      source: 'github-graphql',
+      stage,
+      outcome,
+      errorCount: errors.length,
+      errors: errors.slice(0, 10).map((error) => ({
+        type: error.type ?? 'UNTYPED',
+        path: error.path?.join('.') ?? '',
+      })),
+      shapeIssues: shapeIssues.slice(0, 10).map((issue) => ({
+        code: issue.code,
+        path: issue.path.join('.'),
+      })),
+    }),
+  );
+}
+
+/**
+ * Validates a response body. GitHub answers HTTP 200 with both data and
+ * errors when it resolves most of a query, for example when the token cannot
+ * read a private repository behind one contribution. That response is usable:
+ * the unreadable nodes arrive as null and the caller skips them. A response
+ * whose data does not fit the schema is rejected.
+ */
+function parseResponse<T extends z.ZodTypeAny>(
+  schema: T,
+  raw: unknown,
+  stage: UpstreamStage,
+): z.infer<T> {
+  const errors = readGraphqlErrors(raw);
+  if (hasRateLimitError(errors)) throw new GitHubAdapterError('RATE_LIMITED');
+
+  const parsed = schema.safeParse(raw);
+  if (!parsed.success) {
+    logUpstreamIssue(stage, 'rejected', errors, parsed.error.issues);
+    throw new GitHubAdapterError('UNAVAILABLE');
+  }
+  if (errors.length > 0) logUpstreamIssue(stage, 'partial-data-kept', errors);
+  return parsed.data;
 }
 
 function normalizeAxiosError(error: unknown): GitHubAdapterError {
@@ -247,16 +313,22 @@ export function createGitHubGraphqlAdapter(options: GitHubGraphqlAdapterOptions 
         throw new GitHubAdapterError('UNKNOWN');
       }
 
-      const initial = initialResponseSchema.safeParse(initialRaw);
-      if (!initial.success) throw new GitHubAdapterError('UNAVAILABLE');
-      throwForGraphqlErrors(initial.data.errors);
+      const initial = parseResponse(initialResponseSchema, initialRaw, 'initial');
+      const initialErrors = initial.errors ?? [];
 
-      const owner = initial.data.data.repositoryOwner;
-      if (owner === null) throw new GitHubAdapterError('NOT_FOUND');
+      const owner = initial.data.repositoryOwner;
+      if (owner === null) {
+        // A null owner next to errors means the lookup failed, not that the account is missing.
+        if (initialErrors.length > 0) throw new GitHubAdapterError('UNAVAILABLE');
+        throw new GitHubAdapterError('NOT_FOUND');
+      }
       if (owner.__typename !== 'User') throw new GitHubAdapterError('UNSUPPORTED_ACCOUNT_TYPE');
 
       const user = userOwnerSchema.safeParse(owner);
-      if (!user.success) throw new GitHubAdapterError('UNAVAILABLE');
+      if (!user.success) {
+        logUpstreamIssue('initial', 'rejected', initialErrors, user.error.issues);
+        throw new GitHubAdapterError('UNAVAILABLE');
+      }
 
       const collection = user.data.contributionsCollection;
       const events = [
@@ -269,7 +341,7 @@ export function createGitHubGraphqlAdapter(options: GitHubGraphqlAdapterOptions 
         pullRequests: collection.pullRequestContributions,
         pullRequestReviews: collection.pullRequestReviewContributions,
       };
-      let rateLimit: GitHubRateLimit = initial.data.data.rateLimit;
+      let rateLimit: GitHubRateLimit = initial.data.rateLimit;
       let pagesFetched = 1;
 
       while (
@@ -294,11 +366,9 @@ export function createGitHubGraphqlAdapter(options: GitHubGraphqlAdapterOptions 
             ? connections.pullRequestReviews.pageInfo.endCursor
             : null,
         });
-        const page = eventPageResponseSchema.safeParse(pageRaw);
-        if (!page.success) throw new GitHubAdapterError('UNAVAILABLE');
-        throwForGraphqlErrors(page.data.errors);
+        const page = parseResponse(eventPageResponseSchema, pageRaw, 'event-page');
 
-        const next = page.data.data.user.contributionsCollection;
+        const next = page.data.user.contributionsCollection;
         if (active.issues) {
           events.push(...toContributionEvents(next.issueContributions, 'ISSUE'));
           connections.issues = next.issueContributions;
@@ -311,7 +381,7 @@ export function createGitHubGraphqlAdapter(options: GitHubGraphqlAdapterOptions 
           events.push(...toContributionEvents(next.pullRequestReviewContributions, 'PULL_REQUEST_REVIEW'));
           connections.pullRequestReviews = next.pullRequestReviewContributions;
         }
-        rateLimit = page.data.data.rateLimit;
+        rateLimit = page.data.rateLimit;
         pagesFetched += 1;
       }
 

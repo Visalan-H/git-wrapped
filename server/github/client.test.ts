@@ -161,6 +161,51 @@ describe('GitHub GraphQL adapter', () => {
     await expect(adapter.fetchUser('octo-user', window)).rejects.toMatchObject({ code: 'UNAVAILABLE' });
   });
 
+  it('keeps the data when GitHub cannot resolve some contribution nodes', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const owner = userOwner();
+    owner.contributionsCollection.pullRequestContributions.nodes.push(null as never);
+    const { client } = mockClient({
+      ...initialResponse(owner),
+      errors: [
+        {
+          type: 'FORBIDDEN',
+          message: 'private-repository-name must not reach the log',
+          path: ['repositoryOwner', 'contributionsCollection', 'pullRequestContributions', 'nodes', 1],
+        },
+      ],
+    });
+    const adapter = createGitHubGraphqlAdapter({ httpClient: client, getToken: () => 'test-token' });
+
+    const result = await adapter.fetchUser('octo-user', window);
+
+    expect(result.contributionEvents).toHaveLength(3);
+    const logged = warn.mock.calls.flat().join(' ');
+    expect(logged).toContain('partial-data-kept');
+    expect(logged).toContain('FORBIDDEN');
+    expect(logged).not.toContain('private-repository-name');
+    warn.mockRestore();
+  });
+
+  it('reports the account as unavailable, not missing, when the owner is null beside errors', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { client } = mockClient({
+      ...initialResponse(null),
+      errors: [{ type: 'FORBIDDEN', message: 'upstream text', path: ['repositoryOwner'] }],
+    });
+    const adapter = createGitHubGraphqlAdapter({ httpClient: client, getToken: () => 'test-token' });
+
+    await expect(adapter.fetchUser('octo-user', window)).rejects.toMatchObject({ code: 'UNAVAILABLE' });
+    warn.mockRestore();
+  });
+
+  it('reports a GraphQL rate limit even when GitHub returns no data', async () => {
+    const { client } = mockClient({ data: null, errors: [{ type: 'RATE_LIMITED', message: 'limit' }] });
+    const adapter = createGitHubGraphqlAdapter({ httpClient: client, getToken: () => 'test-token' });
+
+    await expect(adapter.fetchUser('octo-user', window)).rejects.toMatchObject({ code: 'RATE_LIMITED' });
+  });
+
   it('maps HTTP rate limits and timeouts to safe errors', async () => {
     const ratePost = vi.fn().mockRejectedValue({
       isAxiosError: true,
