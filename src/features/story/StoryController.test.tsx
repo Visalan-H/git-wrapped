@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
 
 import { StoryController, type StorySlideDefinition } from './StoryController';
@@ -242,12 +242,34 @@ describe('StoryController autoplay', () => {
     expect(screen.getByText('Slide 1 of 3')).toBeInTheDocument();
   });
 
-  it('exits on Escape', () => {
+  it('asks on the first Escape and exits on the second', () => {
     const { onExit } = renderController();
 
     fireEvent.keyDown(window, { key: 'Escape' });
 
+    expect(onExit).not.toHaveBeenCalled();
+    expect(screen.getByText('Press Esc again to leave the story')).toHaveAttribute('role', 'status');
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+
     expect(onExit).toHaveBeenCalledOnce();
+  });
+
+  it('forgets a lone Escape after a few seconds', () => {
+    vi.useFakeTimers();
+    try {
+      const { onExit } = renderController();
+
+      fireEvent.keyDown(window, { key: 'Escape' });
+      act(() => {
+        vi.advanceTimersByTime(3100);
+      });
+      fireEvent.keyDown(window, { key: 'Escape' });
+
+      expect(onExit).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('marks finished, current and upcoming segments', () => {
