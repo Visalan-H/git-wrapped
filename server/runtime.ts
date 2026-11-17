@@ -4,33 +4,50 @@ import { createGitHubGraphqlAdapter } from './github/client';
 import { InMemoryCache, type Cache, type CacheableWrappedResult } from './infrastructure/cache';
 import { InFlightDeduper } from './infrastructure/dedupe';
 import { createDrizzleCacheQueries, PostgresCache } from './infrastructure/postgresCache';
-import { EndpointRateLimiter, InMemoryRateLimitStore } from './infrastructure/rateLimit';
+import { createDrizzleRateLimitQueries, PostgresRateLimitStore } from './infrastructure/postgresRateLimit';
+import {
+  EndpointRateLimiter,
+  InMemoryRateLimitStore,
+  resolveRateLimitSalt,
+  type RateLimitStore,
+} from './infrastructure/rateLimit';
 import { createCachedWrappedGenerator } from './wrapped/cachedGenerator';
 import { createWrappedService } from './wrapped/service';
 import type { WrappedResponseV1 } from '../shared/contracts';
 
+export interface SharedInfrastructure {
+  cache: Cache<CacheableWrappedResult<WrappedResponseV1>>;
+  rateLimitStore: RateLimitStore;
+}
+
 /**
- * DATABASE_URL present -> Neon Postgres, shared across every serverless
- * instance and surviving cold starts. Not set -> an in-memory Map, which
- * only helps within one warm process and is fine for local development.
+ * DATABASE_URL present -> Neon Postgres for both the cache and the rate
+ * limiter, sharing one database client. Counts and cached results then hold
+ * across every serverless instance and survive cold starts. Not set ->
+ * in-memory stores, which only help within one warm process and are fine for
+ * local development.
  */
-function createSharedCache(): Cache<CacheableWrappedResult<WrappedResponseV1>> {
-  if (!process.env.DATABASE_URL) return new InMemoryCache();
+export function createSharedInfrastructure(env: Record<string, string | undefined>): SharedInfrastructure {
+  if (!env.DATABASE_URL) return { cache: new InMemoryCache(), rateLimitStore: new InMemoryRateLimitStore() };
 
   const db = createDatabase();
-  return new PostgresCache(createDrizzleCacheQueries<CacheableWrappedResult<WrappedResponseV1>>(db));
+  return {
+    cache: new PostgresCache(createDrizzleCacheQueries<CacheableWrappedResult<WrappedResponseV1>>(db)),
+    rateLimitStore: new PostgresRateLimitStore(createDrizzleRateLimitQueries(db)),
+  };
 }
 
 /** Builds the real, production Express app. Call once per process and reuse it. */
 export function createProductionApp() {
+  const { cache, rateLimitStore } = createSharedInfrastructure(process.env);
   const generator = createCachedWrappedGenerator({
     service: createWrappedService({ adapter: createGitHubGraphqlAdapter() }),
-    cache: createSharedCache(),
+    cache,
     deduper: new InFlightDeduper(),
   });
 
-  const rateLimiter = new EndpointRateLimiter(new InMemoryRateLimitStore(), {
-    salt: process.env.RATE_LIMIT_SALT ?? 'development-only-salt',
+  const rateLimiter = new EndpointRateLimiter(rateLimitStore, {
+    salt: resolveRateLimitSalt(process.env),
   });
 
   return createApp({

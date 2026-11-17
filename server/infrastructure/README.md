@@ -2,8 +2,16 @@
 
 These modules deliberately depend only on small local interfaces. The
 production cache is composed in a Vercel function from a Neon Postgres
-database via Drizzle (`server/infrastructure/db/`); rate limiting still needs
-an atomic backend (see below) to be production-safe.
+database via Drizzle (`server/infrastructure/db/`). The rate limiter uses the
+same database and client. `server/runtime.ts` picks Postgres when
+`DATABASE_URL` is set and in-memory stores otherwise.
+
+## Migrations
+
+`npm run db:generate` writes SQL migrations to
+`server/infrastructure/db/migrations/` from `db/schema.ts` and needs no
+database connection. `npm run db:migrate` applies them to `DATABASE_URL`. The
+first migration creates `wrapped_cache` and `rate_limits`.
 
 ## Cache
 
@@ -42,10 +50,33 @@ values are HMAC-SHA-256 hashed with a required server-side salt before entering
 any key. Use a high-entropy, server-only `RATE_LIMIT_SALT`; do not rotate it
 without expecting limits to reset.
 
-The in-memory store is development/test-only. Production must use an atomic
-Redis/Upstash backend. The production-safe default is **fail open** if that
-backend is unavailable so valid public generation requests are not turned into
-an outage. Pass `onStoreError` to send the failure to monitoring. Deployments
+The in-memory store is development/test-only. In production
+`PostgresRateLimitStore` (`server/infrastructure/postgresRateLimit.ts`) keeps
+one row per hashed key in `rate_limits`. Each check is a single
+`INSERT ... ON CONFLICT (key) DO UPDATE ... RETURNING` statement: it resets
+the counter when the stored window has ended, increments it otherwise, and
+returns the count and window end. Neon's HTTP driver runs one statement per
+request and has no interactive transactions, so this one statement is the
+atomic unit. The store supports only the default `fixed-window` algorithm. For
+`sliding-window` it throws, and the limiter then applies its failure mode.
+
+Expired rows are cleaned up by a separate `DELETE` that runs on about 2% of
+writes. The check does not wait for it, and it swallows errors (pass
+`onCleanupError` to observe them). A frozen function instance may drop a
+sweep, which is harmless because the upsert already resets expired rows. To
+sweep by hand or from a cron job:
+
+```sql
+DELETE FROM rate_limits WHERE reset_at <= now();
+```
+
+`RATE_LIMIT_SALT` is required when `VERCEL_ENV` is `production`. The server
+refuses to start if it is missing or equals the development default. Outside
+production a development fallback keeps local runs working with no variables.
+
+The production-safe default is **fail open** if the store is unavailable so
+valid public generation requests are not turned into an outage. Pass
+`onStoreError` to send the failure to monitoring. Deployments
 with a higher abuse risk can opt into `failureMode: 'fail-closed'`; this returns
 retry metadata but never leaks identity or internal rate-limit keys.
 

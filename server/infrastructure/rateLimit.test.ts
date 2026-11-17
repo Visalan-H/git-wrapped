@@ -2,6 +2,7 @@ import {
   EndpointRateLimiter,
   InMemoryRateLimitStore,
   getVercelClientIp,
+  resolveRateLimitSalt,
   type RateLimitStore,
 } from './rateLimit';
 
@@ -87,5 +88,22 @@ describe('getVercelClientIp', () => {
   it('does not derive an identity when the trusted proxy header is absent', () => {
     expect(getVercelClientIp({ 'x-real-ip': '203.0.113.8' })).toBeUndefined();
     expect(getVercelClientIp({})).toBeUndefined();
+  });
+});
+
+describe('resolveRateLimitSalt', () => {
+  it('falls back to the development salt outside production', () => {
+    expect(resolveRateLimitSalt({})).toBe('development-only-salt');
+    expect(resolveRateLimitSalt({ VERCEL_ENV: 'preview' })).toBe('development-only-salt');
+    expect(resolveRateLimitSalt({ VERCEL_ENV: 'development', RATE_LIMIT_SALT: 'dev-salt' })).toBe('dev-salt');
+  });
+
+  it('requires a private salt in production', () => {
+    expect(() => resolveRateLimitSalt({ VERCEL_ENV: 'production' })).toThrow(/RATE_LIMIT_SALT/);
+    expect(() => resolveRateLimitSalt({ VERCEL_ENV: 'production', RATE_LIMIT_SALT: '  ' })).toThrow(/RATE_LIMIT_SALT/);
+    expect(() =>
+      resolveRateLimitSalt({ VERCEL_ENV: 'production', RATE_LIMIT_SALT: 'development-only-salt' }),
+    ).toThrow(/RATE_LIMIT_SALT/);
+    expect(resolveRateLimitSalt({ VERCEL_ENV: 'production', RATE_LIMIT_SALT: 'private-value' })).toBe('private-value');
   });
 });
