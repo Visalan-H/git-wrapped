@@ -9,6 +9,19 @@ export interface CodeDnaSlideProps {
   data: WrappedResponseV1;
 }
 
+/** Languages under this share read as 0.0% and still took a full band, so they fold into one "Other" band. */
+const SLIVER_PERCENT = 0.5;
+
+type Band = { name: string; percentage: number; color: string | null };
+
+function foldSlivers(values: readonly Band[]): Band[] {
+  const kept = values.filter((language) => language.percentage >= SLIVER_PERCENT);
+  const slivers = values.filter((language) => language.percentage < SLIVER_PERCENT);
+  if (slivers.length === 0) return [...values];
+  const other = slivers.reduce((sum, language) => sum + language.percentage, 0);
+  return [...kept, { name: 'Other', percentage: other, color: null }];
+}
+
 export function CodeDnaSlide({ data }: CodeDnaSlideProps) {
   const { languages } = data;
 
@@ -21,6 +34,7 @@ export function CodeDnaSlide({ data }: CodeDnaSlideProps) {
   }
 
   const top = languages.values[0];
+  const bands = foldSlivers(languages.values);
 
   return (
     <div className="slide slide--code-dna">
@@ -32,7 +46,7 @@ export function CodeDnaSlide({ data }: CodeDnaSlideProps) {
       </div>
 
       <ul aria-label="Languages in your public repos" className="dna__strata">
-        {languages.values.map((language, index) => {
+        {bands.map((language, index) => {
           const ground = languageColor(language.color, index);
           return (
             <li
@@ -52,7 +66,7 @@ export function CodeDnaSlide({ data }: CodeDnaSlideProps) {
               }
             >
               <span className="dna__name">{language.name}</span>
-              <span className="dna__share">{language.percentage.toFixed(1)}%</span>
+              <span className="dna__share">{language.percentage < 0.05 ? '<0.1' : language.percentage.toFixed(1)}%</span>
             </li>
           );
         })}
