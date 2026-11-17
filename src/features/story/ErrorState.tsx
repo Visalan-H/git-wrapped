@@ -70,7 +70,7 @@ export function ErrorState({ code, retryAfterSeconds, retry, username }: ErrorSt
     <main className={`state state--error state--${isCorrectable ? 'missing' : isRateLimited ? 'limited' : 'down'}`}>
       <p className="state__brand">
         <span>{productConfig.name}</span>
-        <span>Searching for @{username}.</span>
+        <span>@{username}</span>
       </p>
 
       <div aria-hidden="true" className="error__art">

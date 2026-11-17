@@ -47,6 +47,7 @@ describe('WrappedRoute', () => {
     await waitFor(() =>
       expect(screen.getByRole('heading', { name: /next commit starts the story/i })).toBeInTheDocument(),
     );
+    expect(screen.getByRole('button', { name: /try another username/i })).toBeInTheDocument();
   });
 
   it('shows a not-found error with a correction action', async () => {
@@ -60,6 +61,7 @@ describe('WrappedRoute', () => {
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(publicApiErrorFixtures.notFound.message));
     expect(screen.getByRole('button', { name: /try a different username/i })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /try again/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/searching for/i)).not.toBeInTheDocument();
   });
 
   it('shows a retryable error for an upstream failure and retries on demand', async () => {
