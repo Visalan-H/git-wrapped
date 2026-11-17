@@ -74,7 +74,8 @@
 .plate,
 .story__chrome,
 .story__segments,
-.story__step {
+.story__step,
+.story__hint {
   --u: min(1cqw, 0.5cqh);
   --small: max(var(--min-text), calc(3.1 * var(--u)));
   /* The text column never grows past 88 units, so a squat or tablet screen keeps phone proportions. */
@@ -85,7 +86,8 @@
   .plate,
   .story__chrome,
   .story__segments,
-  .story__step {
+  .story__step,
+  .story__hint {
     --u: min(0.5cqh, 0.3125cqw);
     /* At least as wide as the edge buttons, so a hovered arrow never covers a number. */
     --gutter: max(calc(12 * var(--u)), calc((100cqw - 302 * var(--u)) / 2));
@@ -740,10 +742,10 @@
 .momentum__day {
   max-width: calc(80 * var(--u));
   margin-top: calc(5 * var(--u));
-  font-size: max(var(--min-text), calc(4.1 * var(--u)));
-  font-stretch: 100%;
-  font-weight: 500;
-  line-height: 1.25;
+  font-family: var(--font-voice);
+  font-size: max(var(--min-text), calc(5 * var(--u)));
+  font-style: italic;
+  line-height: 1.1;
 }
 
 .slide__month-chart {
@@ -889,6 +891,10 @@
 
 .rhythm__hour {
   margin-top: calc(3.4 * var(--u));
+}
+
+.rhythm__count {
+  margin-top: calc(1.6 * var(--u));
 }
 
 .rhythm__archetype {
@@ -1166,7 +1172,8 @@
 }
 
 .share__note {
-  font-size: max(var(--min-text), calc(3.1 * var(--u)));
+  /* The one privacy note at the moment of sharing, so it reads at body size. */
+  font-size: max(var(--min-text), calc(3.8 * var(--u)));
   font-weight: 500;
   line-height: 1.3;
 }
@@ -1469,4 +1476,22 @@
 
 .story-preview .story__segment {
   height: max(2px, calc(0.9 * var(--u)));
+}
+
+/* Asks before Escape leaves the story. It sits under the controls, clear of the share buttons. */
+.story__hint {
+  position: absolute;
+  top: calc(var(--safe-top, 0px) + 19 * var(--u));
+  left: 50%;
+  z-index: 4;
+  padding: calc(1.6 * var(--u)) calc(3 * var(--u));
+  background: var(--ink);
+  color: var(--ground);
+  font-family: var(--font-code);
+  font-size: max(var(--min-text), calc(3.1 * var(--u)));
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: translateX(-50%);
 }

@@ -51,6 +51,15 @@ export function RhythmSlide({ data }: RhythmSlideProps) {
         >
           <Rise i={2}>{headline}</Rise>
         </p>
+        {single ? (
+          <p aria-hidden="true" className="label rhythm__count">
+            <Rise i={3}>
+              {totals[busiestWeekdays.weekdays[0]].toLocaleString('en-US')} contributions,{' '}
+              {Math.round((totals[busiestWeekdays.weekdays[0]] / Math.max(1, totals.reduce((sum, total) => sum + total, 0))) * 100)}% of
+              your year
+            </Rise>
+          </p>
+        ) : null}
       </div>
 
       <ol aria-label="Contributions by weekday" className="rhythm__week">

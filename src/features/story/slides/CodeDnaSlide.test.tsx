@@ -44,4 +44,47 @@ describe('CodeDnaSlide', () => {
 
     expect(screen.getByText(/couldn't determine a language breakdown/i)).toBeInTheDocument();
   });
+
+  it('folds languages under half a percent into one Other band', () => {
+    render(
+      <CodeDnaSlide
+        data={buildWrappedFixture({
+          languages: {
+            available: true,
+            values: [
+              { rank: 1, name: 'C', bytes: 980, percentage: 98, color: '#555555' },
+              { rank: 2, name: 'Rust', bytes: 10, percentage: 1, color: '#dea584' },
+              { rank: 3, name: 'Shell', bytes: 4, percentage: 0.4, color: '#89e051' },
+              { rank: 4, name: 'Python', bytes: 3, percentage: 0.3, color: '#3572A5' },
+            ],
+            repositorySample: { examined: 9, totalPublic: 9, isComplete: true },
+          },
+        })}
+      />,
+    );
+
+    expect(screen.queryByText('Shell')).not.toBeInTheDocument();
+    expect(screen.queryByText('Python')).not.toBeInTheDocument();
+    expect(screen.getByText('Other').nextElementSibling).toHaveTextContent('0.7%');
+    expect(screen.queryByText('0.0%')).not.toBeInTheDocument();
+  });
+
+  it('shows a share too small to round as under 0.1%, never 0.0%', () => {
+    render(
+      <CodeDnaSlide
+        data={buildWrappedFixture({
+          languages: {
+            available: true,
+            values: [
+              { rank: 1, name: 'C', bytes: 9_999, percentage: 99.98, color: '#555555' },
+              { rank: 2, name: 'Shell', bytes: 1, percentage: 0.02, color: '#89e051' },
+            ],
+            repositorySample: { examined: 1, totalPublic: 1, isComplete: true },
+          },
+        })}
+      />,
+    );
+
+    expect(screen.getByText('Other').nextElementSibling).toHaveTextContent('<0.1%');
+  });
 });

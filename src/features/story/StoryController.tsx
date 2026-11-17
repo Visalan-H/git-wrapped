@@ -21,6 +21,8 @@ const SWIPE_DISTANCE_THRESHOLD_PX = 48;
 const SWIPE_VERTICAL_TOLERANCE_PX = 60;
 const HOLD_THRESHOLD_MS = 350;
 const PLATE_SWAP_MS = 560;
+/** How long a first Escape waits for a second one before the story carries on. */
+const EXIT_CONFIRM_MS = 3000;
 
 function isEditableTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -50,6 +52,9 @@ export function StoryController({ onExit, onReviewAllStats, slides, autoPlay = t
   const wasHold = useRef(false);
   const focusHeading = useRef(false);
   const swapTimer = useRef<number | undefined>(undefined);
+  const exitArmed = useRef(false);
+  const exitTimer = useRef<number | undefined>(undefined);
+  const [exitHint, setExitHint] = useState(false);
   const indexRef = useRef(index);
   indexRef.current = index;
 
@@ -78,6 +83,7 @@ export function StoryController({ onExit, onReviewAllStats, slides, autoPlay = t
   const restart = useCallback(() => goTo(0), [goTo]);
 
   useEffect(() => () => window.clearTimeout(swapTimer.current), []);
+  useEffect(() => () => window.clearTimeout(exitTimer.current), []);
 
   useEffect(() => {
     analytics.track({ name: 'slide_completed', payload: { slide: index + 1 } });
@@ -103,7 +109,19 @@ export function StoryController({ onExit, onReviewAllStats, slides, autoPlay = t
         setUserPaused(true);
         previous();
       } else if (event.key === 'Escape') {
-        onExit();
+        // One stray key press should not throw away the story. The first press pauses and asks.
+        if (exitArmed.current) {
+          onExit();
+          return;
+        }
+        exitArmed.current = true;
+        setUserPaused(true);
+        setExitHint(true);
+        window.clearTimeout(exitTimer.current);
+        exitTimer.current = window.setTimeout(() => {
+          exitArmed.current = false;
+          setExitHint(false);
+        }, EXIT_CONFIRM_MS);
       }
     }
 
@@ -314,6 +332,12 @@ export function StoryController({ onExit, onReviewAllStats, slides, autoPlay = t
           </div>
         </div>
       </div>
+
+      {exitHint ? (
+        <p className="story__hint" role="status">
+          Press Esc again to leave the story
+        </p>
+      ) : null}
     </section>
   );
 }

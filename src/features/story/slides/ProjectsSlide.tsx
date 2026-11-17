@@ -48,7 +48,7 @@ export function ProjectsSlide({ data }: ProjectsSlideProps) {
         <ol className="slide__repo-list">
           <li className="projects__top">
             <p className="voice">
-              <Rise i={1}>Most of your commits went to</Rise>
+              <Rise i={1}>Your top repository was</Rise>
             </p>
             <a
               aria-label={`${first.owner}/${first.name}`}

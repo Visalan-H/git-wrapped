@@ -70,4 +70,27 @@ describe('RhythmSlide', () => {
 
     expect(screen.getByText(/equally active on monday, wednesday and friday/i)).toBeInTheDocument();
   });
+
+  it("adds the viewer's own clock beside UTC", () => {
+    render(
+      <RhythmSlide
+        data={buildWrappedFixture({
+          activityTime: { available: true, value: { kind: 'PEAK_HOUR', utcHour: 22 }, sampleSize: 40, isComplete: true },
+        })}
+      />,
+    );
+
+    // The test runner's zone decides the second clock, so only its presence or absence is checked.
+    const line = screen.getByText(/peak around 22:00 utc/i).textContent ?? '';
+    const offset = new Date().getTimezoneOffset();
+    if (offset === 0) expect(line).not.toMatch(/your time/);
+    else expect(line).toMatch(/your time\.$/);
+  });
+
+  it('puts a number on the busiest weekday', () => {
+    const { container } = render(<RhythmSlide data={buildWrappedFixture()} />);
+    const count = container.querySelector('.rhythm__count');
+
+    expect(count?.textContent).toMatch(/^[\d,]+ contributions, \d+% of\s*your year$/);
+  });
 });

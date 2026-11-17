@@ -30,7 +30,8 @@ function easeOutExpo(progress: number): number {
  * value on the first render, so the number is never wrong, only still.
  */
 export function useCountUp(target: number, options: { durationMs?: number; delayMs?: number } = {}): number {
-  const { durationMs = 1400, delayMs = 250 } = options;
+  // Short enough that a screenshot a second in already shows the real number.
+  const { durationMs = 700, delayMs = 150 } = options;
   const reduced = usePrefersReducedMotion();
   const [value, setValue] = useState(reduced ? target : 0);
 
