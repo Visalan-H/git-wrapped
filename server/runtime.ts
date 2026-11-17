@@ -53,5 +53,6 @@ export function createProductionApp() {
   return createApp({
     wrapped: { generator, rateLimiter },
     card: { generator, rateLimiter },
+    og: { generator, rateLimiter, publicBaseUrl: process.env.VITE_PUBLIC_BASE_URL || undefined },
   });
 }

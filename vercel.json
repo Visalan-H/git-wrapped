@@ -1,10 +1,22 @@
 {
   "functions": {
     "api/index.ts": {
-      "maxDuration": 60
+      "maxDuration": 60,
+      "includeFiles": "server/og/fonts/**"
     }
   },
   "rewrites": [
+    {
+      "source": "/wrapped/:username",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(facebookexternalhit|Facebot|Twitterbot|LinkedInBot|Slackbot|Slack-ImgProxy|Discordbot|WhatsApp|TelegramBot|SkypeUriPreview|Pinterest|redditbot|Embedly|Iframely|vkShare|Mastodon|Bluesky|Cardyb).*"
+        }
+      ],
+      "destination": "/api/share/:username"
+    },
     {
       "source": "/api/(.*)",
       "destination": "/api"

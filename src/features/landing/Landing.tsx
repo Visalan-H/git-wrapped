@@ -88,6 +88,13 @@ export function Landing() {
             {productConfig.publicDataDisclaimer} The story lives at a public URL that anyone with the link can
             open.
           </p>
+          <p className="landing__hint">
+            Want private work counted? Turn on{' '}
+            <a href="https://github.com/settings/profile" rel="noreferrer" target="_blank">
+              Include private contributions on my profile
+            </a>{' '}
+            in your GitHub settings. Your totals and streaks then include it, with no repository names.
+          </p>
         </form>
       </div>
 

@@ -18,7 +18,11 @@ function makeApp(generateWrapped: WrappedGenerator['generateWrapped']) {
   });
   const rateLimiter = new EndpointRateLimiter(new InMemoryRateLimitStore(), { salt: 'test-salt' });
 
-  return { app: createApp({ wrapped: { generator, rateLimiter }, card: { generator, rateLimiter } }), generator };
+  return { app: createApp({
+      wrapped: { generator, rateLimiter },
+      card: { generator, rateLimiter },
+      og: { generator, rateLimiter, fetchAvatar: async () => null },
+    }), generator };
 }
 
 describe('GET /api/health', () => {

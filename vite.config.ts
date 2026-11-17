@@ -2,18 +2,20 @@ import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { resolveBuildBaseUrl } from './src/config/baseUrl';
 
-/** Adds an absolute og:url when a public base URL is known at build time. */
+/**
+ * Adds og:url and the site-wide preview image. Link-preview bots need
+ * absolute URLs, so both wait for a public base URL known at build time.
+ */
 function absoluteMetaTags(baseUrl: string): Plugin {
   return {
     name: 'absolute-meta-tags',
     transformIndexHtml() {
       if (!baseUrl) return [];
+      const meta = (attrs: Record<string, string>) => ({ tag: 'meta', attrs, injectTo: 'head' as const });
       return [
-        {
-          tag: 'meta',
-          attrs: { property: 'og:url', content: `${baseUrl}/` },
-          injectTo: 'head',
-        },
+        meta({ property: 'og:url', content: `${baseUrl}/` }),
+        meta({ property: 'og:image', content: `${baseUrl}/og.png` }),
+        meta({ name: 'twitter:image', content: `${baseUrl}/og.png` }),
       ];
     },
   };

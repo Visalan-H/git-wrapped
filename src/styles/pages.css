@@ -620,3 +620,9 @@
 .summary tbody th {
   font-weight: 600;
 }
+
+.landing__hint a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
