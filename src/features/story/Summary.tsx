@@ -1,6 +1,7 @@
 import type { WrappedResponseV1 } from '../../../shared/contracts';
 import { Button } from '../../components/ui/Button';
 import { describeActivityTime } from './activityTime';
+import { foldSlivers, formatCount, formatLongDate, formatShare, isFutureMonth } from './format';
 import { reportTitle } from './storyModel';
 
 export interface SummaryProps {
@@ -32,17 +33,20 @@ export function Summary({ data, onReturn }: SummaryProps) {
 
       <h2>Totals</h2>
       <p>
-        {data.totals.contributions.toLocaleString()}{' '}
+        {formatCount(data.totals.contributions)}{' '}
         {(data.totals.privateContributions ?? 0) > 0
-          ? `contributions, including ${(data.totals.privateContributions ?? 0).toLocaleString()} private.`
+          ? `contributions, including ${formatCount(data.totals.privateContributions ?? 0)} private.`
           : 'public contributions.'}
       </p>
+      {(data.totals.privateContributions ?? 0) > 0 ? <p>Your public work by type:</p> : null}
       <ul>
-        {data.totals.commits.available ? <li>Commits: {data.totals.commits.count}</li> : null}
-        {data.totals.issues.available ? <li>Issues: {data.totals.issues.count}</li> : null}
-        {data.totals.pullRequests.available ? <li>Pull requests: {data.totals.pullRequests.count}</li> : null}
+        {data.totals.commits.available ? <li>Commits: {formatCount(data.totals.commits.count)}</li> : null}
+        {data.totals.issues.available ? <li>Issues: {formatCount(data.totals.issues.count)}</li> : null}
+        {data.totals.pullRequests.available ? (
+          <li>Pull requests: {formatCount(data.totals.pullRequests.count)}</li>
+        ) : null}
         {data.totals.pullRequestReviews.available ? (
-          <li>Reviews: {data.totals.pullRequestReviews.count}</li>
+          <li>Reviews: {formatCount(data.totals.pullRequestReviews.count)}</li>
         ) : null}
       </ul>
 
@@ -59,7 +63,7 @@ export function Summary({ data, onReturn }: SummaryProps) {
           {data.monthlyActivity.map((month) => (
             <tr key={month.month}>
               <th scope="row">{MONTH_LABELS[month.month - 1]}</th>
-              <td>{month.count}</td>
+              <td>{isFutureMonth(data.reporting, month.month) ? 'Not yet' : formatCount(month.count)}</td>
             </tr>
           ))}
         </tbody>
@@ -68,12 +72,14 @@ export function Summary({ data, onReturn }: SummaryProps) {
       <h2>Biggest day and streak</h2>
       <p>
         {data.biggestDays.isTie ? 'One of your biggest days: ' : 'Your biggest day: '}
-        {data.biggestDays.dates.join(', ')} with {data.biggestDays.count} contributions.
+        {data.biggestDays.dates.map(formatLongDate).join(', ')}, with {formatCount(data.biggestDays.count)} contributions.
       </p>
       <p>
-        {data.longestStreak.days === 0
+        {data.longestStreak.days === 0 || !data.longestStreak.from || !data.longestStreak.to
           ? 'No streak yet this year.'
-          : `Longest streak: ${data.longestStreak.days} days (${data.longestStreak.from} to ${data.longestStreak.to}).`}
+          : `Longest streak: ${formatCount(data.longestStreak.days)} days in a row, ${formatLongDate(
+              data.longestStreak.from,
+            )} to ${formatLongDate(data.longestStreak.to)}.`}
       </p>
       <p>
         {data.busiestWeekdays.isTie ? 'Equally active on: ' : 'Busiest day of the week: '}
@@ -84,7 +90,7 @@ export function Summary({ data, onReturn }: SummaryProps) {
       {data.activityTime.available ? (
         <p>{describeActivityTime(data.activityTime.value)}</p>
       ) : (
-        <p>Not enough trustworthy timestamp data to show a rhythm.</p>
+        <p>Not enough issues, pull requests or reviews to find your peak hours.</p>
       )}
       <p>Archetype: {data.archetype.displayName}. {data.archetype.explanation}</p>
 
@@ -92,9 +98,9 @@ export function Summary({ data, onReturn }: SummaryProps) {
       {data.languages.available ? (
         <>
           <ul>
-            {data.languages.values.map((language) => (
+            {foldSlivers(data.languages.values).map((language) => (
               <li key={language.name}>
-                {language.name}: {language.percentage.toFixed(1)}%
+                {language.name}: {formatShare(language.percentage)}%
               </li>
             ))}
           </ul>
@@ -115,7 +121,7 @@ export function Summary({ data, onReturn }: SummaryProps) {
               <a href={repository.githubUrl} rel="noreferrer" target="_blank">
                 {repository.owner}/{repository.name}
               </a>
-              : {repository.commitContributions} commit contributions
+              : {formatCount(repository.commitContributions)} commit contributions
             </li>
           ))}
         </ul>
@@ -123,7 +129,10 @@ export function Summary({ data, onReturn }: SummaryProps) {
         <p>No ranked public repository commits yet this year.</p>
       )}
       {data.repositoriesCreated.available ? (
-        <p>{data.repositoriesCreated.count} public repositories started this year.</p>
+        <p>
+          {formatCount(data.repositoriesCreated.count)} public{' '}
+          {data.repositoriesCreated.count === 1 ? 'repository' : 'repositories'} started this year.
+        </p>
       ) : null}
 
       <h2>Badges</h2>

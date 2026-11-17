@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react';
 import type { WrappedResponseV1 } from '../../../../shared/contracts';
 import { fitSize, sizeStyle } from '../art/fit';
 import { Rise } from '../art/type';
+import { formatLongDate } from '../format';
 
 export interface MomentumSlideProps {
   data: WrappedResponseV1;
@@ -12,14 +13,6 @@ const MONTH_LABELS = [
   'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December',
 ];
-
-function formatDate(date: string): string {
-  return new Date(`${date}T00:00:00.000Z`).toLocaleDateString('en-US', {
-    month: 'long',
-    day: 'numeric',
-    timeZone: 'UTC',
-  });
-}
 
 export function MomentumSlide({ data }: MomentumSlideProps) {
   const highestCount = Math.max(...data.monthlyActivity.map((month) => month.count));
@@ -50,7 +43,7 @@ export function MomentumSlide({ data }: MomentumSlideProps) {
       <p className="momentum__day">
         <Rise i={4}>
           {data.biggestDays.isTie ? 'One of your biggest days: ' : 'Your biggest day: '}
-          {formatDate(data.biggestDays.dates[0])}, with {data.biggestDays.count} contributions.
+          {formatLongDate(data.biggestDays.dates[0])}, with {data.biggestDays.count} contributions.
         </Rise>
       </p>
 
