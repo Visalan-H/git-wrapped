@@ -94,3 +94,40 @@ export async function rasterizeCard(svg: string): Promise<Blob> {
     URL.revokeObjectURL(objectUrl);
   }
 }
+
+export type CardFile = { blob: Blob; extension: 'png' | 'svg' };
+
+/** Fetches the card and prefers a PNG, which is what social apps accept. Falls back to the SVG. */
+async function loadCard(cardUrl: string): Promise<CardFile> {
+  const response = await fetch(cardUrl);
+  if (!response.ok) throw new Error('Card request failed');
+
+  const svgBlob = await response.blob();
+  try {
+    return { blob: await rasterizeCard(await svgBlob.text()), extension: 'png' };
+  } catch {
+    return { blob: svgBlob, extension: 'svg' };
+  }
+}
+
+const preparedCards = new Map<string, Promise<CardFile>>();
+
+/**
+ * Loads each card once per page. The share button prepares the file before
+ * the tap, because Safari refuses navigator.share once an await has used up
+ * the tap's user activation. A failed load is forgotten so a retry can work.
+ */
+export function prepareCard(cardUrl: string): Promise<CardFile> {
+  let pending = preparedCards.get(cardUrl);
+  if (!pending) {
+    pending = loadCard(cardUrl);
+    preparedCards.set(cardUrl, pending);
+    pending.catch(() => preparedCards.delete(cardUrl));
+  }
+  return pending;
+}
+
+/** Test hook: drops every prepared card. */
+export function forgetPreparedCards(): void {
+  preparedCards.clear();
+}

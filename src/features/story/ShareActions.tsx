@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { Button } from '../../components/ui/Button';
 import { StatusMessage } from '../../components/ui/StatusMessage';
 import { analytics } from '../../lib/analytics';
-import { rasterizeCard } from './cardExport';
+import { prepareCard, type CardFile } from './cardExport';
 
 export interface ShareActionsProps {
   cardUrl: string;
@@ -12,37 +12,66 @@ export interface ShareActionsProps {
 }
 
 type StatusState = { message: string; tone: 'success' | 'error' } | undefined;
-type CardFile = { blob: Blob; extension: 'png' | 'svg' };
 
-/** Fetches the card and prefers a PNG, which is what social apps accept. Falls back to the SVG. */
-async function loadCard(cardUrl: string): Promise<CardFile> {
-  const response = await fetch(cardUrl);
-  if (!response.ok) throw new Error('Card request failed');
+const SHARE_TITLE = 'My Git Wrapped';
 
-  const svgBlob = await response.blob();
-  try {
-    return { blob: await rasterizeCard(await svgBlob.text()), extension: 'png' };
-  } catch {
-    return { blob: svgBlob, extension: 'svg' };
-  }
+function cardFileName(login: string, extension: CardFile['extension']): string {
+  return `git-wrapped-${login}.${extension}`;
 }
 
 async function downloadCard(cardUrl: string, login: string): Promise<void> {
-  const { blob, extension } = await loadCard(cardUrl);
+  const { blob, extension } = await prepareCard(cardUrl);
   const objectUrl = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = objectUrl;
-  link.download = `git-wrapped-${login}.${extension}`;
+  link.download = cardFileName(login, extension);
   document.body.appendChild(link);
   link.click();
   link.remove();
   URL.revokeObjectURL(objectUrl);
 }
 
+function isCancelled(error: unknown): boolean {
+  return error instanceof DOMException && error.name === 'AbortError';
+}
+
 export function ShareActions({ cardUrl, login, publicUrl }: ShareActionsProps) {
   const [status, setStatus] = useState<StatusState>(undefined);
+  const preparedCard = useRef<CardFile | null>(null);
   const canShareFiles = typeof navigator.canShare === 'function';
   const canShare = typeof navigator.share === 'function';
+
+  useEffect(() => {
+    if (!canShareFiles) return;
+    let active = true;
+    prepareCard(cardUrl).then(
+      (card) => {
+        if (active) preparedCard.current = card;
+      },
+      () => {
+        // The share tap tries again, and falls back to a download if that fails too.
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [cardUrl, canShareFiles]);
+
+  /** Calls navigator.share with no await before it, so the tap's user activation still holds. */
+  function shareNow(card: CardFile | null): Promise<void> {
+    try {
+      if (card && canShareFiles) {
+        const type = card.extension === 'png' ? 'image/png' : 'image/svg+xml';
+        const file = new File([card.blob], cardFileName(login, card.extension), { type });
+        if (navigator.canShare({ files: [file] })) {
+          return navigator.share({ files: [file], title: SHARE_TITLE, url: publicUrl });
+        }
+      }
+      return navigator.share({ title: SHARE_TITLE, url: publicUrl });
+    } catch (error) {
+      return Promise.reject(error);
+    }
+  }
 
   async function handleDownload() {
     try {
@@ -56,21 +85,20 @@ export function ShareActions({ cardUrl, login, publicUrl }: ShareActionsProps) {
   async function handleShare() {
     analytics.track({ name: 'native_share_invoked', payload: {} });
     try {
-      if (canShareFiles) {
-        const { blob, extension } = await loadCard(cardUrl);
-        const type = extension === 'png' ? 'image/png' : 'image/svg+xml';
-        const file = new File([blob], `git-wrapped-${login}.${extension}`, { type });
-        if (navigator.canShare({ files: [file] })) {
-          await navigator.share({ files: [file], title: 'My Git Wrapped', url: publicUrl });
-          return;
-        }
-      }
-      if (canShare) {
-        await navigator.share({ title: 'My Git Wrapped', url: publicUrl });
-      }
+      // The card is usually ready by the time the finale shows. If it is not, wait for it:
+      // Chrome still shares, and Safari may refuse, which the catch below handles.
+      const ready = preparedCard.current;
+      const card = ready ?? (canShareFiles ? await prepareCard(cardUrl).catch(() => null) : null);
+      await shareNow(card);
     } catch (error) {
-      if (error instanceof DOMException && error.name === 'AbortError') return;
-      setStatus({ message: 'Could not open the share sheet. Please try again.', tone: 'error' });
+      if (isCancelled(error)) return;
+      // Safari refuses a share whose user activation has expired. Saving the card still gets it to the person.
+      try {
+        await downloadCard(cardUrl, login);
+        setStatus({ message: 'Sharing was blocked, so the card was downloaded instead.', tone: 'success' });
+      } catch {
+        setStatus({ message: 'Could not open the share sheet. Please try again.', tone: 'error' });
+      }
     }
   }
 
