@@ -110,6 +110,8 @@ export function createWrappedService(dependencies: WrappedServiceDependencies) {
           { totalPublicRepositories: source.repositorySample.totalPublic, isComplete: source.repositorySample.isComplete },
         );
         const repositoriesCreatedAvailable = source.repositorySample.isComplete;
+        // An empty list after GitHub withheld the counts means "unknown", never "no commits".
+        const repositoriesAvailable = source.commitRepositoriesAvailable !== false;
         const repositoriesCreated = repositoriesCreatedAvailable
           ? countRepositoriesCreated(toRepositoryRecords(source.repositories, source.profile.login), reporting.from, reporting.to)
           : null;
@@ -156,6 +158,7 @@ export function createWrappedService(dependencies: WrappedServiceDependencies) {
             issues: { available: true, count: source.contributionTotals.issues },
             pullRequests: { available: true, count: source.contributionTotals.pullRequests },
             pullRequestReviews: { available: true, count: source.contributionTotals.pullRequestReviews },
+            privateContributions: source.contributionTotals.restricted ?? 0,
           },
           calendar: calendar.calendar,
           monthlyActivity: calendar.monthlyActivity,
@@ -164,7 +167,9 @@ export function createWrappedService(dependencies: WrappedServiceDependencies) {
           busiestWeekdays: calendar.busiestWeekdays,
           activityTime: timestampMetrics.activityTime,
           languages: { available: true, values: languageComposition.values, repositorySample: languageComposition.repositorySample },
-          repositories: { available: true, values: rankTopRepositories(toRepositoryContributions(source)) },
+          repositories: repositoriesAvailable
+            ? { available: true, values: rankTopRepositories(toRepositoryContributions(source)) }
+            : { available: false, values: null, reason: 'INCOMPLETE_DATA' as const },
           repositoriesCreated: repositoriesCreatedAvailable
             ? { available: true, count: repositoriesCreated }
             : { available: false, count: null, reason: 'INCOMPLETE_DATA' as const },
@@ -177,7 +182,7 @@ export function createWrappedService(dependencies: WrappedServiceDependencies) {
             pullRequestReviewTotal: available,
             activityTime: activityAvailability,
             languages: available,
-            repositories: available,
+            repositories: repositoriesAvailable ? available : unavailable('INCOMPLETE_DATA'),
             repositoriesCreated: repositoriesCreatedAvailable ? available : unavailable('INCOMPLETE_DATA'),
           },
         } as const;

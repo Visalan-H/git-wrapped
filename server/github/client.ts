@@ -2,22 +2,26 @@ import axios, { type AxiosError, type AxiosInstance } from 'axios';
 import { z } from 'zod';
 import { githubUsernameSchema } from '../../shared/contracts.js';
 import {
+  buildDefaultBranchCommitsQuery,
   GITHUB_COMMIT_REPOSITORIES_QUERY,
   GITHUB_CONTRIBUTION_EVENTS_PAGE_QUERY,
   GITHUB_USER_QUERY,
   GITHUB_USER_QUERY_VARIABLES,
 } from './queries.js';
 import {
+  GITHUB_DEFAULT_BRANCH_SAMPLE_SIZE,
   GITHUB_EVENT_PAGE_CAP,
   GITHUB_EVENT_PAGE_SIZE,
   GITHUB_GRAPHQL_URL,
   type GitHubAdapterErrorCode,
   GitHubAdapterError,
+  type GitHubCommitContributionByRepository,
   type GitHubContributionEvent,
   type GitHubGraphqlAdapterOptions,
   type GitHubPaginationCompleteness,
   type GitHubRateLimit,
   type GitHubReportingWindow,
+  type GitHubRepository,
   type GitHubUserData,
 } from './types.js';
 
@@ -90,6 +94,7 @@ const languageSchema = z
   .transform((languages) => languages ?? { totalCount: 0, pageInfo: { hasNextPage: false }, edges: [] });
 const userOwnerSchema = z.object({
   __typename: z.literal('User'),
+  id: z.string(),
   login: z.string(),
   name: z.string().nullable(),
   avatarUrl: z.string().url(),
@@ -109,6 +114,7 @@ const userOwnerSchema = z.object({
     totalIssueContributions: z.number().int().nonnegative(),
     totalPullRequestContributions: z.number().int().nonnegative(),
     totalPullRequestReviewContributions: z.number().int().nonnegative(),
+    restrictedContributionsCount: z.number().int().nonnegative().optional(),
     issueContributions: issueEventConnectionSchema.extend(firstPageTotal),
     pullRequestContributions: pullRequestEventConnectionSchema.extend(firstPageTotal),
     pullRequestReviewContributions: eventConnectionSchema.extend(firstPageTotal),
@@ -167,6 +173,26 @@ type CommitRepositoriesResult =
   | { items: CommitRepository[]; errors: GraphqlError[] }
   | { items: null; errors: GraphqlError[]; shapeIssues: z.ZodIssue[] };
 
+const defaultBranchCommitsResponseSchema = z.object({
+  data: z
+    .record(
+      z.string(),
+      z
+        .object({
+          defaultBranchRef: z
+            .object({
+              target: z
+                .object({ history: z.object({ totalCount: z.number().int().nonnegative() }).optional() })
+                .nullable(),
+            })
+            .nullable(),
+        })
+        .nullable(),
+    )
+    .nullable(),
+  errors: graphqlErrorsSchema.optional(),
+});
+
 const initialResponseSchema = z.object({
   data: z.object({
     repositoryOwner: z.object({ __typename: z.string() }).passthrough().nullable(),
@@ -219,7 +245,7 @@ function readGraphqlErrors(raw: unknown): GraphqlError[] {
   return parsed.success ? parsed.data : [];
 }
 
-type UpstreamStage = 'initial' | 'event-page' | 'commit-repositories';
+type UpstreamStage = 'initial' | 'event-page' | 'commit-repositories' | 'default-branch-commits';
 type UpstreamOutcome = 'partial-data-kept' | 'rejected' | 'section-dropped';
 
 /**
@@ -358,6 +384,58 @@ export function createGitHubGraphqlAdapter(options: GitHubGraphqlAdapterOptions 
     const items = parsed.data.data?.user?.contributionsCollection.commitContributionsByRepository;
     if (items === undefined) return { items: null, errors, shapeIssues: [] };
     return { items, errors };
+  }
+
+  /**
+   * Counts the user's commits on the default branch of their most recently
+   * pushed public repositories. Returns null when GitHub cannot answer, so
+   * the report marks the ranking unavailable instead of showing it empty.
+   */
+  async function fetchDefaultBranchCommits(
+    authorId: string,
+    repositories: readonly GitHubRepository[],
+    window: GitHubReportingWindow,
+  ): Promise<GitHubCommitContributionByRepository[] | null> {
+    const candidates = repositories
+      .filter((repository) => !repository.isFork && repository.visibility === 'PUBLIC')
+      .filter((repository) => repository.pushedAt === null || repository.pushedAt >= window.from)
+      .slice(0, GITHUB_DEFAULT_BRANCH_SAMPLE_SIZE);
+    if (candidates.length === 0) return [];
+
+    const variables: Record<string, string> = { authorId, from: window.from, to: window.to };
+    candidates.forEach((repository, index) => {
+      variables[`owner${index}`] = repository.ownerLogin;
+      variables[`name${index}`] = repository.name;
+    });
+
+    let raw: unknown;
+    try {
+      raw = await execute<unknown>(buildDefaultBranchCommitsQuery(candidates.length), variables);
+    } catch (error) {
+      if (error instanceof GitHubAdapterError && error.code === 'UNAVAILABLE') {
+        logUpstreamIssue('default-branch-commits', 'section-dropped', []);
+        return null;
+      }
+      throw error;
+    }
+    const errors = readGraphqlErrors(raw);
+    if (hasRateLimitError(errors)) throw new GitHubAdapterError('RATE_LIMITED');
+    const parsed = defaultBranchCommitsResponseSchema.safeParse(raw);
+    if (!parsed.success || parsed.data.data === null) {
+      logUpstreamIssue('default-branch-commits', 'section-dropped', errors, parsed.success ? [] : parsed.error.issues);
+      return null;
+    }
+    if (errors.length > 0) logUpstreamIssue('default-branch-commits', 'partial-data-kept', errors);
+
+    const data = parsed.data.data;
+    return candidates.flatMap((repository, index) => {
+      const count = data[`repository${index}`]?.defaultBranchRef?.target?.history?.totalCount ?? 0;
+      if (count === 0) return [];
+      return [{
+        repository: { nameWithOwner: repository.nameWithOwner, url: repository.url, ownerLogin: repository.ownerLogin },
+        contributions: count,
+      }];
+    });
   }
 
   return {
@@ -512,6 +590,41 @@ export function createGitHubGraphqlAdapter(options: GitHubGraphqlAdapterOptions 
         },
       };
 
+      const repositories: GitHubRepository[] = user.data.repositories.nodes.flatMap((repository) => {
+        if (repository === null) return [];
+        return [{
+          name: repository.name,
+          nameWithOwner: repository.nameWithOwner,
+          url: repository.url,
+          createdAt: repository.createdAt,
+          pushedAt: repository.pushedAt,
+          isFork: repository.isFork,
+          visibility: repository.visibility,
+          ownerLogin: repository.owner.login,
+          languages: repository.languages.edges.map((edge) => ({
+            name: edge.node.name,
+            color: edge.node.color,
+            bytes: edge.size,
+          })),
+          languageSample: {
+            totalCount: repository.languages.totalCount,
+            isComplete: !repository.languages.pageInfo.hasNextPage,
+          },
+        }];
+      });
+
+      const commitContributionsByRepository: GitHubCommitContributionByRepository[] | null =
+        commitRepositories.items === null
+          ? await fetchDefaultBranchCommits(user.data.id, repositories, window)
+          : commitRepositories.items.map((item) => ({
+            repository: {
+              nameWithOwner: item.repository.nameWithOwner,
+              url: item.repository.url,
+              ownerLogin: item.repository.owner.login,
+            },
+            contributions: item.contributions.totalCount,
+          }));
+
       return {
         profile: {
           login: user.data.login,
@@ -528,39 +641,13 @@ export function createGitHubGraphqlAdapter(options: GitHubGraphqlAdapterOptions 
           issues: collection.totalIssueContributions,
           pullRequests: collection.totalPullRequestContributions,
           pullRequestReviews: collection.totalPullRequestReviewContributions,
+          restricted: collection.restrictedContributionsCount ?? 0,
         },
-        commitContributionsByRepository: (commitRepositories.items ?? []).map((item) => ({
-          repository: {
-            nameWithOwner: item.repository.nameWithOwner,
-            url: item.repository.url,
-            ownerLogin: item.repository.owner.login,
-          },
-          contributions: item.contributions.totalCount,
-        })),
+        commitContributionsByRepository: commitContributionsByRepository ?? [],
+        commitRepositoriesAvailable: commitContributionsByRepository !== null,
         contributionEvents: events,
         contributionEventPagination,
-        repositories: user.data.repositories.nodes.flatMap((repository) => {
-          if (repository === null) return [];
-          return [{
-            name: repository.name,
-            nameWithOwner: repository.nameWithOwner,
-            url: repository.url,
-            createdAt: repository.createdAt,
-            pushedAt: repository.pushedAt,
-            isFork: repository.isFork,
-            visibility: repository.visibility,
-            ownerLogin: repository.owner.login,
-            languages: repository.languages.edges.map((edge) => ({
-              name: edge.node.name,
-              color: edge.node.color,
-              bytes: edge.size,
-            })),
-            languageSample: {
-              totalCount: repository.languages.totalCount,
-              isComplete: !repository.languages.pageInfo.hasNextPage,
-            },
-          }];
-        }),
+        repositories,
         repositorySample: {
           totalPublic: user.data.repositories.totalCount,
           isComplete: !user.data.repositories.pageInfo.hasNextPage,

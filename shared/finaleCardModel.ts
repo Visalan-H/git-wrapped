@@ -13,6 +13,8 @@ export interface FinaleCardModel {
   displayName: string;
   avatarUrl: string;
   headlineTotal: number;
+  /** Private contributions inside headlineTotal. Zero unless the user shows them on their profile. */
+  privateContributions: number;
   reportingLabel: string;
   year: number;
   isYearToDate: boolean;
@@ -36,6 +38,7 @@ export function buildFinaleCardModel(data: WrappedResponseV1): FinaleCardModel {
     displayName: data.profile.displayName ?? data.profile.login,
     avatarUrl: data.profile.avatarUrl,
     headlineTotal: data.totals.contributions,
+    privateContributions: data.totals.privateContributions ?? 0,
     reportingLabel: data.reporting.displayLabel,
     year: data.reporting.year,
     isYearToDate: data.reporting.isYearToDate,

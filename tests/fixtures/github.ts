@@ -33,6 +33,7 @@ export function buildGitHubUserResponse(options: GitHubFixtureOptions = {}) {
     data: {
       repositoryOwner: {
         __typename: 'User' as const,
+        id: `U_${login}`,
         login,
         name: options.name ?? 'Atlas Coder',
         avatarUrl: `https://avatars.example.test/${login}.png`,

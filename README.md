@@ -1,6 +1,6 @@
 # Git Wrapped 2026
 
-Your 2026 in code, wrapped. Git Wrapped creates a shareable story from a developer's publicly visible GitHub activity. Private repositories and activity are never included.
+Your 2026 in code, wrapped. Git Wrapped creates a shareable story from a developer's publicly visible GitHub activity. Private repositories are never read. When a user shows private contributions on their GitHub profile, the story includes that one count, with no repository names.
 
 ## Requirements
 

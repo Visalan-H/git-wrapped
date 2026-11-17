@@ -121,4 +121,32 @@ describe('wrapped service', () => {
     expect(JSON.stringify(new WrappedServiceError('NOT_FOUND'))).toBe('{"code":"NOT_FOUND"}');
     expect(JSON.stringify(logger.warn.mock.calls)).not.toContain(JSON.stringify(secretPayload));
   });
+
+  it('marks the repository ranking unavailable, not empty, when GitHub withheld commit counts', async () => {
+    const service = createWrappedService({
+      adapter: {
+        fetchUser: vi.fn().mockResolvedValue(userData({ commitContributionsByRepository: [], commitRepositoriesAvailable: false })),
+      },
+      clock: () => reportingNow,
+    });
+
+    const response = await service.generateWrapped('atlas-coder');
+
+    expect(response.repositories).toEqual({ available: false, values: null, reason: 'INCOMPLETE_DATA' });
+    expect(response.availability.repositories).toEqual({ available: false, reason: 'INCOMPLETE_DATA' });
+  });
+
+  it('passes the private contribution count through to the totals', async () => {
+    const base = userData();
+    const service = createWrappedService({
+      adapter: {
+        fetchUser: vi.fn().mockResolvedValue(userData({ contributionTotals: { ...base.contributionTotals, restricted: 9 } })),
+      },
+      clock: () => reportingNow,
+    });
+
+    const response = await service.generateWrapped('atlas-coder');
+
+    expect(response.totals.privateContributions).toBe(9);
+  });
 });

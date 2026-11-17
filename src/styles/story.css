@@ -87,7 +87,8 @@
   .story__segments,
   .story__step {
     --u: min(0.5cqh, 0.3125cqw);
-    --gutter: max(calc(9 * var(--u)), calc((100cqw - 302 * var(--u)) / 2));
+    /* At least as wide as the edge buttons, so a hovered arrow never covers a number. */
+    --gutter: max(calc(12 * var(--u)), calc((100cqw - 302 * var(--u)) / 2));
   }
 }
 

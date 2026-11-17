@@ -31,7 +31,12 @@ export function Summary({ data, onReturn }: SummaryProps) {
       </p>
 
       <h2>Totals</h2>
-      <p>{data.totals.contributions.toLocaleString()} public contributions.</p>
+      <p>
+        {data.totals.contributions.toLocaleString()}{' '}
+        {(data.totals.privateContributions ?? 0) > 0
+          ? `contributions, including ${(data.totals.privateContributions ?? 0).toLocaleString()} private.`
+          : 'public contributions.'}
+      </p>
       <ul>
         {data.totals.commits.available ? <li>Commits: {data.totals.commits.count}</li> : null}
         {data.totals.issues.available ? <li>Issues: {data.totals.issues.count}</li> : null}

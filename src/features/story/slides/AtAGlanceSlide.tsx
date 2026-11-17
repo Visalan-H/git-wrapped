@@ -17,6 +17,7 @@ const CONTRIBUTION_TYPES = [
 
 export function AtAGlanceSlide({ data }: AtAGlanceSlideProps) {
   const total = data.totals.contributions;
+  const privateCount = data.totals.privateContributions ?? 0;
   const rows = CONTRIBUTION_TYPES.flatMap(({ key, label }) => {
     const entry = data.totals[key];
     return entry.available ? [{ key, label, count: entry.count }] : [];
@@ -33,7 +34,12 @@ export function AtAGlanceSlide({ data }: AtAGlanceSlideProps) {
           value={total}
         />
         <p className="voice">
-          <Rise i={2}>public contributions {period}.</Rise>
+          <Rise i={2}>
+            {/* GitHub gives private work as one count, with no breakdown and no repository names. */}
+            {privateCount > 0
+              ? `contributions ${period}, ${privateCount.toLocaleString('en-US')} of them private.`
+              : `public contributions ${period}.`}
+          </Rise>
         </p>
       </div>
 

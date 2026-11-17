@@ -283,6 +283,12 @@ export const wrappedResponseV1Schema = z
         issues: contributionTypeTotalSchema,
         pullRequests: contributionTypeTotalSchema,
         pullRequestReviews: contributionTypeTotalSchema,
+        /**
+         * Contributions to private repositories, already inside `contributions`.
+         * GitHub reports them only when the user opts in on their profile.
+         * Optional so reports cached before this field still parse.
+         */
+        privateContributions: nonNegativeInteger.optional(),
       })
       .strict(),
     calendar: z.array(calendarEntrySchema),

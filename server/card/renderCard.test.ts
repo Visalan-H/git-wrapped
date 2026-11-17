@@ -73,4 +73,13 @@ describe('renderFinaleCardSvg', () => {
 
     expect(renderFinaleCardSvg(model)).not.toContain('<script>');
   });
+
+  it('names the private share instead of calling every contribution public', () => {
+    const fixture = buildWrappedFixture();
+    const data = buildWrappedFixture({ totals: { ...fixture.totals, contributions: 2093, privateContributions: 1256 } });
+    const svg = renderFinaleCardSvg(buildFinaleCardModel(data));
+
+    expect(svg).toContain('contributions in 2026, 1,256 private');
+    expect(svg).not.toContain('public contributions');
+  });
 });
