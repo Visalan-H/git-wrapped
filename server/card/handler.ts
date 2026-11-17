@@ -52,8 +52,13 @@ export function createCardHandler(dependencies: CardHandlerDependencies) {
     const clientIp = getVercelClientIp(request.headers) ?? request.ip ?? '0.0.0.0';
     const limit = await dependencies.rateLimiter.check({ clientIp, username });
     if (!limit.allowed) {
-      if (limit.retryAfterMs) response.setHeader('Retry-After', Math.ceil(limit.retryAfterMs / 1000).toString());
-      response.status(429).json(errorBody('REQUEST_RATE_LIMITED'));
+      const retryAfterSeconds = limit.retryAfterMs ? Math.ceil(limit.retryAfterMs / 1000) : 0;
+      if (retryAfterSeconds > 0) response.setHeader('Retry-After', retryAfterSeconds.toString());
+      // The client's countdown reads the body, not the header.
+      response.status(429).json({
+        ...errorBody('REQUEST_RATE_LIMITED'),
+        ...(retryAfterSeconds > 0 ? { retryAfterSeconds } : {}),
+      });
       return;
     }
 
