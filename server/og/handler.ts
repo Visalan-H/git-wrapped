@@ -4,13 +4,13 @@ import { GITHUB_USERNAME_PATTERN, REPORTING_YEAR } from '../../shared/constants.
 import type { WrappedResponseV1 } from '../../shared/contracts.js';
 import { buildFinaleCardModel } from '../../shared/finaleCardModel.js';
 import { escapeXml } from '../../shared/finaleCardSvg.js';
+import { fetchAvatarDataUri } from '../infrastructure/avatar.js';
 import { getVercelClientIp, type EndpointRateLimiter } from '../infrastructure/rateLimit.js';
 import type { CachedWrappedGenerator } from '../wrapped/cachedGenerator.js';
 import { OG_HEIGHT, OG_WIDTH, renderUserOgPng } from './renderOg.js';
 
 /** The site-wide preview, served as a static file from public/. */
 export const SITE_OG_PATH = '/og.png';
-const AVATAR_TIMEOUT_MS = 2_500;
 
 export interface OgHandlerDependencies {
   generator: CachedWrappedGenerator;
@@ -25,19 +25,6 @@ function readUsername(request: Request): string | null {
   const raw = request.params.username;
   const username = Array.isArray(raw) ? raw[0] : raw;
   return username && GITHUB_USERNAME_PATTERN.test(username) ? username : null;
-}
-
-async function fetchAvatarDataUri(url: string): Promise<string | null> {
-  try {
-    const sized = new URL(url);
-    sized.searchParams.set('s', '352');
-    const response = await fetch(sized, { signal: AbortSignal.timeout(AVATAR_TIMEOUT_MS) });
-    const type = response.headers.get('content-type') ?? '';
-    if (!response.ok || !/^image\/(png|jpeg|gif|webp)/.test(type)) return null;
-    return `data:${type};base64,${Buffer.from(await response.arrayBuffer()).toString('base64')}`;
-  } catch {
-    return null;
-  }
 }
 
 function fallbackToSiteImage(response: Response): void {

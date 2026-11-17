@@ -10,7 +10,12 @@ import { createCachedWrappedGenerator, type WrappedGenerator } from './wrapped/c
 import { WrappedServiceError } from './wrapped/errors.js';
 import type { WrappedResponseV1 } from '../shared/contracts.js';
 
-function makeApp(generateWrapped: WrappedGenerator['generateWrapped']) {
+const AVATAR_DATA_URI = 'data:image/png;base64,iVBORw0KGgo=';
+
+function makeApp(
+  generateWrapped: WrappedGenerator['generateWrapped'],
+  fetchAvatar: (url: string) => Promise<string | null> = async () => AVATAR_DATA_URI,
+) {
   const generator = createCachedWrappedGenerator({
     service: { generateWrapped },
     cache: new InMemoryCache<CacheableWrappedResult<WrappedResponseV1>>(),
@@ -20,7 +25,7 @@ function makeApp(generateWrapped: WrappedGenerator['generateWrapped']) {
 
   return { app: createApp({
       wrapped: { generator, rateLimiter },
-      card: { generator, rateLimiter },
+      card: { generator, rateLimiter, fetchAvatar },
       og: { generator, rateLimiter, fetchAvatar: async () => null },
     }), generator };
 }
@@ -104,6 +109,31 @@ describe('GET /api/card/:username', () => {
     expect(response.status).toBe(200);
     expect(response.headers['content-type']).toContain('image/svg+xml');
     expect(Buffer.from(response.body as Buffer).toString('utf-8')).toContain('<svg');
+  });
+
+  it('inlines the avatar so a canvas can draw it', async () => {
+    const fetchAvatar = vi.fn(async () => AVATAR_DATA_URI);
+    const { app } = makeApp(vi.fn().mockResolvedValue(typicalActiveUserFixture), fetchAvatar);
+
+    const response = await request(app).get(`/api/card/${typicalActiveUserFixture.profile.login}`).buffer();
+    const svg = Buffer.from(response.body as Buffer).toString('utf-8');
+
+    expect(fetchAvatar).toHaveBeenCalledWith(typicalActiveUserFixture.profile.avatarUrl);
+    expect(svg).toContain(`<image href="${AVATAR_DATA_URI}"`);
+    expect(svg).not.toContain(typicalActiveUserFixture.profile.avatarUrl);
+    expect(response.headers['cache-control']).toContain('s-maxage=43200');
+  });
+
+  it('falls back to the initial tile and a short cache when the avatar fetch fails', async () => {
+    const { app } = makeApp(vi.fn().mockResolvedValue(typicalActiveUserFixture), async () => null);
+
+    const response = await request(app).get(`/api/card/${typicalActiveUserFixture.profile.login}`).buffer();
+    const svg = Buffer.from(response.body as Buffer).toString('utf-8');
+
+    expect(response.status).toBe(200);
+    expect(svg).not.toContain('<image');
+    expect(svg).not.toContain(typicalActiveUserFixture.profile.avatarUrl);
+    expect(response.headers['cache-control']).toContain('s-maxage=300');
   });
 
   it('rejects an invalid username with 400', async () => {
