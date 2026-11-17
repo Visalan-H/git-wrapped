@@ -9,7 +9,6 @@ export interface GitHubFixtureOptions {
   eventTimestamps?: string[];
   hasNextPage?: boolean;
   endCursor?: string | null;
-  isBot?: boolean;
 }
 
 function eventNodes(timestamps: readonly string[], owner = 'atlas-coder') {
@@ -38,7 +37,6 @@ export function buildGitHubUserResponse(options: GitHubFixtureOptions = {}) {
         name: options.name ?? 'Atlas Coder',
         avatarUrl: `https://avatars.example.test/${login}.png`,
         url: `https://github.com/${login}`,
-        isBot: options.isBot ?? false,
         contributionsCollection: {
           contributionCalendar: {
             totalContributions: calendar.reduce((total, day) => total + day.count, 0),
@@ -147,7 +145,6 @@ export const fewRepositoriesGraphqlFixture = {
 };
 
 export const organizationGraphqlFixture = { data: { repositoryOwner: { __typename: 'Organization' as const, login: 'fixture-foundry' }, rateLimit: rateLimit() } };
-export const botUserGraphqlFixture = buildGitHubUserResponse({ login: 'fixture-bot', isBot: true });
 export const unknownAccountGraphqlFixture = { data: { repositoryOwner: null, rateLimit: rateLimit() } };
 export const graphqlRateLimitErrorFixture = {
   data: null,
@@ -174,7 +171,6 @@ export const graphqlFixtures = {
   missingLanguageMetadataGraphqlFixture,
   fewRepositoriesGraphqlFixture,
   organizationGraphqlFixture,
-  botUserGraphqlFixture,
   unknownAccountGraphqlFixture,
   graphqlRateLimitErrorFixture,
   graphqlGenericErrorFixture,

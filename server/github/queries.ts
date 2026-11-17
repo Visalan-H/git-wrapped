@@ -24,7 +24,6 @@ export const GITHUB_USER_QUERY = /* GraphQL */ `
         name
         avatarUrl
         url
-        isBot
         contributionsCollection(from: $from, to: $to) {
           contributionCalendar {
             totalContributions
@@ -58,11 +57,13 @@ export const GITHUB_USER_QUERY = /* GraphQL */ `
             }
             nodes {
               occurredAt
-              repository {
-                nameWithOwner
-                url
-                owner {
-                  login
+              issue {
+                repository {
+                  nameWithOwner
+                  url
+                  owner {
+                    login
+                  }
                 }
               }
             }
@@ -74,11 +75,13 @@ export const GITHUB_USER_QUERY = /* GraphQL */ `
             }
             nodes {
               occurredAt
-              repository {
-                nameWithOwner
-                url
-                owner {
-                  login
+              pullRequest {
+                repository {
+                  nameWithOwner
+                  url
+                  owner {
+                    login
+                  }
                 }
               }
             }
@@ -166,11 +169,13 @@ export const GITHUB_CONTRIBUTION_EVENTS_PAGE_QUERY = /* GraphQL */ `
           }
           nodes {
             occurredAt
-            repository {
-              nameWithOwner
-              url
-              owner {
-                login
+            issue {
+              repository {
+                nameWithOwner
+                url
+                owner {
+                  login
+                }
               }
             }
           }
@@ -182,11 +187,13 @@ export const GITHUB_CONTRIBUTION_EVENTS_PAGE_QUERY = /* GraphQL */ `
           }
           nodes {
             occurredAt
-            repository {
-              nameWithOwner
-              url
-              owner {
-                login
+            pullRequest {
+              repository {
+                nameWithOwner
+                url
+                owner {
+                  login
+                }
               }
             }
           }

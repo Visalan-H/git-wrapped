@@ -8,31 +8,40 @@ const window = {
   to: '2026-12-31T23:59:59.000Z',
 };
 
-function eventConnection(hasNextPage = false, endCursor: string | null = null) {
+const repository = {
+  nameWithOwner: 'octo-user/wrapped',
+  url: 'https://github.com/octo-user/wrapped',
+  owner: { login: 'octo-user' },
+};
+
+/** Mirrors GitHub: only review contributions carry the repository on the node itself. */
+function eventConnection(
+  kind: 'issue' | 'pullRequest' | 'review',
+  hasNextPage = false,
+  endCursor: string | null = null,
+) {
+  const occurredAt = '2026-02-03T12:00:00.000Z';
+  const node =
+    kind === 'review' ? { occurredAt, repository } : { occurredAt, [kind]: { repository } };
+  return { pageInfo: { hasNextPage, endCursor }, nodes: [node] };
+}
+
+function eventConnections(hasNextPage = false, endCursor: string | null = null) {
   return {
-    pageInfo: { hasNextPage, endCursor },
-    nodes: [
-      {
-        occurredAt: '2026-02-03T12:00:00.000Z',
-        repository: {
-          nameWithOwner: 'octo-user/wrapped',
-          url: 'https://github.com/octo-user/wrapped',
-          owner: { login: 'octo-user' },
-        },
-      },
-    ],
+    issueContributions: eventConnection('issue', hasNextPage, endCursor),
+    pullRequestContributions: eventConnection('pullRequest', hasNextPage, endCursor),
+    pullRequestReviewContributions: eventConnection('review', hasNextPage, endCursor),
   };
 }
 
-function userOwner(options: { isBot?: boolean; hasNextPage?: boolean } = {}) {
-  const events = eventConnection(options.hasNextPage, options.hasNextPage ? 'cursor-1' : null);
+function userOwner(options: { hasNextPage?: boolean } = {}) {
+  const events = eventConnections(options.hasNextPage, options.hasNextPage ? 'cursor-1' : null);
   return {
     __typename: 'User',
     login: 'octo-user',
     name: 'Octo User',
     avatarUrl: 'https://avatars.example/octo-user.png',
     url: 'https://github.com/octo-user',
-    isBot: options.isBot ?? false,
     contributionsCollection: {
       contributionCalendar: {
         totalContributions: 4,
@@ -52,9 +61,7 @@ function userOwner(options: { isBot?: boolean; hasNextPage?: boolean } = {}) {
           },
         },
       ],
-      issueContributions: events,
-      pullRequestContributions: events,
-      pullRequestReviewContributions: events,
+      ...events,
     },
     repositories: {
       totalCount: 1,
@@ -90,14 +97,12 @@ function initialResponse(owner: object | null = userOwner()) {
 }
 
 function eventPage(hasNextPage: boolean) {
-  const events = eventConnection(hasNextPage, hasNextPage ? 'another-cursor' : null);
+  const events = eventConnections(hasNextPage, hasNextPage ? 'another-cursor' : null);
   return {
     data: {
       user: {
         contributionsCollection: {
-          issueContributions: events,
-          pullRequestContributions: events,
-          pullRequestReviewContributions: events,
+          ...events,
         },
       },
       rateLimit: { cost: 1, remaining: 4998, resetAt: '2026-02-03T13:00:00.000Z' },
@@ -142,7 +147,6 @@ describe('GitHub GraphQL adapter', () => {
   it.each([
     ['unknown owner', null, 'NOT_FOUND'],
     ['organization', { __typename: 'Organization' }, 'UNSUPPORTED_ACCOUNT_TYPE'],
-    ['bot', userOwner({ isBot: true }), 'UNSUPPORTED_ACCOUNT_TYPE'],
   ])('returns a typed error for %s', async (_label, owner, code) => {
     const { client } = mockClient(initialResponse(owner));
     const adapter = createGitHubGraphqlAdapter({ httpClient: client, getToken: () => 'test-token' });

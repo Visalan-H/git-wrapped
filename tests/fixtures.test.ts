@@ -51,7 +51,6 @@ describe('fixtures', () => {
 
   it('covers account responses, pagination metadata, and GraphQL errors', () => {
     expect(graphqlFixtures.organizationGraphqlFixture.data.repositoryOwner.__typename).toBe('Organization');
-    expect(graphqlFixtures.botUserGraphqlFixture.data.repositoryOwner.isBot).toBe(true);
     expect(graphqlFixtures.unknownAccountGraphqlFixture.data.repositoryOwner).toBeNull();
     expect(graphqlFixtures.highVolumePaginatedGraphqlFixture.data.repositoryOwner.issueContributions.pageInfo).toEqual({
       hasNextPage: true,
