@@ -30,8 +30,9 @@ describe('CodeDnaSlide', () => {
       />,
     );
 
-    const swatch = container.querySelector('.slide__language-bar li') as HTMLElement;
-    expect(swatch.style.background).not.toBe('');
+    const band = container.querySelector('.dna__band') as HTMLElement;
+    expect(band.style.getPropertyValue('--band')).toMatch(/^#[0-9a-f]{6}$/i);
+    expect(band.style.getPropertyValue('--band-ink')).toMatch(/^#[0-9a-f]{6}$/i);
   });
 
   it('shows a truthful message when no language data is available', () => {

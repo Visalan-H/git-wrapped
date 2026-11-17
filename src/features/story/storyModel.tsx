@@ -11,6 +11,14 @@ import { OpeningSlide } from './slides/OpeningSlide';
 import { ProjectsSlide } from './slides/ProjectsSlide';
 import { RhythmSlide } from './slides/RhythmSlide';
 
+/** "Ada's 2026 Git Wrapped", or "Ada's 2026 so far" while the year is still running. */
+export function reportTitle(data: WrappedResponseV1): string {
+  const displayName = data.profile.displayName ?? data.profile.login;
+  return data.reporting.isYearToDate
+    ? `${displayName}'s ${data.reporting.year} so far`
+    : `${displayName}'s ${data.reporting.year} Git Wrapped`;
+}
+
 /** Maps the normalized response to the eight fixed story chapters. */
 export function buildStorySlides(data: WrappedResponseV1, shareActions?: ReactNode): StorySlideDefinition[] {
   const displayName = data.profile.displayName ?? data.profile.login;
@@ -25,7 +33,7 @@ export function buildStorySlides(data: WrappedResponseV1, shareActions?: ReactNo
     { id: 'projects', heading: 'Your projects', render: () => <ProjectsSlide data={data} /> },
     {
       id: 'finale',
-      heading: `${displayName}'s ${data.reporting.displayLabel}`,
+      heading: reportTitle(data),
       render: () => <FinaleSlide data={data} shareActions={shareActions} />,
     },
   ];

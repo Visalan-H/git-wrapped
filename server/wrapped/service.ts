@@ -118,7 +118,6 @@ export function createWrappedService(dependencies: WrappedServiceDependencies) {
         const personas = selectPersonas({
           calendar: calendar.calendar,
           longestStreak: calendar.longestStreak,
-          timestampActivity: timestampMetrics,
           externalContributionActivity: source.contributionEventPagination.isComplete
             ? {
               available: true,

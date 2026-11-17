@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Button } from '../../components/ui/Button';
 import { StatusMessage } from '../../components/ui/StatusMessage';
 import { analytics } from '../../lib/analytics';
+import { rasterizeCard } from './cardExport';
 
 export interface ShareActionsProps {
   cardUrl: string;
@@ -11,16 +12,27 @@ export interface ShareActionsProps {
 }
 
 type StatusState = { message: string; tone: 'success' | 'error' } | undefined;
+type CardFile = { blob: Blob; extension: 'png' | 'svg' };
 
-async function downloadCard(cardUrl: string, login: string): Promise<void> {
+/** Fetches the card and prefers a PNG, which is what social apps accept. Falls back to the SVG. */
+async function loadCard(cardUrl: string): Promise<CardFile> {
   const response = await fetch(cardUrl);
   if (!response.ok) throw new Error('Card request failed');
 
-  const blob = await response.blob();
+  const svgBlob = await response.blob();
+  try {
+    return { blob: await rasterizeCard(await svgBlob.text()), extension: 'png' };
+  } catch {
+    return { blob: svgBlob, extension: 'svg' };
+  }
+}
+
+async function downloadCard(cardUrl: string, login: string): Promise<void> {
+  const { blob, extension } = await loadCard(cardUrl);
   const objectUrl = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = objectUrl;
-  link.download = `git-wrapped-${login}.svg`;
+  link.download = `git-wrapped-${login}.${extension}`;
   document.body.appendChild(link);
   link.click();
   link.remove();
@@ -45,9 +57,9 @@ export function ShareActions({ cardUrl, login, publicUrl }: ShareActionsProps) {
     analytics.track({ name: 'native_share_invoked', payload: {} });
     try {
       if (canShareFiles) {
-        const response = await fetch(cardUrl);
-        const blob = await response.blob();
-        const file = new File([blob], `git-wrapped-${login}.svg`, { type: 'image/svg+xml' });
+        const { blob, extension } = await loadCard(cardUrl);
+        const type = extension === 'png' ? 'image/png' : 'image/svg+xml';
+        const file = new File([blob], `git-wrapped-${login}.${extension}`, { type });
         if (navigator.canShare({ files: [file] })) {
           await navigator.share({ files: [file], title: 'My Git Wrapped', url: publicUrl });
           return;
@@ -73,8 +85,8 @@ export function ShareActions({ cardUrl, login, publicUrl }: ShareActionsProps) {
   }
 
   return (
-    <div className="slide__share-controls">
-      <div className="showcase__actions">
+    <div className="share">
+      <div className="share__actions">
         <Button onClick={handleDownload} tone="primary">
           Download card
         </Button>
@@ -87,10 +99,11 @@ export function ShareActions({ cardUrl, login, publicUrl }: ShareActionsProps) {
           Copy public link
         </Button>
       </div>
-      <p>Anyone with this link can view regenerated public GitHub data.</p>
       {status ? (
         <StatusMessage tone={status.tone}>{status.message}</StatusMessage>
-      ) : null}
+      ) : (
+        <p className="share__note">Anyone with this link can view regenerated public GitHub data.</p>
+      )}
     </div>
   );
 }

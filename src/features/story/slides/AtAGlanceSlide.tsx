@@ -1,4 +1,8 @@
+import type { CSSProperties } from 'react';
+
 import type { WrappedResponseV1 } from '../../../../shared/contracts';
+import { fitSize, order, sizeStyle } from '../art/fit';
+import { CountUp, Rise } from '../art/type';
 
 export interface AtAGlanceSlideProps {
   data: WrappedResponseV1;
@@ -12,22 +16,39 @@ const CONTRIBUTION_TYPES = [
 ] as const;
 
 export function AtAGlanceSlide({ data }: AtAGlanceSlideProps) {
+  const total = data.totals.contributions;
+  const rows = CONTRIBUTION_TYPES.flatMap(({ key, label }) => {
+    const entry = data.totals[key];
+    return entry.available ? [{ key, label, count: entry.count }] : [];
+  });
+  const largest = Math.max(1, ...rows.map((row) => row.count));
+  const period = data.reporting.isYearToDate ? `in ${data.reporting.year} so far` : `in ${data.reporting.year}`;
+
   return (
     <div className="slide slide--at-a-glance">
-      <p className="slide__headline-number">{data.totals.contributions.toLocaleString()}</p>
-      <p>public contributions in {data.reporting.displayLabel}.</p>
+      <div className="glance__hero">
+        <CountUp
+          className="slide__headline-number"
+          style={sizeStyle(fitSize(total.toLocaleString('en-US'), { max: 64, min: 30, emPerChar: 0.43 }))}
+          value={total}
+        />
+        <p className="voice">
+          <Rise i={2}>public contributions {period}.</Rise>
+        </p>
+      </div>
 
-      <dl className="slide__stat-list">
-        {CONTRIBUTION_TYPES.map(({ key, label }) => {
-          const total = data.totals[key];
-          if (!total.available) return null;
-          return (
-            <div className="slide__stat" key={key}>
-              <dt>{label}</dt>
-              <dd>{total.count.toLocaleString()}</dd>
-            </div>
-          );
-        })}
+      <dl className="glance__ledger">
+        {rows.map((row, index) => (
+          <div
+            className="glance__row"
+            key={row.key}
+            style={{ ...order(index + 3), '--share': (row.count / largest).toFixed(4) } as CSSProperties}
+          >
+            <dt>{row.label}</dt>
+            <dd>{row.count.toLocaleString('en-US')}</dd>
+            <span aria-hidden="true" className="glance__bar" />
+          </div>
+        ))}
       </dl>
     </div>
   );

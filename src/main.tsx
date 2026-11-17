@@ -2,10 +2,13 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
 
-import '@fontsource-variable/inter';
-import '@fontsource-variable/space-grotesk';
-import '@fontsource/jetbrains-mono/700.css';
+import '@fontsource-variable/archivo/wdth.css';
+import '@fontsource-variable/martian-mono';
+import '@fontsource/instrument-serif/latin-400.css';
+import '@fontsource/instrument-serif/latin-400-italic.css';
 import './styles/globals.css';
+import './styles/story.css';
+import './styles/pages.css';
 
 const rootElement = document.getElementById('root');
 

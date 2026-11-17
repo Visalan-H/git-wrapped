@@ -90,7 +90,7 @@ export type TimestampActivityMetrics = {
 
 const DAY_MS = 24 * 60 * 60 * 1_000;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-const DEFAULT_MINIMUM_TIMESTAMP_SAMPLE_SIZE = thresholds.archetypes.nightOwl.minimumTimestampedActivities;
+const DEFAULT_MINIMUM_TIMESTAMP_SAMPLE_SIZE = thresholds.activityTime.minimumTimestampedActivities;
 
 function parseCalendarDate(value: string): number | null {
   if (!DATE_PATTERN.test(value)) return null;

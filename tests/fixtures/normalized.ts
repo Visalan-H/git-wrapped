@@ -94,8 +94,6 @@ function personaFixture(
   });
 }
 
-export const nightOwlFixture = personaFixture('midnight-pixel', 'night-owl', 'Night Owl', '24 of 40 events occurred after 22:00 UTC');
-export const earlyBirdFixture = personaFixture('dawn-compiler', 'early-bird', 'Early Bird', '24 of 40 events occurred before 10:00 UTC');
 export const weekendWarriorFixture = personaFixture('saturday-sailor', 'weekend-warrior', 'Weekend Warrior', '40% of contributions landed on weekends');
 export const consistencyChampionFixture = personaFixture('steady-signal', 'consistency-champion', 'Consistency Champion', 'A 30-day contribution streak');
 export const openSourceContributorFixture = personaFixture('public-patch', 'open-source-contributor', 'Open-Source Contributor', '12 contributions to repositories owned by others');
@@ -138,8 +136,6 @@ export const normalizedFixtures = {
   highVolumeTruncatedFixture,
   tiedActivityFixture,
   boundaryStreakFixture,
-  nightOwlFixture,
-  earlyBirdFixture,
   weekendWarriorFixture,
   consistencyChampionFixture,
   openSourceContributorFixture,

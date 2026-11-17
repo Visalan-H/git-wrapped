@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type TouchEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode, type TouchEvent } from 'react';
 
-import { Button } from '../../components/ui/Button';
 import { analytics } from '../../lib/analytics';
+import { usePrefersReducedMotion } from './art/motion';
 
 export interface StorySlideDefinition {
   id: string;
@@ -13,10 +13,14 @@ export interface StoryControllerProps {
   onExit: () => void;
   onReviewAllStats?: () => void;
   slides: StorySlideDefinition[];
+  /** Advance on a timer. Always off for visitors who prefer reduced motion. */
+  autoPlay?: boolean;
 }
 
 const SWIPE_DISTANCE_THRESHOLD_PX = 48;
 const SWIPE_VERTICAL_TOLERANCE_PX = 60;
+const HOLD_THRESHOLD_MS = 350;
+const PLATE_SWAP_MS = 560;
 
 function isEditableTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -24,54 +28,107 @@ function isEditableTarget(target: EventTarget | null): boolean {
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
 }
 
-export function StoryController({ onExit, onReviewAllStats, slides }: StoryControllerProps) {
+function isActivatableTarget(target: EventTarget | null): boolean {
+  return target instanceof HTMLElement && (target.tagName === 'BUTTON' || target.tagName === 'A');
+}
+
+function pad(value: number): string {
+  return String(value).padStart(2, '0');
+}
+
+export function StoryController({ onExit, onReviewAllStats, slides, autoPlay = true }: StoryControllerProps) {
   const [index, setIndex] = useState(0);
+  const [leaving, setLeaving] = useState<number | null>(null);
+  const [direction, setDirection] = useState<'next' | 'previous'>('next');
+  const [userPaused, setUserPaused] = useState(false);
+  const [held, setHeld] = useState(false);
+  const reducedMotion = usePrefersReducedMotion();
+
   const headingRef = useRef<HTMLHeadingElement>(null);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
-  const isFirstRender = useRef(true);
+  const pointerDownAt = useRef(0);
+  const wasHold = useRef(false);
+  const focusHeading = useRef(false);
+  const swapTimer = useRef<number | undefined>(undefined);
+  const indexRef = useRef(index);
+  indexRef.current = index;
 
   const lastIndex = slides.length - 1;
   const current = slides[index];
+  const canAutoPlay = autoPlay && !reducedMotion;
+  const playing = canAutoPlay && !userPaused && !held && index < lastIndex;
 
   const goTo = useCallback(
-    (nextIndex: number) => {
-      setIndex(Math.min(Math.max(nextIndex, 0), lastIndex));
+    (nextIndex: number, options: { byUser?: boolean } = {}) => {
+      const from = indexRef.current;
+      const target = Math.min(Math.max(nextIndex, 0), lastIndex);
+      if (target === from) return;
+
+      focusHeading.current = options.byUser ?? true;
+      setDirection(target > from ? 'next' : 'previous');
+      setLeaving(from);
+      setIndex(target);
+      window.clearTimeout(swapTimer.current);
+      swapTimer.current = window.setTimeout(() => setLeaving(null), PLATE_SWAP_MS);
     },
     [lastIndex],
   );
-  const next = useCallback(() => goTo(index + 1), [goTo, index]);
-  const previous = useCallback(() => goTo(index - 1), [goTo, index]);
+  const next = useCallback(() => goTo(indexRef.current + 1), [goTo]);
+  const previous = useCallback(() => goTo(indexRef.current - 1), [goTo]);
   const restart = useCallback(() => goTo(0), [goTo]);
+
+  useEffect(() => () => window.clearTimeout(swapTimer.current), []);
 
   useEffect(() => {
     analytics.track({ name: 'slide_completed', payload: { slide: index + 1 } });
     if (index === lastIndex) analytics.track({ name: 'finale_reached', payload: {} });
 
-    if (isFirstRender.current) {
-      isFirstRender.current = false;
-      return;
+    if (focusHeading.current) {
+      focusHeading.current = false;
+      headingRef.current?.focus();
     }
-    headingRef.current?.focus();
   }, [index, lastIndex]);
 
-  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (isEditableTarget(event.target)) return;
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (isEditableTarget(event.target)) return;
 
-    if (event.key === 'ArrowRight' || event.key === ' ') {
-      event.preventDefault();
-      next();
-    } else if (event.key === 'ArrowLeft') {
-      event.preventDefault();
-      previous();
+      if (event.key === 'ArrowRight' || (event.key === ' ' && !isActivatableTarget(event.target))) {
+        event.preventDefault();
+        setUserPaused(true);
+        next();
+      } else if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        setUserPaused(true);
+        previous();
+      } else if (event.key === 'Escape') {
+        onExit();
+      }
     }
-  }
 
-  function handleTouchStart(event: TouchEvent<HTMLDivElement>) {
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [next, onExit, previous]);
+
+  useEffect(() => {
+    const release = () => setHeld(false);
+    window.addEventListener('pointerup', release);
+    window.addEventListener('pointercancel', release);
+    window.addEventListener('blur', release);
+    return () => {
+      window.removeEventListener('pointerup', release);
+      window.removeEventListener('pointercancel', release);
+      window.removeEventListener('blur', release);
+    };
+  }, []);
+
+  function handleTouchStart(event: TouchEvent<HTMLElement>) {
     const touch = event.touches[0];
     touchStart.current = touch ? { x: touch.clientX, y: touch.clientY } : null;
   }
 
-  function handleTouchEnd(event: TouchEvent<HTMLDivElement>) {
+  function handleTouchEnd(event: TouchEvent<HTMLElement>) {
     const start = touchStart.current;
     touchStart.current = null;
     if (!start) return;
@@ -84,47 +141,178 @@ export function StoryController({ onExit, onReviewAllStats, slides }: StoryContr
     if (Math.abs(deltaY) > SWIPE_VERTICAL_TOLERANCE_PX) return;
     if (Math.abs(deltaX) < SWIPE_DISTANCE_THRESHOLD_PX) return;
 
+    // The swipe already moved the story, so the tap that follows must not move it again.
+    wasHold.current = true;
     if (deltaX < 0) next();
     else previous();
   }
 
+  function handleZonePointerDown() {
+    pointerDownAt.current = performance.now();
+    wasHold.current = false;
+    setHeld(true);
+  }
+
+  function handleZonePointerUp() {
+    if (performance.now() - pointerDownAt.current > HOLD_THRESHOLD_MS) wasHold.current = true;
+  }
+
+  function handleZoneClick(move: () => void) {
+    // Releasing a press-and-hold resumes the story. It should not also turn the page.
+    if (wasHold.current) {
+      wasHold.current = false;
+      return;
+    }
+    move();
+  }
+
+  const visible = leaving !== null && leaving !== index ? [leaving, index] : [index];
+
   return (
     <section
       aria-label="Your Wrapped story"
-      className="story full-viewport-panel"
-      onKeyDown={handleKeyDown}
+      className="story stage"
+      data-playing={playing}
+      data-slide={current.id}
       onTouchEnd={handleTouchEnd}
       onTouchStart={handleTouchStart}
     >
-      <div className="story__progress" role="status">
-        Slide {index + 1} of {slides.length}
-      </div>
+      {visible.map((slideIndex) => {
+        const slide = slides[slideIndex];
+        const isCurrent = slideIndex === index;
+        return (
+          <div
+            aria-hidden={isCurrent ? undefined : true}
+            aria-live="off"
+            className={isCurrent ? `plate plate--enter-${direction}` : 'plate plate--leaving'}
+            data-slide={slide.id}
+            inert={!isCurrent}
+            key={slide.id}
+            role={isCurrent ? 'group' : undefined}
+          >
+            <h2 className="story__heading" ref={isCurrent ? headingRef : undefined} tabIndex={-1}>
+              <span aria-hidden="true" className="story__heading-number">
+                {pad(slideIndex + 1)}
+              </span>
+              {slide.heading}
+            </h2>
+            {slide.render()}
+          </div>
+        );
+      })}
 
-      <div aria-live="off" className="story__slide" key={current.id} role="group">
-        <h2 className="story__heading" ref={headingRef} tabIndex={-1}>
-          {current.heading}
-        </h2>
-        {current.render()}
-      </div>
+      {/* Tap zones sit under the slide. The named buttons at the edges do the same job for keyboards and pointers. */}
+      <div
+        aria-hidden="true"
+        className="story__zone story__zone--previous"
+        onClick={() => handleZoneClick(previous)}
+        onPointerDown={handleZonePointerDown}
+        onPointerUp={handleZonePointerUp}
+      />
+      <div
+        aria-hidden="true"
+        className="story__zone story__zone--next"
+        onClick={() => handleZoneClick(next)}
+        onPointerDown={handleZonePointerDown}
+        onPointerUp={handleZonePointerUp}
+      />
 
-      <div className="story__controls">
-        <Button aria-label="Previous slide" disabled={index === 0} onClick={previous} tone="secondary">
-          Previous
-        </Button>
-        <Button aria-label="Restart story" onClick={restart} tone="quiet">
-          Restart
-        </Button>
-        <Button aria-label="Exit story" onClick={onExit} tone="quiet">
-          Exit
-        </Button>
-        {onReviewAllStats ? (
-          <Button onClick={onReviewAllStats} tone="quiet">
-            Review all stats
-          </Button>
-        ) : null}
-        <Button aria-label="Next slide" disabled={index === lastIndex} onClick={next} tone="primary">
-          Next
-        </Button>
+      <button
+        aria-label="Previous slide"
+        className="story__step story__step--previous"
+        disabled={index === 0}
+        onClick={() => handleZoneClick(previous)}
+        onPointerDown={handleZonePointerDown}
+        onPointerUp={handleZonePointerUp}
+        type="button"
+      >
+        <svg aria-hidden="true" viewBox="0 0 24 24">
+          <path d="M15 4 7 12l8 8" />
+        </svg>
+      </button>
+      <button
+        aria-label="Next slide"
+        className="story__step story__step--next"
+        disabled={index === lastIndex}
+        onClick={() => handleZoneClick(next)}
+        onPointerDown={handleZonePointerDown}
+        onPointerUp={handleZonePointerUp}
+        type="button"
+      >
+        <svg aria-hidden="true" viewBox="0 0 24 24">
+          <path d="m9 4 8 8-8 8" />
+        </svg>
+      </button>
+
+      <div className="story__chrome">
+        <ol aria-hidden="true" className="story__segments">
+          {slides.map((slide, slideIndex) => (
+            <li
+              className={
+                slideIndex < index
+                  ? 'story__segment story__segment--done'
+                  : slideIndex === index
+                    ? 'story__segment story__segment--current'
+                    : 'story__segment'
+              }
+              key={slide.id}
+            >
+              {slideIndex === index && canAutoPlay && index < lastIndex ? (
+                <span
+                  className="story__segment-fill"
+                  key={`${slide.id}-fill`}
+                  onAnimationEnd={() => goTo(index + 1, { byUser: false })}
+                />
+              ) : null}
+            </li>
+          ))}
+        </ol>
+
+        <div className="story__bar">
+          <p aria-hidden="true" className="story__counter">
+            {pad(index + 1)}/{pad(slides.length)}
+          </p>
+          <div className="story__progress visually-hidden" role="status">
+            Slide {index + 1} of {slides.length}
+          </div>
+
+          <div className="story__controls">
+            {canAutoPlay ? (
+              <button
+                aria-label={userPaused ? 'Play story' : 'Pause story'}
+                aria-pressed={userPaused}
+                className="story__control"
+                disabled={index === lastIndex}
+                onClick={() => setUserPaused((paused) => !paused)}
+                type="button"
+              >
+                <svg aria-hidden="true" viewBox="0 0 24 24">
+                  {userPaused ? <path d="M8 5v14l11-7z" /> : <path d="M7 5h4v14H7zM13 5h4v14h-4z" />}
+                </svg>
+              </button>
+            ) : null}
+            <button aria-label="Restart story" className="story__control" onClick={restart} type="button">
+              <svg aria-hidden="true" className="story__control-stroke" viewBox="0 0 24 24">
+                <path d="M5 12a7 7 0 1 0 2.2-5.1M5 4v4h4" />
+              </svg>
+            </button>
+            {onReviewAllStats ? (
+              <button
+                aria-label="Review all stats"
+                className="story__control story__control--text"
+                onClick={onReviewAllStats}
+                type="button"
+              >
+                All stats
+              </button>
+            ) : null}
+            <button aria-label="Exit story" className="story__control" onClick={onExit} type="button">
+              <svg aria-hidden="true" className="story__control-stroke" viewBox="0 0 24 24">
+                <path d="m6 6 12 12M18 6 6 18" />
+              </svg>
+            </button>
+          </div>
+        </div>
       </div>
     </section>
   );
