@@ -28,6 +28,19 @@ export function ProjectsSlide({ data }: ProjectsSlideProps) {
   const [first, ...rest] = ranked;
   const largest = Math.max(1, ...ranked.map((repository) => repository.commitContributions));
   const longestPart = first ? first.name.split(/[-_.]/).reduce((a, b) => (b.length > a.length ? b : a), '') : '';
+  const noneMessage = repositories.available
+    ? 'No public repository commits to rank this year.'
+    : "We couldn't rank your public repositories this time.";
+  const createdCount = repositoriesCreated.available ? repositoriesCreated.count : 0;
+
+  // Same pattern as the code DNA slide: with nothing to show, one plain line instead of an empty chart.
+  if (!first && createdCount === 0) {
+    return (
+      <div className="slide slide--projects slide--projects-empty">
+        <p className="voice projects__none">{noneMessage}</p>
+      </div>
+    );
+  }
 
   return (
     <div className="slide slide--projects">
@@ -70,7 +83,7 @@ export function ProjectsSlide({ data }: ProjectsSlideProps) {
           ))}
         </ol>
       ) : (
-        <p className="voice projects__none">No ranked public repository commits yet this year.</p>
+        <p className="voice projects__none">{noneMessage}</p>
       )}
 
       {repositoriesCreated.available ? (

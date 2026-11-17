@@ -31,5 +31,10 @@ export function createApp(dependencies: AppDependencies): Express {
   app.get('/api/share/:username', sharePage);
   app.get('/wrapped/:username', sharePage);
 
+  // Without this, an unknown API path falls through to the default HTML 404.
+  app.use('/api', (_request, response) => {
+    response.status(404).json({ code: 'NOT_FOUND', message: 'No API route matches this path.' });
+  });
+
   return app;
 }

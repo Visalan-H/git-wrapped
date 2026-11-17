@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { forgetPreparedCards } from './cardExport';
 import { ShareActions } from './ShareActions';
 
 const cardUrl = '/api/card/octo-user';
@@ -14,6 +15,7 @@ function svgResponse() {
 }
 
 beforeEach(() => {
+  forgetPreparedCards();
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(svgResponse()));
   vi.stubGlobal('URL', { ...URL, createObjectURL: vi.fn(() => 'blob:mock'), revokeObjectURL: vi.fn() });
 });
@@ -90,5 +92,39 @@ describe('ShareActions', () => {
 
     await waitFor(() => expect(share).toHaveBeenCalled());
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('prepares the card before the tap and shares it with no await in between', async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    const canShare = vi.fn(() => true);
+    vi.stubGlobal('navigator', { ...navigator, share, canShare, clipboard: navigator.clipboard });
+
+    render(<ShareActions cardUrl={cardUrl} login="octo-user" publicUrl={publicUrl} />);
+    // Let the prepared card settle, as it does while the finale is on screen.
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith(cardUrl));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+
+    // Called inside the click handler itself, while the user activation is still live.
+    expect(share).toHaveBeenCalledTimes(1);
+    const [payload] = share.mock.calls[0] as [ShareData];
+    expect(payload.files?.[0]?.name).toBe('git-wrapped-octo-user.svg');
+    expect(payload.url).toBe(publicUrl);
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('downloads the card when the browser refuses to share', async () => {
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    const share = vi.fn().mockRejectedValue(new DOMException('No user activation', 'NotAllowedError'));
+    const canShare = vi.fn(() => true);
+    vi.stubGlobal('navigator', { ...navigator, share, canShare, clipboard: navigator.clipboard });
+
+    render(<ShareActions cardUrl={cardUrl} login="octo-user" publicUrl={publicUrl} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+
+    await waitFor(() => expect(HTMLAnchorElement.prototype.click).toHaveBeenCalled());
+    expect(share).toHaveBeenCalled();
+    expect(screen.getByRole('status')).toHaveTextContent(/card was downloaded instead/i);
   });
 });

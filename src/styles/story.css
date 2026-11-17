@@ -1063,6 +1063,10 @@
   max-width: calc(80 * var(--u));
 }
 
+.slide--projects-empty {
+  justify-content: center;
+}
+
 .projects__created {
   display: flex;
   gap: calc(3.4 * var(--u));
