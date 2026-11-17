@@ -38,10 +38,31 @@ const eventNodeSchema = z.object({
   occurredAt: z.string().datetime({ offset: true }),
   repository: repositoryReferenceSchema.nullable(),
 });
-const eventConnectionSchema = z.object({
-  pageInfo: pageInfoSchema,
-  nodes: z.array(eventNodeSchema.nullable()),
-});
+// GitHub exposes the repository of an issue or pull request contribution on
+// the nested issue or pull request, not on the contribution node itself.
+const occurredAtSchema = z.string().datetime({ offset: true });
+const issueEventNodeSchema = z
+  .object({
+    occurredAt: occurredAtSchema,
+    issue: z.object({ repository: repositoryReferenceSchema }),
+  })
+  .transform(({ occurredAt, issue }) => ({ occurredAt, repository: issue.repository }));
+const pullRequestEventNodeSchema = z
+  .object({
+    occurredAt: occurredAtSchema,
+    pullRequest: z.object({ repository: repositoryReferenceSchema }),
+  })
+  .transform(({ occurredAt, pullRequest }) => ({ occurredAt, repository: pullRequest.repository }));
+
+function connectionOf<T extends z.ZodTypeAny>(nodeSchema: T) {
+  return z.object({
+    pageInfo: pageInfoSchema,
+    nodes: z.array(nodeSchema.nullable()),
+  });
+}
+const eventConnectionSchema = connectionOf(eventNodeSchema);
+const issueEventConnectionSchema = connectionOf(issueEventNodeSchema);
+const pullRequestEventConnectionSchema = connectionOf(pullRequestEventNodeSchema);
 const languageSchema = z.object({
   totalCount: z.number().int().nonnegative(),
   pageInfo: z.object({ hasNextPage: z.boolean() }),
@@ -58,7 +79,6 @@ const userOwnerSchema = z.object({
   name: z.string().nullable(),
   avatarUrl: z.string().url(),
   url: z.string().url(),
-  isBot: z.boolean(),
   contributionsCollection: z.object({
     contributionCalendar: z.object({
       totalContributions: z.number().int().nonnegative(),
@@ -80,8 +100,8 @@ const userOwnerSchema = z.object({
         repository: repositoryReferenceSchema,
       }),
     ),
-    issueContributions: eventConnectionSchema,
-    pullRequestContributions: eventConnectionSchema,
+    issueContributions: issueEventConnectionSchema,
+    pullRequestContributions: pullRequestEventConnectionSchema,
     pullRequestReviewContributions: eventConnectionSchema,
   }),
   repositories: z.object({
@@ -115,8 +135,8 @@ const eventPageResponseSchema = z.object({
   data: z.object({
     user: z.object({
       contributionsCollection: z.object({
-        issueContributions: eventConnectionSchema,
-        pullRequestContributions: eventConnectionSchema,
+        issueContributions: issueEventConnectionSchema,
+        pullRequestContributions: pullRequestEventConnectionSchema,
         pullRequestReviewContributions: eventConnectionSchema,
       }),
     }),
@@ -237,7 +257,6 @@ export function createGitHubGraphqlAdapter(options: GitHubGraphqlAdapterOptions 
 
       const user = userOwnerSchema.safeParse(owner);
       if (!user.success) throw new GitHubAdapterError('UNAVAILABLE');
-      if (user.data.isBot) throw new GitHubAdapterError('UNSUPPORTED_ACCOUNT_TYPE');
 
       const collection = user.data.contributionsCollection;
       const events = [
