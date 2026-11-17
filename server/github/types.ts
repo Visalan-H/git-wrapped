@@ -6,6 +6,8 @@ export const GITHUB_EVENT_PAGE_SIZE = 100;
 export const GITHUB_EVENT_PAGE_CAP = 5;
 export const GITHUB_REPOSITORY_SAMPLE_SIZE = 50;
 export const GITHUB_LANGUAGE_SAMPLE_SIZE = 20;
+/** Repositories the default-branch fallback counts commits in, most recently pushed first. */
+export const GITHUB_DEFAULT_BRANCH_SAMPLE_SIZE = 20;
 
 export interface GitHubReportingWindow {
   from: string;
@@ -90,8 +92,15 @@ export interface GitHubUserData {
     issues: number;
     pullRequests: number;
     pullRequestReviews: number;
+    /** Contributions to private repositories. GitHub counts them only when the user opts in on their profile. */
+    restricted?: number;
   };
   commitContributionsByRepository: GitHubCommitContributionByRepository[];
+  /**
+   * False when GitHub withheld per-repository commit counts and the fallback
+   * failed too, so an empty list means "unknown", not "none". Absent means true.
+   */
+  commitRepositoriesAvailable?: boolean;
   contributionEvents: GitHubContributionEvent[];
   contributionEventPagination: GitHubPaginationCompleteness;
   repositories: GitHubRepository[];

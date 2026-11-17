@@ -20,6 +20,7 @@ export const GITHUB_USER_QUERY = /* GraphQL */ `
     repositoryOwner(login: $login) {
       __typename
       ... on User {
+        id
         login
         name
         avatarUrl
@@ -38,6 +39,7 @@ export const GITHUB_USER_QUERY = /* GraphQL */ `
           totalIssueContributions
           totalPullRequestContributions
           totalPullRequestReviewContributions
+          restrictedContributionsCount
           issueContributions(first: $eventPageSize) {
             totalCount
             pageInfo {
@@ -252,3 +254,35 @@ export const GITHUB_USER_QUERY_VARIABLES = Object.freeze({
   repositorySampleSize: GITHUB_REPOSITORY_SAMPLE_SIZE,
   languageSampleSize: GITHUB_LANGUAGE_SAMPLE_SIZE,
 });
+
+export const GITHUB_DEFAULT_BRANCH_COMMITS_QUERY_NAME = 'GitWrappedDefaultBranchCommits';
+
+/**
+ * Fallback for GITHUB_COMMIT_REPOSITORIES_QUERY. When a user counts private
+ * contributions on their profile, GitHub withholds that whole list from a
+ * public-only token. This counts the user's commits on the default branch of
+ * each named public repository instead, one alias per repository. Owner and
+ * name travel as variables, never inside the query text.
+ */
+export function buildDefaultBranchCommitsQuery(repositoryCount: number): string {
+  const indexes = Array.from({ length: repositoryCount }, (_, index) => index);
+  const variables = indexes.map((index) => `$owner${index}: String!, $name${index}: String!`).join(', ');
+  const fields = indexes
+    .map(
+      (index) => `
+    repository${index}: repository(owner: $owner${index}, name: $name${index}) {
+      defaultBranchRef {
+        target {
+          ... on Commit {
+            history(author: { id: $authorId }, since: $from, until: $to) {
+              totalCount
+            }
+          }
+        }
+      }
+    }`,
+    )
+    .join('');
+  return `query ${GITHUB_DEFAULT_BRANCH_COMMITS_QUERY_NAME}($authorId: ID!, $from: GitTimestamp!, $to: GitTimestamp!, ${variables}) {${fields}
+  }`;
+}

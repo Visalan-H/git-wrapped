@@ -40,7 +40,8 @@ export function createCachedWrappedGenerator(
   const cacheTtlMs = dependencies.cacheTtlMs ?? CACHE_DEFAULT_TTL_MS;
   const keyFor = (username: string) =>
     createWrappedCacheKey({
-      schemaVersion: '1',
+      // Bumped when the report's contents change, so stale entries are not served after a deploy.
+      schemaVersion: '2',
       username,
       windowStart: REPORTING_WINDOW_START,
       windowEnd: REPORTING_WINDOW_END,

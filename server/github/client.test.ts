@@ -38,6 +38,7 @@ function userOwner(options: { hasNextPage?: boolean } = {}) {
   const events = eventConnections(options.hasNextPage, options.hasNextPage ? 'cursor-1' : null);
   return {
     __typename: 'User',
+    id: 'U_octo',
     login: 'octo-user',
     name: 'Octo User',
     avatarUrl: 'https://avatars.example/octo-user.png',
@@ -51,6 +52,7 @@ function userOwner(options: { hasNextPage?: boolean } = {}) {
       totalIssueContributions: 1,
       totalPullRequestContributions: 1,
       totalPullRequestReviewContributions: 1,
+      restrictedContributionsCount: 7,
       ...events,
     },
     repositories: {
@@ -120,14 +122,34 @@ function mockClient(...responses: object[]): {
   client: AxiosInstance;
   post: ReturnType<typeof vi.fn>;
   commitPost: ReturnType<typeof vi.fn>;
+  branchPost: ReturnType<typeof vi.fn>;
 } {
   const post = vi.fn();
   for (const response of responses) post.mockResolvedValueOnce({ data: response });
   const commitPost = vi.fn().mockResolvedValue({ data: commitRepositoriesResponse() });
-  const route = (url: string, body: { query: string }, config: unknown) =>
-    body.query.includes('GitWrappedCommitRepositories') ? commitPost(url, body, config) : post(url, body, config);
-  return { client: { post: route } as unknown as AxiosInstance, post, commitPost };
+  const branchPost = vi.fn().mockResolvedValue({
+    data: { data: { repository0: { defaultBranchRef: { target: { history: { totalCount: 5 } } } } } },
+  });
+  const route = (url: string, body: { query: string }, config: unknown) => {
+    if (body.query.includes('GitWrappedCommitRepositories')) return commitPost(url, body, config);
+    if (body.query.includes('GitWrappedDefaultBranchCommits')) return branchPost(url, body, config);
+    return post(url, body, config);
+  };
+  return { client: { post: route } as unknown as AxiosInstance, post, commitPost, branchPost };
 }
+
+const withheldCommitRepositories = {
+  data: {
+    data: { user: null },
+    errors: [
+      {
+        type: 'FORBIDDEN',
+        message: 'private-repository-name must not reach the log',
+        path: ['user', 'contributionsCollection', 'commitContributionsByRepository'],
+      },
+    ],
+  },
+};
 
 describe('GitHub GraphQL adapter', () => {
   it('fetches typed public data with username and date variables', async () => {
@@ -200,33 +222,58 @@ describe('GitHub GraphQL adapter', () => {
     warn.mockRestore();
   });
 
-  it('builds the report without commit repositories when GitHub withholds them', async () => {
+  it('counts default-branch commits when GitHub withholds commit repositories', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const { client, commitPost } = mockClient(initialResponse());
-    commitPost.mockResolvedValueOnce({
-      data: {
-        data: { user: null },
-        errors: [
-          {
-            type: 'FORBIDDEN',
-            message: 'private-repository-name must not reach the log',
-            path: ['user', 'contributionsCollection', 'commitContributionsByRepository'],
-          },
-        ],
-      },
-    });
+    const { client, commitPost, branchPost } = mockClient(initialResponse());
+    commitPost.mockResolvedValueOnce(withheldCommitRepositories);
     const adapter = createGitHubGraphqlAdapter({ httpClient: client, getToken: () => 'test-token' });
 
     const result = await adapter.fetchUser('octo-user', window);
 
     expect(result.profile.login).toBe('octo-user');
-    expect(result.commitContributionsByRepository).toEqual([]);
-    expect(result.contributionEvents).toHaveLength(3);
+    expect(result.commitRepositoriesAvailable).toBe(true);
+    expect(result.commitContributionsByRepository).toEqual([
+      {
+        repository: {
+          nameWithOwner: 'octo-user/wrapped',
+          url: 'https://github.com/octo-user/wrapped',
+          ownerLogin: 'octo-user',
+        },
+        contributions: 5,
+      },
+    ]);
+    const [, body] = branchPost.mock.calls[0] as [string, { query: string; variables: Record<string, string> }];
+    expect(body.variables).toMatchObject({ authorId: 'U_octo', owner0: 'octo-user', name0: 'wrapped', from: window.from });
+    expect(body.query).not.toContain('octo-user');
     const logged = warn.mock.calls.flat().join(' ');
     expect(logged).toContain('section-dropped');
     expect(logged).toContain('commitContributionsByRepository');
     expect(logged).not.toContain('private-repository-name');
     warn.mockRestore();
+  });
+
+  it('marks commit repositories unavailable when the fallback fails too', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { client, commitPost, branchPost } = mockClient(initialResponse());
+    commitPost.mockResolvedValueOnce(withheldCommitRepositories);
+    branchPost.mockReset().mockRejectedValue({ isAxiosError: true, code: 'ECONNABORTED' });
+    const adapter = createGitHubGraphqlAdapter({ httpClient: client, getToken: () => 'test-token' });
+
+    const result = await adapter.fetchUser('octo-user', window);
+
+    expect(result.commitContributionsByRepository).toEqual([]);
+    expect(result.commitRepositoriesAvailable).toBe(false);
+    expect(result.contributionEvents).toHaveLength(3);
+    warn.mockRestore();
+  });
+
+  it('reads the private contribution count', async () => {
+    const { client } = mockClient(initialResponse());
+    const adapter = createGitHubGraphqlAdapter({ httpClient: client, getToken: () => 'test-token' });
+
+    const result = await adapter.fetchUser('octo-user', window);
+
+    expect(result.contributionTotals.restricted).toBe(7);
   });
 
   it('keeps commit repositories when GitHub returns them', async () => {
@@ -335,7 +382,8 @@ describe('GitHub GraphQL adapter', () => {
 
     const result = await adapter.fetchUser('octo-user', window);
 
-    expect(result.commitContributionsByRepository).toEqual([]);
+    // The default-branch fallback fills in the ranking.
+    expect(result.commitContributionsByRepository.map((item) => item.contributions)).toEqual([5]);
     warn.mockRestore();
   });
 
