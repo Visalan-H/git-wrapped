@@ -134,6 +134,13 @@ export function renderFinaleCardSvg(model: FinaleCardModel): string {
   const streak = model.longestStreakDays > 0 ? [`${model.longestStreakDays}-day streak`] : [];
   const tags = [...streak, ...model.badgeLabels.slice(0, 2)];
   const name = model.displayName.toUpperCase();
+  const totalLine =
+    model.privateContributions > 0
+      ? `contributions in ${period}, ${model.privateContributions.toLocaleString('en-US')} private`
+      : `public contributions in ${period}`;
+  // The serif runs about 0.42em per character; a long line is squeezed to fit instead of overflowing.
+  const totalLineFit =
+    totalLine.length * 56 * 0.42 > INNER ? ` textLength="${INNER}" lengthAdjust="spacingAndGlyphs"` : '';
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${CARD_WIDTH}" height="${CARD_HEIGHT}" viewBox="0 0 ${CARD_WIDTH} ${CARD_HEIGHT}" font-family="${DISPLAY}">
     <defs>
@@ -153,7 +160,7 @@ export function renderFinaleCardSvg(model: FinaleCardModel): string {
     ${mono(`@${model.login}`, MARGIN + 180, 306, 24)}
 
     ${displayText({ text: total, x: MARGIN - 8, y: 688, size: 440, maxWidth: INNER + 8, emPerChar: 0.44 })}
-    <text x="${MARGIN}" y="852" font-family="${VOICE}" font-style="italic" font-size="56" fill="${INK}">public contributions in ${escapeXml(period)}</text>
+    <text x="${MARGIN}" y="852" font-family="${VOICE}" font-style="italic" font-size="56" fill="${INK}"${totalLineFit}>${escapeXml(totalLine)}</text>
 
     ${yearMarkup(model.weeklyContributions, 888, 108)}
 

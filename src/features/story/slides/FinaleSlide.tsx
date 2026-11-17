@@ -27,7 +27,11 @@ export function FinaleSlide({ data, shareActions }: FinaleSlideProps) {
       <div className="visually-hidden">
         <p className="slide__display-name">{model.displayName}</p>
         <p>
-          {model.headlineTotal.toLocaleString('en-US')} public contributions, {model.reportingLabel}
+          {model.headlineTotal.toLocaleString('en-US')}{' '}
+          {model.privateContributions > 0
+            ? `contributions, ${model.privateContributions.toLocaleString('en-US')} of them private,`
+            : 'public contributions,'}{' '}
+          {model.reportingLabel}
         </p>
         <p className="slide__archetype-name">{model.archetypeDisplayName}</p>
         {model.badgeLabels.length > 0 ? (

@@ -40,4 +40,19 @@ describe('AtAGlanceSlide', () => {
 
     expect(screen.queryByText('Issues')).not.toBeInTheDocument();
   });
+
+  it('names the private share and drops the word public when private work is counted', () => {
+    const fixture = buildWrappedFixture();
+    render(<AtAGlanceSlide data={buildWrappedFixture({ totals: { ...fixture.totals, privateContributions: 1256 } })} />);
+
+    expect(screen.getByText(/^contributions in 2026, 1,256 of them private\.$/i)).toBeInTheDocument();
+    expect(screen.queryByText(/public contributions/i)).not.toBeInTheDocument();
+  });
+
+  it('says public when no private work is counted', () => {
+    render(<AtAGlanceSlide data={buildWrappedFixture()} />);
+
+    expect(screen.queryByText(/of them private/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/public contributions in 2026/i)).toBeInTheDocument();
+  });
 });
