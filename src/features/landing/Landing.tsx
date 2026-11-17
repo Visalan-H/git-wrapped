@@ -7,8 +7,11 @@ import { analytics } from '../../lib/analytics';
 import { StoryPreview } from '../story/StoryPreview';
 import { sampleReport } from './sampleReport';
 
+/** Accepts "octocat", "@octocat" or a pasted profile link such as "https://github.com/octocat/". */
 function normalizeUsername(rawInput: string): string {
-  return rawInput.trim().replace(/^@/, '');
+  const value = rawInput.trim();
+  const profileLink = /^(?:https?:\/\/)?(?:www\.)?github\.com\/([^/?#\s]+)\/?(?:[?#].*)?$/i.exec(value);
+  return (profileLink ? profileLink[1] : value).replace(/^@/, '');
 }
 
 export function Landing() {

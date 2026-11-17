@@ -1,7 +1,23 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useParams } from 'react-router-dom';
 
 import { Landing } from './Landing';
+
+function WrappedTarget() {
+  const { username } = useParams();
+  return <div>wrapped route for {username}</div>;
+}
+
+function renderLandingWithTarget() {
+  return render(
+    <MemoryRouter initialEntries={['/']}>
+      <Routes>
+        <Route element={<Landing />} path="/" />
+        <Route element={<WrappedTarget />} path="/wrapped/:username" />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
 
 function renderLanding() {
   return render(
@@ -38,6 +54,31 @@ describe('Landing', () => {
     fireEvent.click(screen.getByRole('button', { name: /generate my wrapped/i }));
 
     expect(screen.getByText('wrapped route for testing')).toBeInTheDocument();
+  });
+
+  it.each([
+    'https://github.com/octo-cat',
+    'github.com/octo-cat/',
+    '  http://www.github.com/octo-cat?tab=repositories ',
+    'https://github.com/octo-cat#readme',
+  ])('takes the username from a pasted profile link: %s', (link) => {
+    renderLandingWithTarget();
+
+    fireEvent.change(screen.getByLabelText(/github username/i), { target: { value: link } });
+    fireEvent.click(screen.getByRole('button', { name: /generate my wrapped/i }));
+
+    expect(screen.getByText('wrapped route for octo-cat')).toBeInTheDocument();
+  });
+
+  it('still rejects a link to a repository rather than a profile', () => {
+    renderLandingWithTarget();
+
+    fireEvent.change(screen.getByLabelText(/github username/i), {
+      target: { value: 'https://github.com/octo-cat/hello-world' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /generate my wrapped/i }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent(/enter a valid github username/i);
   });
 
   it('shows an accessible error and does not navigate for an invalid username', () => {
