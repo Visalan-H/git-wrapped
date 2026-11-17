@@ -1,9 +1,14 @@
 import { REPORTING_YEAR } from '../../shared/constants';
+import { resolveCanonicalBaseUrl } from './baseUrl';
 
 export const productConfig = {
   name: 'Git Wrapped',
   reportingYear: REPORTING_YEAR,
-  canonicalBaseUrl: 'https://git-wrapped.example',
+  // import.meta.env is undefined when the server loads this file outside Vite.
+  canonicalBaseUrl: resolveCanonicalBaseUrl(
+    import.meta.env?.VITE_PUBLIC_BASE_URL,
+    typeof window === 'undefined' ? undefined : window.location.origin,
+  ),
   publicDataDisclaimer:
     'Public GitHub data only. Private repositories are not included.',
   socialCard: {
