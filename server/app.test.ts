@@ -155,3 +155,24 @@ describe('GET /api/card/:username', () => {
     expect(generateWrapped).toHaveBeenCalledOnce();
   });
 });
+
+describe('unknown API routes', () => {
+  it('answers an unmatched /api path with a JSON 404', async () => {
+    const { app } = makeApp(vi.fn());
+
+    const response = await request(app).get('/api/does-not-exist');
+
+    expect(response.status).toBe(404);
+    expect(response.headers['content-type']).toContain('application/json');
+    expect(response.body).toEqual({ code: 'NOT_FOUND', message: 'No API route matches this path.' });
+  });
+
+  it('answers a wrong method on a known API path with a JSON 404', async () => {
+    const { app } = makeApp(vi.fn());
+
+    const response = await request(app).post('/api/health');
+
+    expect(response.status).toBe(404);
+    expect(response.headers['content-type']).toContain('application/json');
+  });
+});
