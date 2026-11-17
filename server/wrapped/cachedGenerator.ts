@@ -24,6 +24,8 @@ export interface CachedWrappedGeneratorDependencies {
 export interface CachedWrappedGenerator {
   /** Throws WrappedServiceError('NOT_FOUND') for an unknown account, same as the raw service. */
   generate(username: string): Promise<WrappedResponseV1>;
+  /** The cached report, or undefined. Never calls GitHub and never throws. */
+  peek(username: string): Promise<WrappedResponseV1 | undefined>;
 }
 
 /**
@@ -36,15 +38,26 @@ export function createCachedWrappedGenerator(
   dependencies: CachedWrappedGeneratorDependencies,
 ): CachedWrappedGenerator {
   const cacheTtlMs = dependencies.cacheTtlMs ?? CACHE_DEFAULT_TTL_MS;
+  const keyFor = (username: string) =>
+    createWrappedCacheKey({
+      schemaVersion: '1',
+      username,
+      windowStart: REPORTING_WINDOW_START,
+      windowEnd: REPORTING_WINDOW_END,
+    });
 
   return {
+    async peek(username: string): Promise<WrappedResponseV1 | undefined> {
+      try {
+        const cached = await dependencies.cache.get(keyFor(username));
+        return cached?.kind === 'success' ? cached.value : undefined;
+      } catch {
+        return undefined;
+      }
+    },
+
     async generate(username: string): Promise<WrappedResponseV1> {
-      const cacheKey = createWrappedCacheKey({
-        schemaVersion: '1',
-        username,
-        windowStart: REPORTING_WINDOW_START,
-        windowEnd: REPORTING_WINDOW_END,
-      });
+      const cacheKey = keyFor(username);
 
       const result = await loadOrCacheWrapped(
         dependencies.cache,
