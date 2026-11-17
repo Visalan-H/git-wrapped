@@ -284,6 +284,8 @@
 
 .state {
   display: grid;
+  /* A shrinkable column: without it a long username sizes the grid wider than the phone. */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 1.5rem;
   min-height: 100dvh;
