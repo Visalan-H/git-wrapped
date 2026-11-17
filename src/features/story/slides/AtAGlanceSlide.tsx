@@ -37,7 +37,7 @@ export function AtAGlanceSlide({ data }: AtAGlanceSlideProps) {
           <Rise i={2}>
             {/* GitHub gives private work as one count, with no breakdown and no repository names. */}
             {privateCount > 0
-              ? `contributions ${period}, ${privateCount.toLocaleString('en-US')} of them private.`
+              ? `contributions ${period}, ${privateCount.toLocaleString('en-US')} of them private. Your public work:`
               : `public contributions ${period}.`}
           </Rise>
         </p>

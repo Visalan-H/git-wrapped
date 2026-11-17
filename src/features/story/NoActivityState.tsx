@@ -26,8 +26,8 @@ export function NoActivityState({ data }: NoActivityStateProps) {
 
       <div className="quiet__art">
         <Avatar name={name} src={data.profile.avatarUrl} />
-        <YearGrid className="quiet__grid quiet__grid--tall" days={days} weeksPerBlock={27} />
-        <YearGrid className="quiet__grid quiet__grid--wide" days={days} weeksPerBlock={54} />
+        {/* One row of the year, so the art stays short and both buttons fit on a phone's first screen. */}
+        <YearGrid className="quiet__grid" days={days} weeksPerBlock={54} />
       </div>
 
       <div className="state__copy">

@@ -18,7 +18,7 @@ describe('App routing', () => {
     renderAppAt('/');
 
     expect(screen.getByRole('heading', { name: /your 2026 in code, wrapped/i })).toBeInTheDocument();
-    expect(screen.getByText(/private repositories are not included/i)).toBeInTheDocument();
+    expect(screen.getByText(/private repository names never appear/i)).toBeInTheDocument();
   });
 
   it('renders the not-found route for an unknown path', () => {

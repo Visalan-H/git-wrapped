@@ -834,8 +834,7 @@
   margin-top: calc(2.6 * var(--u));
 }
 
-.consistency__grid--wide,
-.quiet__grid--wide {
+.consistency__grid--wide {
   display: none;
 }
 
@@ -1293,13 +1292,11 @@
     margin-top: 0;
   }
 
-  .consistency__grid--tall,
-  .quiet__grid--tall {
+  .consistency__grid--tall {
     display: none;
   }
 
-  .consistency__grid--wide,
-  .quiet__grid--wide {
+  .consistency__grid--wide {
     display: grid;
   }
 
@@ -1415,9 +1412,17 @@
     margin-top: 0;
   }
 
+  .slide--projects:not(.slide--projects-empty) {
+    /* The list sits in the middle of a wide screen, not pinned to the top with empty space below. */
+    grid-template-rows: auto auto;
+    align-content: center;
+    row-gap: calc(10 * var(--u));
+  }
+
   .projects__created {
-    grid-column: 1;
-    align-self: end;
+    /* Under the runners-up, so the right column holds the whole list and the count closes it. */
+    grid-column: 2;
+    padding-top: 0;
   }
 
   .slide--finale {
