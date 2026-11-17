@@ -70,4 +70,11 @@ describe('ProjectsSlide', () => {
     expect(screen.getByText(/no public repository commits to rank this year/i)).toBeInTheDocument();
     expect(screen.getByText(/2 public repositories started this year/i)).toBeInTheDocument();
   });
+
+  it('names the top repository without claiming most commits went there', () => {
+    render(<ProjectsSlide data={buildWrappedFixture()} />);
+
+    expect(screen.getByText('Your top repository was')).toBeInTheDocument();
+    expect(screen.queryByText(/most of your commits/i)).not.toBeInTheDocument();
+  });
 });
