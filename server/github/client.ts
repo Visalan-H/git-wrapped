@@ -9,6 +9,7 @@ import {
 } from './queries.js';
 import {
   GITHUB_EVENT_PAGE_CAP,
+  GITHUB_EVENT_PAGE_SIZE,
   GITHUB_GRAPHQL_URL,
   type GitHubAdapterErrorCode,
   GitHubAdapterError,
@@ -58,22 +59,35 @@ const pullRequestEventNodeSchema = z
 function connectionOf<T extends z.ZodTypeAny>(nodeSchema: T) {
   return z.object({
     pageInfo: pageInfoSchema,
-    nodes: z.array(nodeSchema.nullable()),
+    nodes: z
+      .array(nodeSchema.nullable())
+      .nullable()
+      .transform((nodes) => nodes ?? []),
   });
 }
 const eventConnectionSchema = connectionOf(eventNodeSchema);
 const issueEventConnectionSchema = connectionOf(issueEventNodeSchema);
 const pullRequestEventConnectionSchema = connectionOf(pullRequestEventNodeSchema);
-const languageSchema = z.object({
-  totalCount: z.number().int().nonnegative(),
-  pageInfo: z.object({ hasNextPage: z.boolean() }),
-  edges: z.array(
-    z.object({
-      size: z.number().int().nonnegative(),
-      node: z.object({ name: z.string(), color: z.string().nullable() }),
-    }),
-  ),
+/** Only the first page asks for the total. It decides whether paging can finish. */
+const firstPageTotal = { totalCount: z.number().int().nonnegative() };
+const languageEdgeSchema = z.object({
+  size: z.number().int().nonnegative(),
+  node: z.object({ name: z.string(), color: z.string().nullable() }),
 });
+type LanguageEdge = z.infer<typeof languageEdgeSchema>;
+// GitHub types the connection, its edges list and each edge as nullable.
+// A null anywhere here reads as an empty, complete language sample.
+const languageSchema = z
+  .object({
+    totalCount: z.number().int().nonnegative(),
+    pageInfo: z.object({ hasNextPage: z.boolean() }),
+    edges: z
+      .array(languageEdgeSchema.nullable())
+      .nullable()
+      .transform((edges) => (edges ?? []).filter((edge): edge is LanguageEdge => edge !== null)),
+  })
+  .nullable()
+  .transform((languages) => languages ?? { totalCount: 0, pageInfo: { hasNextPage: false }, edges: [] });
 const userOwnerSchema = z.object({
   __typename: z.literal('User'),
   login: z.string(),
@@ -95,9 +109,9 @@ const userOwnerSchema = z.object({
     totalIssueContributions: z.number().int().nonnegative(),
     totalPullRequestContributions: z.number().int().nonnegative(),
     totalPullRequestReviewContributions: z.number().int().nonnegative(),
-    issueContributions: issueEventConnectionSchema,
-    pullRequestContributions: pullRequestEventConnectionSchema,
-    pullRequestReviewContributions: eventConnectionSchema,
+    issueContributions: issueEventConnectionSchema.extend(firstPageTotal),
+    pullRequestContributions: pullRequestEventConnectionSchema.extend(firstPageTotal),
+    pullRequestReviewContributions: eventConnectionSchema.extend(firstPageTotal),
   }),
   repositories: z.object({
     totalCount: z.number().int().nonnegative(),
@@ -168,7 +182,7 @@ const eventPageResponseSchema = z.object({
         pullRequestContributions: pullRequestEventConnectionSchema,
         pullRequestReviewContributions: eventConnectionSchema,
       }),
-    }),
+    }).nullable(),
     rateLimit: rateLimitSchema,
   }),
   errors: graphqlErrorsSchema.optional(),
@@ -323,11 +337,19 @@ export function createGitHubGraphqlAdapter(options: GitHubGraphqlAdapterOptions 
     username: string,
     window: GitHubReportingWindow,
   ): Promise<CommitRepositoriesResult> {
-    const raw = await execute<unknown>(GITHUB_COMMIT_REPOSITORIES_QUERY, {
-      login: username,
-      from: window.from,
-      to: window.to,
-    });
+    let raw: unknown;
+    try {
+      raw = await execute<unknown>(GITHUB_COMMIT_REPOSITORIES_QUERY, {
+        login: username,
+        from: window.from,
+        to: window.to,
+      });
+    } catch (error) {
+      if (error instanceof GitHubAdapterError && error.code === 'UNAVAILABLE') {
+        return { items: null, errors: [], shapeIssues: [] };
+      }
+      throw error;
+    }
     const errors = readGraphqlErrors(raw);
     if (hasRateLimitError(errors)) throw new GitHubAdapterError('RATE_LIMITED');
 
@@ -398,7 +420,10 @@ export function createGitHubGraphqlAdapter(options: GitHubGraphqlAdapterOptions 
         ...toContributionEvents(collection.pullRequestContributions, 'PULL_REQUEST'),
         ...toContributionEvents(collection.pullRequestReviewContributions, 'PULL_REQUEST_REVIEW'),
       ];
-      const connections = {
+      const connections: Record<
+        'issues' | 'pullRequests' | 'pullRequestReviews',
+        { pageInfo: { hasNextPage: boolean; endCursor: string | null } }
+      > = {
         issues: collection.issueContributions,
         pullRequests: collection.pullRequestContributions,
         pullRequestReviews: collection.pullRequestReviewContributions,
@@ -406,7 +431,18 @@ export function createGitHubGraphqlAdapter(options: GitHubGraphqlAdapterOptions 
       let rateLimit: GitHubRateLimit = initial.data.rateLimit;
       let pagesFetched = 1;
 
+      // The report discards event data unless every connection is complete.
+      // When one connection holds more events than the page cap can fetch,
+      // every follow-up page is wasted. For heavy accounts that was four
+      // sequential round trips, about 11 of a 24 second request.
+      const pageCapacity = GITHUB_EVENT_PAGE_CAP * GITHUB_EVENT_PAGE_SIZE;
+      const canComplete =
+        collection.issueContributions.totalCount <= pageCapacity &&
+        collection.pullRequestContributions.totalCount <= pageCapacity &&
+        collection.pullRequestReviewContributions.totalCount <= pageCapacity;
+
       while (
+        canComplete &&
         pagesFetched < GITHUB_EVENT_PAGE_CAP &&
         (connections.issues.pageInfo.hasNextPage ||
           connections.pullRequests.pageInfo.hasNextPage ||
@@ -417,19 +453,35 @@ export function createGitHubGraphqlAdapter(options: GitHubGraphqlAdapterOptions 
           pullRequests: connections.pullRequests.pageInfo.hasNextPage,
           pullRequestReviews: connections.pullRequestReviews.pageInfo.hasNextPage,
         };
-        const pageRaw = await execute<unknown>(GITHUB_CONTRIBUTION_EVENTS_PAGE_QUERY, {
-          login: username,
-          from: window.from,
-          to: window.to,
-          eventPageSize: GITHUB_USER_QUERY_VARIABLES.eventPageSize,
-          issuesAfter: active.issues ? connections.issues.pageInfo.endCursor : null,
-          pullRequestsAfter: active.pullRequests ? connections.pullRequests.pageInfo.endCursor : null,
-          pullRequestReviewsAfter: active.pullRequestReviews
-            ? connections.pullRequestReviews.pageInfo.endCursor
-            : null,
-        });
-        const page = parseResponse(eventPageResponseSchema, pageRaw, 'event-page');
+        let page: z.infer<typeof eventPageResponseSchema>;
+        try {
+          const pageRaw = await execute<unknown>(GITHUB_CONTRIBUTION_EVENTS_PAGE_QUERY, {
+            login: username,
+            from: window.from,
+            to: window.to,
+            eventPageSize: GITHUB_USER_QUERY_VARIABLES.eventPageSize,
+            issuesAfter: active.issues ? connections.issues.pageInfo.endCursor : null,
+            pullRequestsAfter: active.pullRequests ? connections.pullRequests.pageInfo.endCursor : null,
+            pullRequestReviewsAfter: active.pullRequestReviews
+              ? connections.pullRequestReviews.pageInfo.endCursor
+              : null,
+          });
+          page = parseResponse(eventPageResponseSchema, pageRaw, 'event-page');
+        } catch (error) {
+          // A slow or failed follow-up page leaves the events incomplete,
+          // which the report already handles. A rate limit still fails it.
+          if (error instanceof GitHubAdapterError && error.code === 'UNAVAILABLE') {
+            logUpstreamIssue('event-page', 'section-dropped', []);
+            break;
+          }
+          throw error;
+        }
 
+        if (page.data.user === null) {
+          // Paging stops here, so the events stay incomplete and the report still builds.
+          logUpstreamIssue('event-page', 'section-dropped', page.errors ?? []);
+          break;
+        }
         const next = page.data.user.contributionsCollection;
         if (active.issues) {
           events.push(...toContributionEvents(next.issueContributions, 'ISSUE'));

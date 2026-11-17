@@ -11,6 +11,7 @@ export interface AppDependencies {
 /** The whole API as one Express app, so every route shares the same in-process cache/dedupe state. */
 export function createApp(dependencies: AppDependencies): Express {
   const app = express();
+  app.disable('x-powered-by');
 
   // Vercel terminates TLS and forwards the real client IP in X-Forwarded-For.
   app.set('trust proxy', true);

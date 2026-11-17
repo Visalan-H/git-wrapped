@@ -23,7 +23,7 @@ function eventConnection(
   const occurredAt = '2026-02-03T12:00:00.000Z';
   const node =
     kind === 'review' ? { occurredAt, repository } : { occurredAt, [kind]: { repository } };
-  return { pageInfo: { hasNextPage, endCursor }, nodes: [node] };
+  return { totalCount: hasNextPage ? 200 : 1, pageInfo: { hasNextPage, endCursor }, nodes: [node] };
 }
 
 function eventConnections(hasNextPage = false, endCursor: string | null = null) {
@@ -298,6 +298,72 @@ describe('GitHub GraphQL adapter', () => {
     expect(result.contributionEventPagination).toMatchObject({ isComplete: true, pagesFetched: 2 });
     expect(result.contributionEvents).toHaveLength(6);
     expect(post).toHaveBeenCalledTimes(2);
+  });
+
+  it('skips follow-up pages when a connection holds more events than the cap can fetch', async () => {
+    const owner = userOwner({ hasNextPage: true });
+    owner.contributionsCollection.pullRequestContributions.totalCount = GITHUB_EVENT_PAGE_CAP * 100 + 1;
+    const { client, post } = mockClient(initialResponse(owner));
+    const adapter = createGitHubGraphqlAdapter({ httpClient: client, getToken: () => 'test-token' });
+
+    const result = await adapter.fetchUser('octo-user', window);
+
+    expect(post).toHaveBeenCalledOnce();
+    expect(result.contributionEventPagination).toMatchObject({ isComplete: false, pagesFetched: 1 });
+  });
+
+  it('reads null language data as an empty sample instead of failing the user', async () => {
+    const owner = userOwner();
+    const [first] = owner.repositories.nodes;
+    owner.repositories.nodes = [
+      { ...first, languages: null },
+      { ...first, nameWithOwner: 'octo-user/other', languages: { ...first.languages, edges: [null] } },
+    ] as never;
+    const { client } = mockClient(initialResponse(owner));
+    const adapter = createGitHubGraphqlAdapter({ httpClient: client, getToken: () => 'test-token' });
+
+    const result = await adapter.fetchUser('octo-user', window);
+
+    expect(result.repositories.map((repository) => repository.languages)).toEqual([[], []]);
+  });
+
+  it('keeps the report when the commit-repositories query times out', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { client, commitPost } = mockClient(initialResponse());
+    commitPost.mockReset().mockRejectedValue({ isAxiosError: true, code: 'ECONNABORTED' });
+    const adapter = createGitHubGraphqlAdapter({ httpClient: client, getToken: () => 'test-token' });
+
+    const result = await adapter.fetchUser('octo-user', window);
+
+    expect(result.commitContributionsByRepository).toEqual([]);
+    warn.mockRestore();
+  });
+
+  it('stops paging when a follow-up page returns no user', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { client } = mockClient(initialResponse(userOwner({ hasNextPage: true })), {
+      data: { user: null, rateLimit: { cost: 1, remaining: 4998, resetAt: '2026-02-03T13:00:00.000Z' } },
+    });
+    const adapter = createGitHubGraphqlAdapter({ httpClient: client, getToken: () => 'test-token' });
+
+    const result = await adapter.fetchUser('octo-user', window);
+
+    expect(result.contributionEventPagination).toMatchObject({ isComplete: false, pagesFetched: 1 });
+    warn.mockRestore();
+  });
+
+  it('keeps the report when a follow-up page times out', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { client, post } = mockClient(initialResponse(userOwner({ hasNextPage: true })));
+    post.mockRejectedValueOnce({ isAxiosError: true, code: 'ECONNABORTED' });
+    const adapter = createGitHubGraphqlAdapter({ httpClient: client, getToken: () => 'test-token' });
+
+    const result = await adapter.fetchUser('octo-user', window);
+
+    expect(result.profile.login).toBe('octo-user');
+    expect(result.contributionEventPagination).toMatchObject({ isComplete: false, pagesFetched: 1 });
+    expect(warn.mock.calls.flat().join(' ')).toContain('section-dropped');
+    warn.mockRestore();
   });
 
   it('marks timestamp metrics incomplete when the pagination safety cap is reached', async () => {

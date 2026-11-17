@@ -39,6 +39,7 @@ export const GITHUB_USER_QUERY = /* GraphQL */ `
           totalPullRequestContributions
           totalPullRequestReviewContributions
           issueContributions(first: $eventPageSize) {
+            totalCount
             pageInfo {
               hasNextPage
               endCursor
@@ -57,6 +58,7 @@ export const GITHUB_USER_QUERY = /* GraphQL */ `
             }
           }
           pullRequestContributions(first: $eventPageSize) {
+            totalCount
             pageInfo {
               hasNextPage
               endCursor
@@ -75,6 +77,7 @@ export const GITHUB_USER_QUERY = /* GraphQL */ `
             }
           }
           pullRequestReviewContributions(first: $eventPageSize) {
+            totalCount
             pageInfo {
               hasNextPage
               endCursor
@@ -94,6 +97,7 @@ export const GITHUB_USER_QUERY = /* GraphQL */ `
         repositories(
           first: $repositorySampleSize
           privacy: PUBLIC
+          ownerAffiliations: [OWNER]
           isFork: false
           orderBy: { field: PUSHED_AT, direction: DESC }
         ) {
