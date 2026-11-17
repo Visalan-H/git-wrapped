@@ -1,4 +1,4 @@
-import type { WrappedResponseV1 } from './contracts';
+import type { WrappedResponseV1 } from './contracts.js';
 
 type CalendarEntry = WrappedResponseV1['calendar'][number];
 

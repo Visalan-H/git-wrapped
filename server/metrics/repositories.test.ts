@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countRepositoriesCreated, rankTopRepositories, type RepositoryContribution } from './repositories';
+import { countRepositoriesCreated, rankTopRepositories, type RepositoryContribution } from './repositories.js';
 
 const repository = (overrides: Partial<RepositoryContribution> = {}): RepositoryContribution => ({
   owner: 'octo-user',

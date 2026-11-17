@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildFinaleCardModel } from '../../shared/finaleCardModel';
-import { buildWrappedFixture } from '../../tests/fixtures';
-import { renderFinaleCardSvg } from './renderCard';
+import { buildFinaleCardModel } from '../../shared/finaleCardModel.js';
+import { buildWrappedFixture } from '../../tests/fixtures/index.js';
+import { renderFinaleCardSvg } from './renderCard.js';
 
 describe('renderFinaleCardSvg', () => {
   it('renders a well-formed SVG at the configured card dimensions', () => {

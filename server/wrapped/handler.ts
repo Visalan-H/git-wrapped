@@ -1,11 +1,11 @@
 import type { Request, Response } from 'express';
 
-import { GITHUB_USERNAME_PATTERN, PUBLIC_API_ERROR_MESSAGES } from '../../shared/constants';
-import type { PublicApiError } from '../../shared/contracts';
-import { getVercelClientIp, type EndpointRateLimiter } from '../infrastructure/rateLimit';
-import type { CachedWrappedGenerator } from './cachedGenerator';
-import { WrappedServiceError } from './errors';
-import { CACHE_DEFAULT_TTL_MS } from '../infrastructure/cache';
+import { GITHUB_USERNAME_PATTERN, PUBLIC_API_ERROR_MESSAGES } from '../../shared/constants.js';
+import type { PublicApiError } from '../../shared/contracts.js';
+import { getVercelClientIp, type EndpointRateLimiter } from '../infrastructure/rateLimit.js';
+import type { CachedWrappedGenerator } from './cachedGenerator.js';
+import { WrappedServiceError } from './errors.js';
+import { CACHE_DEFAULT_TTL_MS } from '../infrastructure/cache.js';
 
 export interface WrappedHandlerDependencies {
   generator: CachedWrappedGenerator;

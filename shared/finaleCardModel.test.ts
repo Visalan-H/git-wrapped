@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildWrappedFixture } from '../tests/fixtures';
-import { buildFinaleCardModel } from './finaleCardModel';
+import { buildWrappedFixture } from '../tests/fixtures/index.js';
+import { buildFinaleCardModel } from './finaleCardModel.js';
 
 describe('buildFinaleCardModel', () => {
   it('is deterministic from the normalized response', () => {

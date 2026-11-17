@@ -4,7 +4,7 @@ import {
   PUBLIC_API_ERROR_CODES,
   PUBLIC_API_ERROR_MESSAGES,
   REPORTING_YEAR,
-} from './constants';
+} from './constants.js';
 
 const nonNegativeInteger = z.number().int().nonnegative();
 const calendarDate = z

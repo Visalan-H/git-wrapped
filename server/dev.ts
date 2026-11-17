@@ -1,4 +1,4 @@
-import { createProductionApp } from './runtime';
+import { createProductionApp } from './runtime.js';
 
 const port = Number(process.env.PORT) || 3001;
 

@@ -8,7 +8,7 @@ import {
   readableInk,
   weekdayTotals,
   weeklyTotals,
-} from './yearShape';
+} from './yearShape.js';
 
 const entry = (date: string, count: number) => ({ date, count, weekday: new Date(`${date}T00:00:00Z`).getUTCDay() });
 

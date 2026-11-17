@@ -1,4 +1,4 @@
-import { createProductionApp } from '../server/runtime';
+import { createProductionApp } from '../server/runtime.js';
 
 /**
  * One Vercel function handles every /api/* route (see vercel.json rewrites)

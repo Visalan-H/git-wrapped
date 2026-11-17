@@ -1,4 +1,4 @@
-import { thresholds } from '../../src/config/thresholds';
+import { thresholds } from '../../src/config/thresholds.js';
 
 export interface LanguageBytes {
   name: string;

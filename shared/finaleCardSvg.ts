@@ -1,5 +1,5 @@
-import type { FinaleCardModel } from './finaleCardModel';
-import { readableInk } from './yearShape';
+import type { FinaleCardModel } from './finaleCardModel.js';
+import { readableInk } from './yearShape.js';
 
 export const CARD_WIDTH = 1080;
 export const CARD_HEIGHT = 1350;

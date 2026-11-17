@@ -1,5 +1,5 @@
-import { REPORTING_YEAR } from '../../shared/constants';
-import { resolveCanonicalBaseUrl } from './baseUrl';
+import { REPORTING_YEAR } from '../../shared/constants.js';
+import { resolveCanonicalBaseUrl } from './baseUrl.js';
 
 export const productConfig = {
   name: 'Git Wrapped',

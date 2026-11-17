@@ -3,7 +3,7 @@ import {
   calculateLanguageComposition,
   fallbackLanguageColor,
   type LanguageRepositorySample,
-} from './languages';
+} from './languages.js';
 
 const repository = (overrides: Partial<LanguageRepositorySample> = {}): LanguageRepositorySample => ({
   isPrivate: false,

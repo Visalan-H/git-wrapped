@@ -1,23 +1,23 @@
-import { githubUsernameSchema, wrappedResponseV1Schema, type WrappedResponseV1 } from '../../shared/contracts';
-import { REPORTING_WINDOW_END, REPORTING_WINDOW_START, REPORTING_YEAR } from '../../shared/constants';
+import { githubUsernameSchema, wrappedResponseV1Schema, type WrappedResponseV1 } from '../../shared/contracts.js';
+import { REPORTING_WINDOW_END, REPORTING_WINDOW_START, REPORTING_YEAR } from '../../shared/constants.js';
 
 import {
   calculateCalendarMetrics,
   calculateTimestampActivity,
   checkCalendarTotal,
-} from '../metrics/calendar';
-import { calculateLanguageComposition } from '../metrics/languages';
-import { selectPersonas } from '../metrics/personas';
-import { countRepositoriesCreated, rankTopRepositories } from '../metrics/repositories';
+} from '../metrics/calendar.js';
+import { calculateLanguageComposition } from '../metrics/languages.js';
+import { selectPersonas } from '../metrics/personas.js';
+import { countRepositoriesCreated, rankTopRepositories } from '../metrics/repositories.js';
 import {
   filterGitHubDataToWindow,
   getExternalPullRequestOrReviewEvents,
   toLanguageRepositorySamples,
   toRepositoryContributions,
   toRepositoryRecords,
-} from '../github/normalize';
-import { GitHubAdapterError, type GitHubReportingWindow, type GitHubUserData } from '../github/types';
-import { WrappedServiceError } from './errors';
+} from '../github/normalize.js';
+import { GitHubAdapterError, type GitHubReportingWindow, type GitHubUserData } from '../github/types.js';
+import { WrappedServiceError } from './errors.js';
 
 export interface GitHubUserAdapter {
   fetchUser(username: string, window: GitHubReportingWindow): Promise<GitHubUserData>;

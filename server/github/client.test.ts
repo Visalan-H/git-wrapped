@@ -1,7 +1,7 @@
 import type { AxiosInstance } from 'axios';
 import { describe, expect, it, vi } from 'vitest';
-import { createGitHubGraphqlAdapter, isGitHubAdapterErrorCode } from './client';
-import { GITHUB_EVENT_PAGE_CAP } from './types';
+import { createGitHubGraphqlAdapter, isGitHubAdapterErrorCode } from './client.js';
+import { GITHUB_EVENT_PAGE_CAP } from './types.js';
 
 const window = {
   from: '2026-01-01T00:00:00.000Z',

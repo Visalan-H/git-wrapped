@@ -1,19 +1,19 @@
-import { createApp } from './app';
-import { createDatabase } from './infrastructure/db/client';
-import { createGitHubGraphqlAdapter } from './github/client';
-import { InMemoryCache, type Cache, type CacheableWrappedResult } from './infrastructure/cache';
-import { InFlightDeduper } from './infrastructure/dedupe';
-import { createDrizzleCacheQueries, PostgresCache } from './infrastructure/postgresCache';
-import { createDrizzleRateLimitQueries, PostgresRateLimitStore } from './infrastructure/postgresRateLimit';
+import { createApp } from './app.js';
+import { createDatabase } from './infrastructure/db/client.js';
+import { createGitHubGraphqlAdapter } from './github/client.js';
+import { InMemoryCache, type Cache, type CacheableWrappedResult } from './infrastructure/cache.js';
+import { InFlightDeduper } from './infrastructure/dedupe.js';
+import { createDrizzleCacheQueries, PostgresCache } from './infrastructure/postgresCache.js';
+import { createDrizzleRateLimitQueries, PostgresRateLimitStore } from './infrastructure/postgresRateLimit.js';
 import {
   EndpointRateLimiter,
   InMemoryRateLimitStore,
   resolveRateLimitSalt,
   type RateLimitStore,
-} from './infrastructure/rateLimit';
-import { createCachedWrappedGenerator } from './wrapped/cachedGenerator';
-import { createWrappedService } from './wrapped/service';
-import type { WrappedResponseV1 } from '../shared/contracts';
+} from './infrastructure/rateLimit.js';
+import { createCachedWrappedGenerator } from './wrapped/cachedGenerator.js';
+import { createWrappedService } from './wrapped/service.js';
+import type { WrappedResponseV1 } from '../shared/contracts.js';
 
 export interface SharedInfrastructure {
   cache: Cache<CacheableWrappedResult<WrappedResponseV1>>;

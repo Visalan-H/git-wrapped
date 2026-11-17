@@ -1,4 +1,4 @@
-import type { PublicApiErrorCode } from '../../shared/constants';
+import type { PublicApiErrorCode } from '../../shared/constants.js';
 
 /** A payload-free failure boundary between GitHub/server internals and the API. */
 export class WrappedServiceError extends Error {

@@ -1,4 +1,4 @@
-import type { PublicApiError } from '../../shared/contracts';
+import type { PublicApiError } from '../../shared/contracts.js';
 
 export const publicApiErrorFixtures = {
   invalidUsername: {

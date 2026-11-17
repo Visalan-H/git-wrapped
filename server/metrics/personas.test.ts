@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { thresholds } from '../../src/config/thresholds';
-import { selectPersonas, type PersonaSelectionInput } from './personas';
+import { thresholds } from '../../src/config/thresholds.js';
+import { selectPersonas, type PersonaSelectionInput } from './personas.js';
 
 function input(overrides: Partial<PersonaSelectionInput> = {}): PersonaSelectionInput {
   return {

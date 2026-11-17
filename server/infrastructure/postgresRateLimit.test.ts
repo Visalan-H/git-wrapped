@@ -1,5 +1,5 @@
-import { EndpointRateLimiter } from './rateLimit';
-import { PostgresRateLimitStore, type RateLimitQueries } from './postgresRateLimit';
+import { EndpointRateLimiter } from './rateLimit.js';
+import { PostgresRateLimitStore, type RateLimitQueries } from './postgresRateLimit.js';
 
 /** Mirrors the SQL: reset when the stored window ended, otherwise increment. */
 function fakeQueries() {

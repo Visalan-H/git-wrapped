@@ -1,8 +1,8 @@
 import { eq } from 'drizzle-orm';
 
-import type { Cache, Clock } from './cache';
-import type { Database } from './db/client';
-import { wrappedCache } from './db/schema';
+import type { Cache, Clock } from './cache.js';
+import type { Database } from './db/client.js';
+import { wrappedCache } from './db/schema.js';
 
 /** The minimal read/write pair this cache needs; keeps PostgresCache testable without a real database. */
 export interface CacheQueries<T> {

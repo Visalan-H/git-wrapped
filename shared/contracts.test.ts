@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { PUBLIC_API_ERROR_MESSAGES } from './constants';
+import { PUBLIC_API_ERROR_MESSAGES } from './constants.js';
 import {
   githubUsernameSchema,
   isGitHubUsername,
   publicApiErrorSchema,
   wrappedResponseV1Schema,
   type WrappedResponseV1,
-} from './contracts';
+} from './contracts.js';
 
 const completeResponse: WrappedResponseV1 = {
   schemaVersion: 1,

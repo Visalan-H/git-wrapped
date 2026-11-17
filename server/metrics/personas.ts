@@ -1,5 +1,5 @@
-import { thresholds } from '../../src/config/thresholds';
-import type { CalendarEntry, LongestStreak } from './calendar';
+import { thresholds } from '../../src/config/thresholds.js';
+import type { CalendarEntry, LongestStreak } from './calendar.js';
 
 export type ArchetypeId =
   | 'weekend-warrior'

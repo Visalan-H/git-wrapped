@@ -1,7 +1,7 @@
 import express, { type Express } from 'express';
 
-import { createCardHandler, type CardHandlerDependencies } from './card/handler';
-import { createWrappedHandler, type WrappedHandlerDependencies } from './wrapped/handler';
+import { createCardHandler, type CardHandlerDependencies } from './card/handler.js';
+import { createWrappedHandler, type WrappedHandlerDependencies } from './wrapped/handler.js';
 
 export interface AppDependencies {
   wrapped: WrappedHandlerDependencies;

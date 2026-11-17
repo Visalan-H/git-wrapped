@@ -1,4 +1,4 @@
-import { InFlightDeduper } from './dedupe';
+import { InFlightDeduper } from './dedupe.js';
 
 describe('InFlightDeduper', () => {
   it('shares one concurrent generation and removes it after success', async () => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { REPORTING_YEAR } from '../../shared/constants';
-import { productConfig } from './product';
-import { thresholds } from './thresholds';
+import { REPORTING_YEAR } from '../../shared/constants.js';
+import { productConfig } from './product.js';
+import { thresholds } from './thresholds.js';
 
 describe('central product configuration', () => {
   it('centralizes the working product identity and reporting year', () => {
