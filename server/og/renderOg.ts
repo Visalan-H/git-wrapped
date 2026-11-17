@@ -112,12 +112,21 @@ function truncate(text: string, max: number): string {
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
 }
 
+/** The bundled fonts cover Latin only. Other scripts and emoji would render as blank boxes. */
+const LATIN_ONLY = /^[ -ɏ‐-‧]+$/;
+
+/** The display name when the fonts can draw it, otherwise the login, which is always ASCII. */
+export function ogDisplayName(model: Pick<FinaleCardModel, 'displayName' | 'login'>): string {
+  return LATIN_ONLY.test(model.displayName) ? model.displayName : model.login;
+}
+
 /**
  * One user's link preview. The avatar arrives as a data URI or not at all,
  * so a slow GitHub avatar host can never fail the render.
  */
 export function renderUserOgPng(model: FinaleCardModel, avatarDataUri: string | null): Promise<Buffer> {
   const avatarSize = 176;
+  const name = ogDisplayName(model);
   const avatar: OgNode = avatarDataUri
     ? {
         type: 'img',
@@ -142,7 +151,7 @@ export function renderUserOgPng(model: FinaleCardModel, avatarDataUri: string | 
           fontFamily: 'Archivo',
           fontSize: 110,
         },
-        model.displayName.slice(0, 1).toUpperCase(),
+        name.slice(0, 1).toUpperCase(),
       );
 
   const streak = model.longestStreakDays > 0 ? ` · ${model.longestStreakDays}-day streak` : '';
@@ -157,7 +166,7 @@ export function renderUserOgPng(model: FinaleCardModel, avatarDataUri: string | 
         h(
           'div',
           { display: 'flex', flexDirection: 'column' },
-          h('div', { fontFamily: 'Archivo', fontSize: 40, lineHeight: 1 }, truncate(model.displayName, 30)),
+          h('div', { fontFamily: 'Archivo', fontSize: 40, lineHeight: 1 }, truncate(name, 30)),
           h(
             'div',
             { fontFamily: 'Archivo', fontSize: 132, lineHeight: 1, marginTop: 6, color: VERMILION },

@@ -11,6 +11,7 @@ import { EndpointRateLimiter, InMemoryRateLimitStore } from '../infrastructure/r
 import { createCachedWrappedGenerator, type WrappedGenerator } from '../wrapped/cachedGenerator.js';
 import { WrappedServiceError } from '../wrapped/errors.js';
 import { createOgImageHandler, createSharePageHandler } from './handler.js';
+import { ogDisplayName } from './renderOg.js';
 
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47]);
 const login = typicalActiveUserFixture.profile.login;
@@ -131,5 +132,13 @@ describe('share page for link-preview bots', () => {
     const response = await request(app).get('/wrapped/--nope--').set('Host', 'wrapped.test');
 
     expect(response.text).toContain('content="http://wrapped.test/og.png"');
+  });
+});
+
+describe('ogDisplayName', () => {
+  it('keeps a Latin name and falls back to the login for scripts the fonts cannot draw', () => {
+    expect(ogDisplayName({ displayName: 'José Müller', login: 'jose' })).toBe('José Müller');
+    expect(ogDisplayName({ displayName: '山田太郎', login: 'yamada' })).toBe('yamada');
+    expect(ogDisplayName({ displayName: 'Ana 🚀', login: 'ana' })).toBe('ana');
   });
 });
