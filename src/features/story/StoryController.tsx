@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode, type TouchEve
 
 import { analytics } from '../../lib/analytics';
 import { usePrefersReducedMotion } from './art/motion';
+import { useSoundtrack } from './music/useSoundtrack';
 
 export interface StorySlideDefinition {
   id: string;
@@ -62,6 +63,7 @@ export function StoryController({ onExit, onReviewAllStats, slides, autoPlay = t
   const current = slides[index];
   const canAutoPlay = autoPlay && !reducedMotion;
   const playing = canAutoPlay && !userPaused && !held && index < lastIndex;
+  const sound = useSoundtrack(index, userPaused || held);
 
   const goTo = useCallback(
     (nextIndex: number, options: { byUser?: boolean } = {}) => {
@@ -306,6 +308,20 @@ export function StoryController({ onExit, onReviewAllStats, slides, autoPlay = t
               >
                 <svg aria-hidden="true" viewBox="0 0 24 24">
                   {userPaused ? <path d="M8 5v14l11-7z" /> : <path d="M7 5h4v14H7zM13 5h4v14h-4z" />}
+                </svg>
+              </button>
+            ) : null}
+            {sound.supported ? (
+              <button
+                aria-label={sound.soundOn ? 'Turn sound off' : 'Turn sound on'}
+                aria-pressed={sound.soundOn}
+                className="story__control"
+                onClick={sound.toggleSound}
+                type="button"
+              >
+                <svg aria-hidden="true" className="story__control-stroke" viewBox="0 0 24 24">
+                  <path className="story__control-fill" d="M4 9h4l5-4v14l-5-4H4z" />
+                  {sound.soundOn ? <path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" /> : <path d="M16 9l5 6M21 9l-5 6" />}
                 </svg>
               </button>
             ) : null}
