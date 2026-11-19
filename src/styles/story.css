@@ -369,14 +369,22 @@
 .story__controls {
   display: flex;
   align-items: center;
+  margin-left: auto;
+}
+
+/* On the narrowest phones the segments above already show progress, so the counter gives its room to the controls. */
+@media (max-width: 374px) {
+  .story__counter {
+    display: none;
+  }
 }
 
 .story__control {
   display: inline-grid;
   place-items: center;
-  min-width: max(var(--tap), calc(11 * var(--u)));
+  min-width: max(var(--tap), calc(10 * var(--u)));
   min-height: max(var(--tap), calc(11 * var(--u)));
-  padding: 0 calc(1.6 * var(--u));
+  padding: 0 calc(1.2 * var(--u));
   border: 0;
   border-radius: 0;
   background: none;
@@ -403,9 +411,17 @@
   stroke-linecap: square;
 }
 
+/* The speaker body in the sound button is solid; its waves stay as strokes. */
+.story__control .story__control-stroke .story__control-fill {
+  fill: currentColor;
+  stroke-linejoin: round;
+}
+
 .story__control--text {
   text-decoration: underline;
   text-underline-offset: 0.3em;
+  /* "All stats" stays on one line next to the icon buttons. */
+  white-space: nowrap;
 }
 
 .story__control:disabled {
