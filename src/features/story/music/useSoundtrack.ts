@@ -4,6 +4,12 @@ import { createSoundtrack, isSoundtrackSupported, type Soundtrack } from './soun
 
 const SOUND_PREFERENCE_KEY = 'git-wrapped:sound';
 
+/**
+ * Events a browser counts as permission to play sound. A touch only counts when the finger lifts (pointerup,
+ * touchend, click), not when it lands, so pointerdown is deliberately missing.
+ */
+const UNLOCK_EVENTS = ['pointerup', 'touchend', 'click', 'keydown'] as const;
+
 function readSoundPreference(): boolean {
   try {
     return window.localStorage.getItem(SOUND_PREFERENCE_KEY) !== 'off';
@@ -24,14 +30,15 @@ export interface SoundtrackControls {
   /** False when the browser has no Web Audio, so the sound button stays hidden. */
   supported: boolean;
   soundOn: boolean;
-  /** True once the music has actually started. Browsers wait for the first tap or key press. */
+  /** True once the music is actually running. Browsers wait for the first tap or key press. */
   started: boolean;
   toggleSound: () => void;
 }
 
 /**
- * Plays the story's soundtrack. Sound is on by default, starts on the visitor's first tap or key press
- * (browsers block audio before that), follows the current slide, quietens while paused, and stops on exit.
+ * Plays the story's soundtrack. Sound is on by default and the music renders in the background while the story
+ * loads. It starts on the visitor's first tap or key press, and keeps trying on later ones until the browser lets
+ * it run. It follows the current slide, quietens while paused, pauses while the tab is hidden and stops on exit.
  */
 export function useSoundtrack(slide: number, paused: boolean): SoundtrackControls {
   const [supported] = useState(isSoundtrackSupported);
@@ -42,32 +49,33 @@ export function useSoundtrack(slide: number, paused: boolean): SoundtrackControl
   soundOnRef.current = soundOn;
 
   const ensureStarted = useCallback(() => {
-    if (!supported) return;
-    if (!soundtrack.current) soundtrack.current = createSoundtrack();
-    if (soundtrack.current.start()) setStarted(true);
-  }, [supported]);
+    const track = soundtrack.current;
+    if (!track) return;
+    void track.start().then((running) => {
+      if (running && soundtrack.current === track) setStarted(true);
+    });
+  }, []);
 
   useEffect(() => {
     if (!supported) return undefined;
-    soundtrack.current ??= createSoundtrack();
-    const track = soundtrack.current;
+    const track = createSoundtrack();
+    soundtrack.current = track;
+    if (soundOnRef.current) track.prepare();
     return () => {
       track.dispose();
-      soundtrack.current = null;
+      if (soundtrack.current === track) soundtrack.current = null;
     };
   }, [supported]);
 
-  // The first gesture anywhere on the page unlocks audio, as long as the visitor has not turned sound off.
+  // Every gesture tries to unlock audio until it is running, as long as the visitor has not turned sound off.
   useEffect(() => {
     if (!supported || started) return undefined;
     function unlock() {
       if (soundOnRef.current) ensureStarted();
     }
-    window.addEventListener('pointerdown', unlock, true);
-    window.addEventListener('keydown', unlock, true);
+    for (const type of UNLOCK_EVENTS) window.addEventListener(type, unlock, true);
     return () => {
-      window.removeEventListener('pointerdown', unlock, true);
-      window.removeEventListener('keydown', unlock, true);
+      for (const type of UNLOCK_EVENTS) window.removeEventListener(type, unlock, true);
     };
   }, [ensureStarted, started, supported]);
 
@@ -97,7 +105,10 @@ export function useSoundtrack(slide: number, paused: boolean): SoundtrackControl
     setSoundOn(next);
     writeSoundPreference(next);
     // Turning sound on is itself a gesture, so the music can start right away.
-    if (next) ensureStarted();
+    if (next) {
+      soundtrack.current?.prepare();
+      ensureStarted();
+    }
   }, [ensureStarted]);
 
   return { supported, soundOn, started, toggleSound };
