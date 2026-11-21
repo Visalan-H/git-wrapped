@@ -1,30 +1,46 @@
 /**
  * The story's soundtrack: an original synthwave loop at 112 BPM, made in the browser with the Web Audio API.
  * Nothing is downloaded. Each slide adds a layer, the projects slide gets a riser, and the finale lifts a whole step.
+ *
+ * Each slide's music is rendered ahead of time into a seamless loop with an OfflineAudioContext. Playback is then
+ * just a looping buffer on the audio thread, so a busy page (slide animations on a phone) cannot make notes late
+ * or drop out, the way live synthesis on a main-thread timer can.
  */
 
 export interface Soundtrack {
-  /** Starts the audio. Browsers only allow this inside a user gesture. Returns false when audio is unavailable. */
-  start: () => boolean;
+  /** Renders the music in the background. Needs no gesture, so it can run while the story loads. */
+  prepare: () => void;
+  /**
+   * Starts the audio. Call it inside a user gesture (a tap that lifts, a click or a key press). Resolves true once
+   * the audio is running, and false while the browser still blocks it or has no Web Audio.
+   */
+  start: () => Promise<boolean>;
   /** Moves the music to a slide, on the next beat. */
   section: (slide: number) => void;
   setMuted: (muted: boolean) => void;
   /** Quietens the music while the story is paused. */
   setDucked: (ducked: boolean) => void;
-  /** Stops scheduling while the page is hidden, and carries on when it is visible again. */
+  /** Pauses the audio while the page is hidden, and carries on when it is visible again. */
   setSuspended: (suspended: boolean) => void;
   dispose: () => void;
 }
 
 type AudioContextConstructor = new (options?: AudioContextOptions) => AudioContext;
+type OfflineAudioContextConstructor = new (channels: number, length: number, sampleRate: number) => OfflineAudioContext;
 
 const BPM = 112;
 const SPB = 60 / BPM;
 const STEP = SPB / 4;
-const LOOKAHEAD_S = 0.14;
-const TICK_MS = 25;
+const STEPS_PER_BAR = 16;
+const LOOP_STEPS = STEPS_PER_BAR * 4;
+/** Long enough for the reverb and echo to die away; this tail is folded back onto the loop's start. */
+const TAIL_S = 3;
+/** Lower than a device's 44.1 or 48 kHz to keep rendering quick and memory small; still clear up to 16 kHz. */
+const RENDER_RATE = 32000;
 const MASTER_LEVEL = 0.6;
 const DUCKED_LEVEL = 0.35;
+const CROSSFADE_S = 0.08;
+const SLIDE_COUNT = 8;
 const PROJECTS_SLIDE = 6;
 const FINALE_SLIDE = 7;
 
@@ -52,12 +68,6 @@ const LEAD: [number, number, number][][] = [
 const PAD_CUTOFF = [500, 900, 1300, 1700, 2100, 2500, 2800, 3400];
 const ARP_CUTOFF = [1200, 1200, 1100, 4200, 2600, 3000, 3600, 4200];
 
-interface Section {
-  slide: number;
-  step: number;
-  transpose: number;
-}
-
 const midiToHz = (note: number) => 440 * Math.pow(2, (note - 69) / 12);
 
 function audioContextConstructor(): AudioContextConstructor | undefined {
@@ -66,16 +76,48 @@ function audioContextConstructor(): AudioContextConstructor | undefined {
   return scope.AudioContext ?? scope.webkitAudioContext;
 }
 
-export function isSoundtrackSupported(): boolean {
-  return audioContextConstructor() !== undefined;
+function offlineContextConstructor(): OfflineAudioContextConstructor | undefined {
+  if (typeof window === 'undefined') return undefined;
+  const scope = window as unknown as {
+    OfflineAudioContext?: OfflineAudioContextConstructor;
+    webkitOfflineAudioContext?: OfflineAudioContextConstructor;
+  };
+  return scope.OfflineAudioContext ?? scope.webkitOfflineAudioContext;
 }
 
-interface Graph {
-  ctx: AudioContext;
+export function isSoundtrackSupported(): boolean {
+  return audioContextConstructor() !== undefined && offlineContextConstructor() !== undefined;
+}
+
+/** One piece of rendered music: a slide's loop, or the one-bar build that leads into the projects slide. */
+export type RenderKey = `${number}:loop` | `${typeof PROJECTS_SLIDE}:entry`;
+
+function keysFor(slide: number): RenderKey[] {
+  return slide === PROJECTS_SLIDE ? [`${PROJECTS_SLIDE}:entry`, `${PROJECTS_SLIDE}:loop`] : [`${slide}:loop`];
+}
+
+/** The order to render in: the slide the visitor is on, then the ones after it, then the ones before. */
+export function renderOrder(current: number, slideCount = SLIDE_COUNT): RenderKey[] {
+  const slides: number[] = [];
+  for (let slide = current; slide < slideCount; slide++) slides.push(slide);
+  for (let slide = current - 1; slide >= 0; slide--) slides.push(slide);
+  return slides.flatMap(keysFor);
+}
+
+/**
+ * Turns a render of one loop plus its ringing tail into a loop that repeats without a gap: the tail is added onto
+ * the start, where it would have rung over the next time round.
+ */
+export function foldLoopTail(rendered: Float32Array, loopLength: number): Float32Array {
+  const loop = rendered.slice(0, loopLength);
+  for (let i = loopLength; i < rendered.length; i++) loop[(i - loopLength) % loopLength] += rendered[i];
+  return loop;
+}
+
+interface Voice {
+  ctx: BaseAudioContext;
   noise: AudioBuffer;
   master: GainNode;
-  output: GainNode;
-  duck: GainNode;
   drums: GainNode;
   padDuck: GainNode;
   bassDuck: GainNode;
@@ -88,7 +130,7 @@ interface Graph {
   delay: GainNode;
 }
 
-function impulse(ctx: AudioContext, seconds: number, decay: number): AudioBuffer {
+function impulse(ctx: BaseAudioContext, seconds: number, decay: number): AudioBuffer {
   const length = Math.floor(ctx.sampleRate * seconds);
   const buffer = ctx.createBuffer(2, length, ctx.sampleRate);
   for (let channel = 0; channel < 2; channel++) {
@@ -98,9 +140,8 @@ function impulse(ctx: AudioContext, seconds: number, decay: number): AudioBuffer
   return buffer;
 }
 
-function buildGraph(Context: AudioContextConstructor, muted: boolean): Graph {
-  const ctx = new Context({ latencyHint: 'playback' });
-
+/** The mixer for one render: buses, filters, reverb and echo, ending in a compressor and limiter. */
+function buildVoice(ctx: BaseAudioContext, slide: number): Voice {
   const noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
   const noiseData = noise.getChannelData(0);
   for (let i = 0; i < noiseData.length; i++) noiseData[i] = Math.random() * 2 - 1;
@@ -119,10 +160,7 @@ function buildGraph(Context: AudioContextConstructor, muted: boolean): Graph {
   limiter.attack.value = 0.002;
   limiter.release.value = 0.1;
   limiter.knee.value = 0;
-  const duck = ctx.createGain();
-  const output = ctx.createGain();
-  output.gain.value = muted ? 0 : MASTER_LEVEL;
-  master.connect(compressor).connect(limiter).connect(duck).connect(output).connect(ctx.destination);
+  master.connect(compressor).connect(limiter).connect(ctx.destination);
 
   const drums = ctx.createGain();
   drums.gain.value = 0.9;
@@ -136,13 +174,19 @@ function buildGraph(Context: AudioContextConstructor, muted: boolean): Graph {
 
   const padFilter = ctx.createBiquadFilter();
   padFilter.type = 'lowpass';
-  padFilter.frequency.value = PAD_CUTOFF[0];
+  padFilter.frequency.value = PAD_CUTOFF[slide] ?? 1500;
   padFilter.Q.value = 2;
   padFilter.connect(padDuck);
   const arpFilter = ctx.createBiquadFilter();
   arpFilter.type = 'lowpass';
-  arpFilter.frequency.value = ARP_CUTOFF[0];
   arpFilter.Q.value = 6;
+  if (slide === 3) {
+    // A filter sweep that opens across the loop.
+    arpFilter.frequency.setValueAtTime(500, 0);
+    arpFilter.frequency.exponentialRampToValueAtTime(4200, SPB * 14);
+  } else {
+    arpFilter.frequency.value = ARP_CUTOFF[slide] ?? 2000;
+  }
   arpFilter.connect(arpDuck);
 
   const hall = ctx.createConvolver();
@@ -183,449 +227,514 @@ function buildGraph(Context: AudioContextConstructor, muted: boolean): Graph {
   right.connect(feedbackTone).connect(feedback).connect(left);
   wet.connect(master);
 
-  return { ctx, noise, master, output, duck, drums, padDuck, bassDuck, arpDuck, padFilter, arpFilter, reverb, gateSend, gate, delay };
+  return { ctx, noise, master, drums, padDuck, bassDuck, arpDuck, padFilter, arpFilter, reverb, gateSend, gate, delay };
 }
 
-export function createSoundtrack(): Soundtrack {
-  let graph: Graph | null = null;
-  let timer: number | undefined;
-  let startTime = 0;
-  let nextStep = 0;
-  let muted = false;
-  let suspended = false;
-  let disposed = false;
-  const sections: Section[] = [{ slide: 0, step: 0, transpose: 0 }];
+function envelope(gain: GainNode, t: number, attack: number, peak: number, decay: number) {
+  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.exponentialRampToValueAtTime(peak, t + attack);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + attack + decay);
+}
 
-  function envelope(gain: GainNode, t: number, attack: number, peak: number, decay: number) {
-    gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.exponentialRampToValueAtTime(peak, t + attack);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + attack + decay);
+function noiseSource(v: Voice) {
+  const source = v.ctx.createBufferSource();
+  source.buffer = v.noise;
+  return source;
+}
+
+function kick(v: Voice, t: number, velocity = 1) {
+  const osc = v.ctx.createOscillator();
+  const gain = v.ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(155, t);
+  osc.frequency.exponentialRampToValueAtTime(44, t + 0.11);
+  envelope(gain, t, 0.003, 0.95 * velocity, 0.42);
+  osc.connect(gain).connect(v.drums);
+  osc.start(t);
+  osc.stop(t + 0.5);
+
+  const click = noiseSource(v);
+  const highpass = v.ctx.createBiquadFilter();
+  const clickGain = v.ctx.createGain();
+  highpass.type = 'highpass';
+  highpass.frequency.value = 2500;
+  envelope(clickGain, t, 0.001, 0.18 * velocity, 0.02);
+  click.connect(highpass).connect(clickGain).connect(v.drums);
+  click.start(t);
+  click.stop(t + 0.05);
+
+  // The pad, bass and arpeggio pump with the kick.
+  for (const bus of [v.padDuck, v.bassDuck, v.arpDuck]) {
+    bus.gain.setValueAtTime(bus === v.bassDuck ? 0.35 : 0.2, t);
+    bus.gain.setTargetAtTime(1, t + 0.03, 0.09);
   }
+}
 
-  function noiseSource(g: Graph) {
-    const source = g.ctx.createBufferSource();
-    source.buffer = g.noise;
-    return source;
+function boom(v: Voice, t: number) {
+  const osc = v.ctx.createOscillator();
+  const gain = v.ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(90, t);
+  osc.frequency.exponentialRampToValueAtTime(30, t + 0.9);
+  envelope(gain, t, 0.005, 0.7, 1.1);
+  osc.connect(gain).connect(v.drums);
+  osc.start(t);
+  osc.stop(t + 1.2);
+}
+
+function snare(v: Voice, t: number, velocity = 1, gated = true) {
+  const body = noiseSource(v);
+  const highpass = v.ctx.createBiquadFilter();
+  const gain = v.ctx.createGain();
+  highpass.type = 'highpass';
+  highpass.frequency.value = 1100;
+  envelope(gain, t, 0.002, 0.42 * velocity, 0.17);
+  body.connect(highpass).connect(gain).connect(v.drums);
+  if (gated) gain.connect(v.gateSend);
+  body.start(t);
+  body.stop(t + 0.25);
+
+  const tone = v.ctx.createOscillator();
+  const toneGain = v.ctx.createGain();
+  tone.type = 'triangle';
+  tone.frequency.setValueAtTime(220, t);
+  tone.frequency.exponentialRampToValueAtTime(160, t + 0.08);
+  envelope(toneGain, t, 0.002, 0.35 * velocity, 0.1);
+  tone.connect(toneGain).connect(v.drums);
+  if (gated) toneGain.connect(v.gateSend);
+  tone.start(t);
+  tone.stop(t + 0.2);
+
+  if (gated) {
+    v.gate.gain.setValueAtTime(0, t);
+    v.gate.gain.linearRampToValueAtTime(1.1, t + 0.005);
+    v.gate.gain.setValueAtTime(1.1, t + 0.17);
+    v.gate.gain.linearRampToValueAtTime(0, t + 0.2);
   }
+}
 
-  function kick(g: Graph, t: number, velocity = 1) {
-    const osc = g.ctx.createOscillator();
-    const gain = g.ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(155, t);
-    osc.frequency.exponentialRampToValueAtTime(44, t + 0.11);
-    envelope(gain, t, 0.003, 0.95 * velocity, 0.42);
-    osc.connect(gain).connect(g.drums);
-    osc.start(t);
-    osc.stop(t + 0.5);
-
-    const click = noiseSource(g);
-    const highpass = g.ctx.createBiquadFilter();
-    const clickGain = g.ctx.createGain();
-    highpass.type = 'highpass';
-    highpass.frequency.value = 2500;
-    envelope(clickGain, t, 0.001, 0.18 * velocity, 0.02);
-    click.connect(highpass).connect(clickGain).connect(g.drums);
-    click.start(t);
-    click.stop(t + 0.05);
-
-    // The pad, bass and arpeggio pump with the kick.
-    for (const bus of [g.padDuck, g.bassDuck, g.arpDuck]) {
-      bus.gain.setValueAtTime(bus === g.bassDuck ? 0.35 : 0.2, t);
-      bus.gain.setTargetAtTime(1, t + 0.03, 0.09);
-    }
+function clap(v: Voice, t: number) {
+  const source = noiseSource(v);
+  const bandpass = v.ctx.createBiquadFilter();
+  const gain = v.ctx.createGain();
+  bandpass.type = 'bandpass';
+  bandpass.frequency.value = 1600;
+  bandpass.Q.value = 1.2;
+  gain.gain.setValueAtTime(0.0001, t);
+  for (const offset of [0, 0.012, 0.024]) {
+    gain.gain.setValueAtTime(0.28, t + offset);
+    gain.gain.exponentialRampToValueAtTime(0.03, t + offset + 0.01);
   }
+  gain.gain.setValueAtTime(0.22, t + 0.036);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+  source.connect(bandpass).connect(gain).connect(v.drums);
+  gain.connect(v.reverb);
+  source.start(t);
+  source.stop(t + 0.25);
+}
 
-  function boom(g: Graph, t: number) {
-    const osc = g.ctx.createOscillator();
-    const gain = g.ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(90, t);
-    osc.frequency.exponentialRampToValueAtTime(30, t + 0.9);
-    envelope(gain, t, 0.005, 0.7, 1.1);
-    osc.connect(gain).connect(g.drums);
-    osc.start(t);
-    osc.stop(t + 1.2);
-  }
+function hat(v: Voice, t: number, velocity: number, open: boolean) {
+  const source = noiseSource(v);
+  const highpass = v.ctx.createBiquadFilter();
+  const gain = v.ctx.createGain();
+  const pan = v.ctx.createStereoPanner();
+  highpass.type = 'highpass';
+  highpass.frequency.value = 7500;
+  pan.pan.value = 0.25;
+  envelope(gain, t, 0.001, velocity * 0.22, open ? 0.22 : 0.035);
+  source.connect(highpass).connect(gain).connect(pan).connect(v.drums);
+  source.start(t);
+  source.stop(t + 0.3);
+}
 
-  function snare(g: Graph, t: number, velocity = 1, gated = true) {
-    const body = noiseSource(g);
-    const highpass = g.ctx.createBiquadFilter();
-    const gain = g.ctx.createGain();
-    highpass.type = 'highpass';
-    highpass.frequency.value = 1100;
-    envelope(gain, t, 0.002, 0.42 * velocity, 0.17);
-    body.connect(highpass).connect(gain).connect(g.drums);
-    if (gated) gain.connect(g.gateSend);
-    body.start(t);
-    body.stop(t + 0.25);
+function crash(v: Voice, t: number, velocity = 0.2) {
+  const source = noiseSource(v);
+  const highpass = v.ctx.createBiquadFilter();
+  const gain = v.ctx.createGain();
+  highpass.type = 'highpass';
+  highpass.frequency.value = 4200;
+  envelope(gain, t, 0.002, velocity, 1.8);
+  source.connect(highpass).connect(gain).connect(v.drums);
+  gain.connect(v.reverb);
+  source.start(t);
+  source.stop(t + 2);
+}
 
-    const tone = g.ctx.createOscillator();
-    const toneGain = g.ctx.createGain();
-    tone.type = 'triangle';
-    tone.frequency.setValueAtTime(220, t);
-    tone.frequency.exponentialRampToValueAtTime(160, t + 0.08);
-    envelope(toneGain, t, 0.002, 0.35 * velocity, 0.1);
-    tone.connect(toneGain).connect(g.drums);
-    if (gated) toneGain.connect(g.gateSend);
-    tone.start(t);
-    tone.stop(t + 0.2);
+function riser(v: Voice, t: number, duration: number) {
+  const source = noiseSource(v);
+  const bandpass = v.ctx.createBiquadFilter();
+  const gain = v.ctx.createGain();
+  source.loop = true;
+  bandpass.type = 'bandpass';
+  bandpass.Q.value = 3;
+  bandpass.frequency.setValueAtTime(300, t);
+  bandpass.frequency.exponentialRampToValueAtTime(7000, t + duration);
+  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.exponentialRampToValueAtTime(0.3, t + duration);
+  gain.gain.linearRampToValueAtTime(0, t + duration + 0.02);
+  source.connect(bandpass).connect(gain).connect(v.master);
+  gain.connect(v.reverb);
+  source.start(t);
+  source.stop(t + duration + 0.05);
+}
 
-    if (gated) {
-      g.gate.gain.setValueAtTime(0, t);
-      g.gate.gain.linearRampToValueAtTime(1.1, t + 0.005);
-      g.gate.gain.setValueAtTime(1.1, t + 0.17);
-      g.gate.gain.linearRampToValueAtTime(0, t + 0.2);
-    }
-  }
+function bass(v: Voice, t: number, note: number, length: number, cutoff: number) {
+  const frequency = midiToHz(note);
+  const saw = v.ctx.createOscillator();
+  const sub = v.ctx.createOscillator();
+  const lowpass = v.ctx.createBiquadFilter();
+  const gain = v.ctx.createGain();
+  const subGain = v.ctx.createGain();
+  saw.type = 'sawtooth';
+  saw.frequency.value = frequency;
+  sub.type = 'sine';
+  sub.frequency.value = frequency / 2;
+  subGain.gain.value = 0.7;
+  lowpass.type = 'lowpass';
+  lowpass.Q.value = 5;
+  lowpass.frequency.setValueAtTime(cutoff * 3, t);
+  lowpass.frequency.exponentialRampToValueAtTime(cutoff, t + 0.12);
+  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.exponentialRampToValueAtTime(0.32, t + 0.006);
+  gain.gain.setValueAtTime(0.32, t + length * 0.7);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
+  saw.connect(lowpass).connect(gain);
+  sub.connect(subGain).connect(gain);
+  gain.connect(v.bassDuck);
+  saw.start(t);
+  sub.start(t);
+  saw.stop(t + length + 0.02);
+  sub.stop(t + length + 0.02);
+}
 
-  function clap(g: Graph, t: number) {
-    const source = noiseSource(g);
-    const bandpass = g.ctx.createBiquadFilter();
-    const gain = g.ctx.createGain();
-    bandpass.type = 'bandpass';
-    bandpass.frequency.value = 1600;
-    bandpass.Q.value = 1.2;
-    gain.gain.setValueAtTime(0.0001, t);
-    for (const offset of [0, 0.012, 0.024]) {
-      gain.gain.setValueAtTime(0.28, t + offset);
-      gain.gain.exponentialRampToValueAtTime(0.03, t + offset + 0.01);
-    }
-    gain.gain.setValueAtTime(0.22, t + 0.036);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
-    source.connect(bandpass).connect(gain).connect(g.drums);
-    gain.connect(g.reverb);
-    source.start(t);
-    source.stop(t + 0.25);
-  }
-
-  function hat(g: Graph, t: number, velocity: number, open: boolean) {
-    const source = noiseSource(g);
-    const highpass = g.ctx.createBiquadFilter();
-    const gain = g.ctx.createGain();
-    const pan = g.ctx.createStereoPanner();
-    highpass.type = 'highpass';
-    highpass.frequency.value = 7500;
-    pan.pan.value = 0.25;
-    envelope(gain, t, 0.001, velocity * 0.22, open ? 0.22 : 0.035);
-    source.connect(highpass).connect(gain).connect(pan).connect(g.drums);
-    source.start(t);
-    source.stop(t + 0.3);
-  }
-
-  function crash(g: Graph, t: number, velocity = 0.2) {
-    const source = noiseSource(g);
-    const highpass = g.ctx.createBiquadFilter();
-    const gain = g.ctx.createGain();
-    highpass.type = 'highpass';
-    highpass.frequency.value = 4200;
-    envelope(gain, t, 0.002, velocity, 1.8);
-    source.connect(highpass).connect(gain).connect(g.drums);
-    gain.connect(g.reverb);
-    source.start(t);
-    source.stop(t + 2);
-  }
-
-  function riser(g: Graph, t: number, duration: number) {
-    const source = noiseSource(g);
-    const bandpass = g.ctx.createBiquadFilter();
-    const gain = g.ctx.createGain();
-    source.loop = true;
-    bandpass.type = 'bandpass';
-    bandpass.Q.value = 3;
-    bandpass.frequency.setValueAtTime(300, t);
-    bandpass.frequency.exponentialRampToValueAtTime(7000, t + duration);
-    gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.exponentialRampToValueAtTime(0.3, t + duration);
-    gain.gain.linearRampToValueAtTime(0, t + duration + 0.02);
-    source.connect(bandpass).connect(gain).connect(g.master);
-    gain.connect(g.reverb);
-    source.start(t);
-    source.stop(t + duration + 0.05);
-  }
-
-  function bass(g: Graph, t: number, note: number, length: number, cutoff: number) {
-    const frequency = midiToHz(note);
-    const saw = g.ctx.createOscillator();
-    const sub = g.ctx.createOscillator();
-    const lowpass = g.ctx.createBiquadFilter();
-    const gain = g.ctx.createGain();
-    const subGain = g.ctx.createGain();
-    saw.type = 'sawtooth';
-    saw.frequency.value = frequency;
-    sub.type = 'sine';
-    sub.frequency.value = frequency / 2;
-    subGain.gain.value = 0.7;
-    lowpass.type = 'lowpass';
-    lowpass.Q.value = 5;
-    lowpass.frequency.setValueAtTime(cutoff * 3, t);
-    lowpass.frequency.exponentialRampToValueAtTime(cutoff, t + 0.12);
-    gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.exponentialRampToValueAtTime(0.32, t + 0.006);
-    gain.gain.setValueAtTime(0.32, t + length * 0.7);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
-    saw.connect(lowpass).connect(gain);
-    sub.connect(subGain).connect(gain);
-    gain.connect(g.bassDuck);
-    saw.start(t);
-    sub.start(t);
-    saw.stop(t + length + 0.02);
-    sub.stop(t + length + 0.02);
-  }
-
-  function pad(g: Graph, t: number, notes: number[], length: number) {
-    for (const note of notes) {
-      for (const [detune, side] of [
-        [-9, -0.5],
-        [9, 0.5],
-      ]) {
-        const osc = g.ctx.createOscillator();
-        const gain = g.ctx.createGain();
-        const pan = g.ctx.createStereoPanner();
-        osc.type = 'sawtooth';
-        osc.frequency.value = midiToHz(note);
-        osc.detune.value = detune;
-        pan.pan.value = side;
-        gain.gain.setValueAtTime(0.0001, t);
-        gain.gain.linearRampToValueAtTime(0.045, t + 0.25);
-        gain.gain.setValueAtTime(0.045, t + length - 0.05);
-        gain.gain.linearRampToValueAtTime(0.0001, t + length + 0.35);
-        osc.connect(gain).connect(pan);
-        pan.connect(g.padFilter);
-        pan.connect(g.reverb);
-        osc.start(t);
-        osc.stop(t + length + 0.4);
-      }
-    }
-  }
-
-  function arp(g: Graph, t: number, note: number, velocity: number) {
-    const osc = g.ctx.createOscillator();
-    const gain = g.ctx.createGain();
-    osc.type = 'square';
-    osc.frequency.value = midiToHz(note);
-    envelope(gain, t, 0.003, 0.09 * velocity, 0.13);
-    osc.connect(gain);
-    gain.connect(g.arpFilter);
-    gain.connect(g.delay);
-    osc.start(t);
-    osc.stop(t + 0.2);
-  }
-
-  function lead(g: Graph, t: number, note: number, length: number) {
-    const gain = g.ctx.createGain();
-    const lowpass = g.ctx.createBiquadFilter();
-    lowpass.type = 'lowpass';
-    lowpass.frequency.value = 3200;
-    lowpass.Q.value = 1;
-    const vibrato = g.ctx.createOscillator();
-    const vibratoDepth = g.ctx.createGain();
-    vibrato.frequency.value = 5.5;
-    vibratoDepth.gain.setValueAtTime(0, t);
-    vibratoDepth.gain.linearRampToValueAtTime(12, t + 0.35);
-    vibrato.connect(vibratoDepth);
-    for (const detune of [-6, 6]) {
-      const osc = g.ctx.createOscillator();
+function pad(v: Voice, t: number, notes: number[], length: number) {
+  for (const note of notes) {
+    for (const [detune, side] of [
+      [-9, -0.5],
+      [9, 0.5],
+    ]) {
+      const osc = v.ctx.createOscillator();
+      const gain = v.ctx.createGain();
+      const pan = v.ctx.createStereoPanner();
       osc.type = 'sawtooth';
       osc.frequency.value = midiToHz(note);
       osc.detune.value = detune;
-      vibratoDepth.connect(osc.detune);
-      osc.connect(lowpass);
+      pan.pan.value = side;
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(0.045, t + 0.25);
+      gain.gain.setValueAtTime(0.045, t + length - 0.05);
+      gain.gain.linearRampToValueAtTime(0.0001, t + length + 0.35);
+      osc.connect(gain).connect(pan);
+      pan.connect(v.padFilter);
+      pan.connect(v.reverb);
       osc.start(t);
-      osc.stop(t + length + 0.3);
+      osc.stop(t + length + 0.4);
     }
-    gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.linearRampToValueAtTime(0.075, t + 0.02);
-    gain.gain.setValueAtTime(0.06, t + length - 0.03);
-    gain.gain.linearRampToValueAtTime(0.0001, t + length + 0.25);
-    lowpass.connect(gain);
-    gain.connect(g.master);
-    gain.connect(g.delay);
-    gain.connect(g.reverb);
-    vibrato.start(t);
-    vibrato.stop(t + length + 0.3);
+  }
+}
+
+function arp(v: Voice, t: number, note: number, velocity: number) {
+  const osc = v.ctx.createOscillator();
+  const gain = v.ctx.createGain();
+  osc.type = 'square';
+  osc.frequency.value = midiToHz(note);
+  envelope(gain, t, 0.003, 0.09 * velocity, 0.13);
+  osc.connect(gain);
+  gain.connect(v.arpFilter);
+  gain.connect(v.delay);
+  osc.start(t);
+  osc.stop(t + 0.2);
+}
+
+function lead(v: Voice, t: number, note: number, length: number) {
+  const gain = v.ctx.createGain();
+  const lowpass = v.ctx.createBiquadFilter();
+  lowpass.type = 'lowpass';
+  lowpass.frequency.value = 3200;
+  lowpass.Q.value = 1;
+  const vibrato = v.ctx.createOscillator();
+  const vibratoDepth = v.ctx.createGain();
+  vibrato.frequency.value = 5.5;
+  vibratoDepth.gain.setValueAtTime(0, t);
+  vibratoDepth.gain.linearRampToValueAtTime(12, t + 0.35);
+  vibrato.connect(vibratoDepth);
+  for (const detune of [-6, 6]) {
+    const osc = v.ctx.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.value = midiToHz(note);
+    osc.detune.value = detune;
+    vibratoDepth.connect(osc.detune);
+    osc.connect(lowpass);
+    osc.start(t);
+    osc.stop(t + length + 0.3);
+  }
+  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.linearRampToValueAtTime(0.075, t + 0.02);
+  gain.gain.setValueAtTime(0.06, t + length - 0.03);
+  gain.gain.linearRampToValueAtTime(0.0001, t + length + 0.25);
+  lowpass.connect(gain);
+  gain.connect(v.master);
+  gain.connect(v.delay);
+  gain.connect(v.reverb);
+  vibrato.start(t);
+  vibrato.stop(t + length + 0.3);
+}
+
+/**
+ * Plays one sixteenth step. `step` places it in the four-bar chord cycle; `relative` counts steps since the slide
+ * began, which decides the slide's opening hit and the build into the projects slide.
+ */
+function scheduleStep(v: Voice, t: number, step: number, relative: number, slide: number) {
+  const inBar = step % STEPS_PER_BAR;
+  const bar = Math.floor(step / STEPS_PER_BAR) % 4;
+  const chord = CHORDS[bar];
+  const transpose = slide === FINALE_SLIDE ? 2 : 0;
+  const building = slide === PROJECTS_SLIDE && relative < STEPS_PER_BAR;
+
+  if (relative === 0) {
+    if (slide === 0 || slide === FINALE_SLIDE) {
+      crash(v, t, 0.22);
+      boom(v, t);
+    } else if (building) {
+      riser(v, t, STEP * STEPS_PER_BAR);
+    } else {
+      crash(v, t, 0.13);
+    }
+  }
+  if (slide === PROJECTS_SLIDE && relative === STEPS_PER_BAR) {
+    crash(v, t, 0.24);
+    boom(v, t);
   }
 
-  function sectionAt(step: number): Section {
-    let found = sections[0];
-    for (const section of sections) if (section.step <= step) found = section;
-    return found;
+  if (!building && inBar % 4 === 0) kick(v, t, slide === 0 && relative < 4 ? 0.9 : 1);
+  if (building && relative >= 8 && inBar % 4 === 0) kick(v, t, 0.6);
+  if (slide >= 2 && !building && (inBar === 4 || inBar === 12)) snare(v, t);
+  if (building) {
+    const every = relative < 8 ? 4 : relative < 12 ? 2 : 1;
+    if (relative % every === 0) snare(v, t, 0.35 + (0.6 * relative) / STEPS_PER_BAR, false);
+  }
+  if (slide >= 4 && !building && (inBar === 4 || inBar === 12)) clap(v, t);
+  if (slide >= 1 && !building) {
+    if (slide >= 3) hat(v, t, inBar % 4 === 2 ? 0.9 : 0.4, slide >= 4 && inBar === 14);
+    else if (inBar % 4 === 2) hat(v, t, 0.8, false);
   }
 
-  function scheduleStep(g: Graph, step: number, t: number) {
-    const current = sectionAt(step);
-    const slide = current.slide;
-    const relative = step - current.step;
-    const inBar = step % 16;
-    const bar = Math.floor(step / 16) % 4;
-    const chord = CHORDS[bar];
-    const transpose = current.transpose;
-    const building = slide === PROJECTS_SLIDE && relative < 16;
+  if (inBar === 0) {
+    const tones = chord.tones.map((note) => note + transpose);
+    if (slide >= 5) tones.push(chord.tones[0] + 12 + transpose);
+    pad(v, t, tones, STEP * STEPS_PER_BAR);
+  }
 
-    if (relative === 0) {
-      if (slide === 0 || slide === FINALE_SLIDE) {
-        crash(g, t, 0.22);
-        boom(g, t);
-      } else if (building) {
-        riser(g, t, STEP * 16);
-      } else {
-        crash(g, t, 0.13);
+  if (!building) {
+    const root = chord.root + transpose;
+    const cutoff = 220 + slide * 70;
+    const octave = inBar === 6 || inBar === 14;
+    if (slide === 0) {
+      if (inBar % 4 === 2) bass(v, t, root, STEP * 1.6, cutoff);
+    } else if (slide < 4) {
+      if (inBar % 2 === 0) bass(v, t, octave ? root + 12 : root, STEP * 1.7, cutoff);
+    } else if ([0, 2, 3].includes(inBar % 4)) {
+      bass(v, t, octave ? root + 12 : root, STEP * 0.9, cutoff);
+    }
+  }
+
+  if (slide >= 2) {
+    const pool = chord.tones.concat(chord.tones.map((note) => note + 12));
+    const pattern = slide >= 5 ? [0, 2, 4, 5, 3, 4, 2, 1] : [0, 1, 2, 3, 4, 3, 2, 1];
+    arp(v, t, pool[pattern[inBar % 8]] + 12 + transpose, inBar % 4 === 0 ? 1 : 0.7);
+  }
+
+  if (slide >= 5 && !building) {
+    for (const [at, note, length] of LEAD[bar]) {
+      if (at === inBar) lead(v, t, note + transpose - (slide === 5 ? 12 : 0), STEP * length * 0.95);
+    }
+  }
+}
+
+async function render(Offline: OfflineAudioContextConstructor, key: RenderKey): Promise<AudioBuffer> {
+  const [slideText, kind] = key.split(':');
+  const slide = Number(slideText);
+  const steps = kind === 'entry' ? STEPS_PER_BAR : LOOP_STEPS;
+  // The projects loop is the music after its build, so it counts from the drop.
+  const offset = slide === PROJECTS_SLIDE && kind === 'loop' ? STEPS_PER_BAR : 0;
+  const loopLength = Math.round(steps * STEP * RENDER_RATE);
+  const ctx = new Offline(2, loopLength + Math.round(TAIL_S * RENDER_RATE), RENDER_RATE);
+  const voice = buildVoice(ctx, slide);
+  for (let step = 0; step < steps; step++) scheduleStep(voice, step * STEP, step, step + offset, slide);
+  const rendered = await ctx.startRendering();
+  if (kind === 'entry') return rendered;
+
+  const loop = ctx.createBuffer(2, loopLength, RENDER_RATE);
+  for (let channel = 0; channel < 2; channel++) {
+    loop.getChannelData(channel).set(foldLoopTail(rendered.getChannelData(channel), loopLength));
+  }
+  return loop;
+}
+
+interface Playing {
+  gain: GainNode;
+  sources: AudioBufferSourceNode[];
+  slide: number;
+}
+
+export function createSoundtrack(): Soundtrack {
+  let ctx: AudioContext | null = null;
+  let output: GainNode | null = null;
+  let duck: GainNode | null = null;
+  let playing: Playing | null = null;
+  let beatZero = 0;
+  let desired = 0;
+  let muted = false;
+  let suspended = false;
+  let disposed = false;
+  let rendering = false;
+  let queue: RenderKey[] = [];
+  const buffers = new Map<RenderKey, AudioBuffer>();
+  const failed = new Set<RenderKey>();
+
+  function ready(slide: number) {
+    return keysFor(slide).every((key) => buffers.has(key));
+  }
+
+  function nextBeat(context: AudioContext) {
+    const beats = Math.ceil((context.currentTime + 0.06 - beatZero) / SPB);
+    return beatZero + beats * SPB;
+  }
+
+  function play(slide: number) {
+    if (!ctx || !duck || ctx.state !== 'running' || !ready(slide)) return;
+    if (playing?.slide === slide) return;
+
+    const at = playing ? nextBeat(ctx) : ctx.currentTime + 0.05;
+    if (!playing) beatZero = at;
+
+    const gain = ctx.createGain();
+    gain.connect(duck);
+    const sources: AudioBufferSourceNode[] = [];
+    let loopAt = at;
+    if (slide === PROJECTS_SLIDE) {
+      const entry = ctx.createBufferSource();
+      entry.buffer = buffers.get(`${PROJECTS_SLIDE}:entry`) ?? null;
+      entry.connect(gain);
+      entry.start(at);
+      sources.push(entry);
+      loopAt = at + STEP * STEPS_PER_BAR;
+    }
+    const loop = ctx.createBufferSource();
+    loop.buffer = buffers.get(`${slide}:loop`) ?? null;
+    loop.loop = true;
+    loop.connect(gain);
+    loop.start(loopAt);
+    sources.push(loop);
+
+    if (playing) {
+      const old = playing;
+      old.gain.gain.setValueAtTime(1, at);
+      old.gain.gain.linearRampToValueAtTime(0, at + CROSSFADE_S);
+      for (const source of old.sources) source.stop(at + CROSSFADE_S + 0.02);
+      window.setTimeout(() => old.gain.disconnect(), (at - ctx.currentTime + 1) * 1000);
+    }
+    playing = { gain, sources, slide };
+  }
+
+  async function pump() {
+    if (rendering || disposed) return;
+    const Offline = offlineContextConstructor();
+    if (!Offline) return;
+    rendering = true;
+    while (queue.length > 0 && !disposed) {
+      const key = queue.shift()!;
+      if (buffers.has(key) || failed.has(key)) continue;
+      try {
+        buffers.set(key, await render(Offline, key));
+      } catch {
+        failed.add(key);
       }
+      if (!disposed && ready(desired)) play(desired);
     }
-    if (slide === PROJECTS_SLIDE && relative === 16) {
-      crash(g, t, 0.24);
-      boom(g, t);
-    }
-
-    if (!building && inBar % 4 === 0) kick(g, t, slide === 0 && relative < 4 ? 0.9 : 1);
-    if (building && relative >= 8 && inBar % 4 === 0) kick(g, t, 0.6);
-    if (slide >= 2 && !building && (inBar === 4 || inBar === 12)) snare(g, t);
-    if (building) {
-      const every = relative < 8 ? 4 : relative < 12 ? 2 : 1;
-      if (relative % every === 0) snare(g, t, 0.35 + (0.6 * relative) / 16, false);
-    }
-    if (slide >= 4 && !building && (inBar === 4 || inBar === 12)) clap(g, t);
-    if (slide >= 1 && !building) {
-      if (slide >= 3) hat(g, t, inBar % 4 === 2 ? 0.9 : 0.4, slide >= 4 && inBar === 14);
-      else if (inBar % 4 === 2) hat(g, t, 0.8, false);
-    }
-
-    if (inBar === 0) {
-      const tones = chord.tones.map((note) => note + transpose);
-      if (slide >= 5) tones.push(chord.tones[0] + 12 + transpose);
-      pad(g, t, tones, STEP * 16);
-    }
-
-    if (!building) {
-      const root = chord.root + transpose;
-      const cutoff = 220 + slide * 70;
-      const octave = inBar === 6 || inBar === 14;
-      if (slide === 0) {
-        if (inBar % 4 === 2) bass(g, t, root, STEP * 1.6, cutoff);
-      } else if (slide < 4) {
-        if (inBar % 2 === 0) bass(g, t, octave ? root + 12 : root, STEP * 1.7, cutoff);
-      } else if ([0, 2, 3].includes(inBar % 4)) {
-        bass(g, t, octave ? root + 12 : root, STEP * 0.9, cutoff);
-      }
-    }
-
-    if (slide >= 2) {
-      const pool = chord.tones.concat(chord.tones.map((note) => note + 12));
-      const pattern = slide >= 5 ? [0, 2, 4, 5, 3, 4, 2, 1] : [0, 1, 2, 3, 4, 3, 2, 1];
-      arp(g, t, pool[pattern[inBar % 8]] + 12 + transpose, inBar % 4 === 0 ? 1 : 0.7);
-    }
-
-    if (slide >= 5 && !building) {
-      for (const [at, note, length] of LEAD[bar]) {
-        if (at === inBar) lead(g, t, note + transpose - (slide === 5 ? 12 : 0), STEP * length * 0.95);
-      }
-    }
+    rendering = false;
   }
 
-  function tick() {
-    if (!graph) return;
-    const horizon = graph.ctx.currentTime + LOOKAHEAD_S;
-    while (startTime + nextStep * STEP < horizon) {
-      scheduleStep(graph, nextStep, startTime + nextStep * STEP);
-      nextStep++;
-    }
+  function prioritize(slide: number) {
+    queue = renderOrder(slide).filter((key) => !buffers.has(key) && !failed.has(key));
   }
 
-  function startTimer() {
-    if (timer === undefined) timer = window.setInterval(tick, TICK_MS);
-  }
-
-  function stopTimer() {
-    window.clearInterval(timer);
-    timer = undefined;
+  function prepare() {
+    if (disposed) return;
+    prioritize(desired);
+    void pump();
   }
 
   return {
+    prepare,
+
     start() {
-      if (disposed) return false;
-      if (!graph) {
+      if (disposed) return Promise.resolve(false);
+      if (!ctx) {
         const Context = audioContextConstructor();
-        if (!Context) return false;
+        if (!Context) return Promise.resolve(false);
         try {
-          graph = buildGraph(Context, muted);
+          ctx = new Context({ latencyHint: 'playback' });
         } catch {
-          return false;
+          return Promise.resolve(false);
         }
-        startTime = graph.ctx.currentTime + 0.08;
-        nextStep = 0;
-        sections.splice(1);
+        duck = ctx.createGain();
+        output = ctx.createGain();
+        output.gain.value = muted ? 0 : MASTER_LEVEL;
+        duck.connect(output).connect(ctx.destination);
       }
-      if (graph.ctx.state !== 'running') void graph.ctx.resume().catch(() => undefined);
-      if (!suspended) {
-        startTimer();
-        tick();
-      }
-      return true;
+      prepare();
+      const context = ctx;
+      // resume() has to be called inside the gesture; it settles once the browser lets audio run.
+      return context
+        .resume()
+        .then(() => {
+          if (disposed || context.state !== 'running') return false;
+          if (suspended) void context.suspend();
+          else play(desired);
+          return true;
+        })
+        .catch(() => false);
     },
 
     section(slide) {
-      const current = sections[sections.length - 1];
-      if (current.slide === slide) return;
-      if (!graph) {
-        sections[0] = { slide, step: 0, transpose: slide === FINALE_SLIDE ? 2 : 0 };
-        return;
-      }
-      // Changes land on the next beat so the music stays in time.
-      let step = nextStep;
-      while (step % 4) step++;
-      sections.push({ slide, step, transpose: slide === FINALE_SLIDE ? 2 : 0 });
-      if (sections.length > 40) sections.splice(1, 1);
-      const at = startTime + step * STEP;
-      graph.padFilter.frequency.setTargetAtTime(PAD_CUTOFF[slide] ?? 1500, at, 0.6);
-      if (slide === 3) {
-        graph.arpFilter.frequency.setValueAtTime(500, at);
-        graph.arpFilter.frequency.exponentialRampToValueAtTime(4200, at + SPB * 14);
-      } else {
-        graph.arpFilter.frequency.setTargetAtTime(ARP_CUTOFF[slide] ?? 2000, at, 0.4);
-      }
+      if (disposed || slide === desired) return;
+      desired = slide;
+      prioritize(slide);
+      void pump();
+      play(slide);
     },
 
     setMuted(next) {
       muted = next;
-      if (!graph) return;
-      const now = graph.ctx.currentTime;
-      graph.output.gain.cancelScheduledValues(now);
-      graph.output.gain.setValueAtTime(graph.output.gain.value, now);
-      graph.output.gain.linearRampToValueAtTime(next ? 0 : MASTER_LEVEL, now + 0.08);
+      if (!ctx || !output) return;
+      const now = ctx.currentTime;
+      output.gain.cancelScheduledValues(now);
+      output.gain.setValueAtTime(output.gain.value, now);
+      output.gain.linearRampToValueAtTime(next ? 0 : MASTER_LEVEL, now + 0.08);
     },
 
     setDucked(ducked) {
-      if (!graph) return;
-      const now = graph.ctx.currentTime;
-      graph.duck.gain.setTargetAtTime(ducked ? DUCKED_LEVEL : 1, now, 0.12);
+      if (!ctx || !duck) return;
+      duck.gain.setTargetAtTime(ducked ? DUCKED_LEVEL : 1, ctx.currentTime, 0.12);
     },
 
     setSuspended(next) {
       suspended = next;
-      if (!graph) return;
-      if (next) {
-        stopTimer();
-        void graph.ctx.suspend().catch(() => undefined);
-      } else {
-        void graph.ctx
-          .resume()
-          .then(() => {
-            if (!graph || suspended) return;
-            // Pick the groove back up from now instead of rushing through the steps missed while hidden.
-            const elapsed = Math.ceil((graph.ctx.currentTime + 0.05 - startTime) / STEP);
-            nextStep = Math.max(nextStep, elapsed);
-            startTimer();
-          })
-          .catch(() => undefined);
-      }
+      if (!ctx || ctx.state === 'closed') return;
+      // The loops sit on the audio clock, which stops while suspended, so they carry on in time afterwards.
+      if (next) void ctx.suspend().catch(() => undefined);
+      else void ctx.resume().catch(() => undefined);
     },
 
     dispose() {
       disposed = true;
-      stopTimer();
-      const ctx = graph?.ctx;
-      graph = null;
-      if (ctx && ctx.state !== 'closed') void ctx.close().catch(() => undefined);
+      queue = [];
+      buffers.clear();
+      const context = ctx;
+      ctx = null;
+      playing = null;
+      if (context && context.state !== 'closed') void context.close().catch(() => undefined);
     },
   };
 }

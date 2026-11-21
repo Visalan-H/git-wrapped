@@ -2,7 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const track = {
-  start: vi.fn(() => true),
+  prepare: vi.fn(),
+  start: vi.fn(() => Promise.resolve(true)),
   section: vi.fn(),
   setMuted: vi.fn(),
   setDucked: vi.fn(),

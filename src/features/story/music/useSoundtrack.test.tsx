@@ -1,10 +1,9 @@
 import { act, fireEvent, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { Soundtrack } from './soundtrack';
-
-const track: { [K in keyof Soundtrack]: ReturnType<typeof vi.fn> } = {
-  start: vi.fn(() => true),
+const track = {
+  prepare: vi.fn(),
+  start: vi.fn(() => Promise.resolve(true)),
   section: vi.fn(),
   setMuted: vi.fn(),
   setDucked: vi.fn(),
@@ -20,11 +19,19 @@ vi.mock('./soundtrack', () => ({
 
 const { useSoundtrack } = await import('./useSoundtrack');
 
+/** Fires an event and lets the start() promise settle. */
+async function gesture(fire: () => void) {
+  await act(async () => {
+    fire();
+    await Promise.resolve();
+  });
+}
+
 beforeEach(() => {
   supported = true;
   window.localStorage.clear();
   for (const fn of Object.values(track)) fn.mockClear();
-  track.start.mockReturnValue(true);
+  track.start.mockImplementation(() => Promise.resolve(true));
 });
 
 afterEach(() => {
@@ -32,28 +39,49 @@ afterEach(() => {
 });
 
 describe('useSoundtrack', () => {
-  it('waits for the first gesture before starting the music', () => {
+  it('renders the music in the background as soon as the story opens', () => {
+    renderHook(() => useSoundtrack(0, false));
+
+    expect(track.prepare).toHaveBeenCalledOnce();
+    expect(track.start).not.toHaveBeenCalled();
+  });
+
+  it('does not start on a finger landing, because phones only allow sound once it lifts', async () => {
     const { result } = renderHook(() => useSoundtrack(0, false));
 
+    await gesture(() => fireEvent.pointerDown(window));
     expect(track.start).not.toHaveBeenCalled();
-    expect(result.current.started).toBe(false);
 
-    act(() => {
-      fireEvent.pointerDown(window);
-    });
-
+    await gesture(() => fireEvent.pointerUp(window));
     expect(track.start).toHaveBeenCalledOnce();
     expect(result.current.started).toBe(true);
   });
 
-  it('starts on a key press too', () => {
+  it.each([
+    ['touchend', () => fireEvent.touchEnd(window)],
+    ['click', () => fireEvent.click(window)],
+    ['keydown', () => fireEvent.keyDown(window, { key: 'ArrowRight' })],
+  ])('starts on %s', async (_name, fire) => {
     renderHook(() => useSoundtrack(0, false));
 
-    act(() => {
-      fireEvent.keyDown(window, { key: 'ArrowRight' });
-    });
+    await gesture(fire);
 
     expect(track.start).toHaveBeenCalledOnce();
+  });
+
+  it('keeps trying on later taps while the browser still blocks audio', async () => {
+    track.start.mockImplementationOnce(() => Promise.resolve(false));
+    const { result } = renderHook(() => useSoundtrack(0, false));
+
+    await gesture(() => fireEvent.pointerUp(window));
+    expect(result.current.started).toBe(false);
+
+    await gesture(() => fireEvent.pointerUp(window));
+    expect(track.start).toHaveBeenCalledTimes(2);
+    expect(result.current.started).toBe(true);
+
+    await gesture(() => fireEvent.pointerUp(window));
+    expect(track.start).toHaveBeenCalledTimes(2);
   });
 
   it('follows the current slide and quietens while paused', () => {
@@ -71,7 +99,7 @@ describe('useSoundtrack', () => {
     expect(track.setDucked).toHaveBeenLastCalledWith(false);
   });
 
-  it('remembers turning sound off and does not start on the next visit', () => {
+  it('remembers turning sound off and neither renders nor starts on the next visit', async () => {
     const first = renderHook(() => useSoundtrack(0, false));
     act(() => first.result.current.toggleSound());
 
@@ -80,23 +108,24 @@ describe('useSoundtrack', () => {
     expect(window.localStorage.getItem('git-wrapped:sound')).toBe('off');
     first.unmount();
     track.start.mockClear();
+    track.prepare.mockClear();
 
     const second = renderHook(() => useSoundtrack(0, false));
-    act(() => {
-      fireEvent.pointerDown(window);
-    });
+    await gesture(() => fireEvent.pointerUp(window));
 
     expect(second.result.current.soundOn).toBe(false);
+    expect(track.prepare).not.toHaveBeenCalled();
     expect(track.start).not.toHaveBeenCalled();
   });
 
-  it('starts the music straight away when sound is turned back on', () => {
+  it('starts the music straight away when sound is turned back on', async () => {
     window.localStorage.setItem('git-wrapped:sound', 'off');
     const { result } = renderHook(() => useSoundtrack(0, false));
 
-    act(() => result.current.toggleSound());
+    await gesture(() => result.current.toggleSound());
 
     expect(result.current.soundOn).toBe(true);
+    expect(track.prepare).toHaveBeenCalledOnce();
     expect(track.start).toHaveBeenCalledOnce();
     expect(track.setMuted).toHaveBeenLastCalledWith(false);
   });
@@ -127,15 +156,14 @@ describe('useSoundtrack', () => {
     expect(track.dispose).toHaveBeenCalled();
   });
 
-  it('does nothing in a browser without Web Audio', () => {
+  it('does nothing in a browser without Web Audio', async () => {
     supported = false;
     const { result } = renderHook(() => useSoundtrack(0, false));
 
-    act(() => {
-      fireEvent.pointerDown(window);
-    });
+    await gesture(() => fireEvent.pointerUp(window));
 
     expect(result.current.supported).toBe(false);
+    expect(track.prepare).not.toHaveBeenCalled();
     expect(track.start).not.toHaveBeenCalled();
   });
 });
