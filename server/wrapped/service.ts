@@ -75,7 +75,6 @@ function toServiceError(error: unknown): WrappedServiceError {
   return new WrappedServiceError(codeByAdapterCode[error.code]);
 }
 
-
 /** Creates an injectable generator for the complete browser-safe wrapped response. */
 export function createWrappedService(dependencies: WrappedServiceDependencies) {
   const clock = dependencies.clock ?? (() => new Date());
