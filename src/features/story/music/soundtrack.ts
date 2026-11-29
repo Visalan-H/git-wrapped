@@ -1,6 +1,7 @@
 /**
  * The story's soundtrack: an original synthwave loop at 112 BPM, made in the browser with the Web Audio API.
- * Nothing is downloaded. Each slide adds a layer, the projects slide gets a riser, and the finale lifts a whole step.
+ * Nothing is downloaded. Each slide adds a layer, the big-number slides open with an impact and end on a riser, the
+ * projects slide gets a longer build, and the finale lifts a whole step with a fuller chord, a countermelody and a roll.
  *
  * Each slide's music is rendered ahead of time into a seamless loop with an OfflineAudioContext. Playback is then
  * just a looping buffer on the audio thread, so a busy page (slide animations on a phone) cannot make notes late
@@ -43,6 +44,8 @@ const CROSSFADE_S = 0.08;
 const SLIDE_COUNT = 8;
 const PROJECTS_SLIDE = 6;
 const FINALE_SLIDE = 7;
+/** The slides where a big number appears; each loop opens with an impact and builds into it again. */
+const REVEAL_SLIDES = [2, 3];
 
 interface Chord {
   root: number;
@@ -57,13 +60,63 @@ const CHORDS: Chord[] = [
   { root: 43, tones: [55, 59, 62] },
 ];
 
-/** [step in bar, MIDI note, length in steps] for each of the four bars. */
+/**
+ * The hook: a short-short-long figure that repeats on each chord (E E G E D C E over Am, then the same shape over
+ * F, C and G). [step in bar, MIDI note, length in steps] for each of the four bars.
+ */
 const LEAD: [number, number, number][][] = [
-  [[0, 76, 6], [6, 74, 2], [8, 72, 4], [12, 74, 4]],
-  [[0, 72, 6], [6, 69, 2], [8, 72, 4], [12, 76, 4]],
-  [[0, 79, 6], [6, 76, 2], [8, 74, 4], [12, 72, 4]],
-  [[0, 71, 4], [4, 74, 4], [8, 79, 8]],
+  [[0, 76, 3], [3, 76, 1], [4, 79, 3], [7, 76, 1], [8, 74, 2], [10, 72, 2], [12, 76, 4]],
+  [[0, 77, 3], [3, 77, 1], [4, 76, 3], [7, 72, 1], [8, 69, 2], [10, 72, 2], [12, 77, 4]],
+  [[0, 79, 3], [3, 79, 1], [4, 81, 3], [7, 79, 1], [8, 76, 2], [10, 74, 2], [12, 72, 4]],
+  [[0, 74, 3], [3, 71, 1], [4, 74, 4], [8, 76, 2], [10, 74, 2], [12, 71, 4]],
 ];
+
+/** The finale's countermelody: slow notes under the hook, before the finale's lift. */
+const COUNTER: [number, number, number][][] = [
+  [[0, 72, 8], [8, 69, 8]],
+  [[0, 69, 8], [8, 72, 8]],
+  [[0, 64, 8], [8, 67, 8]],
+  [[0, 67, 8], [8, 62, 8]],
+];
+
+/** Bass notes as [interval above the chord root, length in steps], by step in the bar. */
+type BassGroove = Record<number, [number, number]>;
+const BASS_SPARSE: BassGroove = { 2: [0, 1.6], 6: [0, 1.6], 10: [0, 1.6], 14: [0, 1.6] };
+const BASS_MOVING: BassGroove = {
+  0: [0, 1.7],
+  3: [12, 0.8],
+  6: [0, 1.2],
+  8: [0, 1.7],
+  11: [12, 0.8],
+  14: [7, 1.2],
+};
+const BASS_DRIVING: BassGroove = {
+  0: [0, 1.2],
+  2: [0, 0.9],
+  3: [12, 0.8],
+  6: [0, 0.9],
+  7: [7, 0.8],
+  8: [0, 1.2],
+  10: [0, 0.9],
+  11: [12, 0.8],
+  14: [0, 0.9],
+  15: [7, 0.8],
+};
+
+/** The bass note on a sixteenth step, if any: syncopated, with octave and fifth pops from the second slide on. */
+export function bassNoteAt(slide: number, inBar: number): { interval: number; steps: number } | undefined {
+  const groove = slide === 0 ? BASS_SPARSE : slide < 4 ? BASS_MOVING : BASS_DRIVING;
+  const note = groove[inBar];
+  return note ? { interval: note[0], steps: note[1] } : undefined;
+}
+
+/** Loudness (0 for none) of the extra snare hit that fills the end of every fourth bar. */
+export function drumFillVelocity(slide: number, bar: number, inBar: number): number {
+  if (slide < 2 || bar !== 3) return 0;
+  if (slide === FINALE_SLIDE) return inBar >= 8 ? Math.min(1, 0.3 + (inBar - 8) * 0.1) : 0;
+  const fill: Record<number, number> = slide >= 4 ? { 11: 0.3, 13: 0.35, 14: 0.55, 15: 0.8 } : { 13: 0.35, 14: 0.55, 15: 0.8 };
+  return fill[inBar] ?? 0;
+}
 
 const PAD_CUTOFF = [500, 900, 1300, 1700, 2100, 2500, 2800, 3400];
 const ARP_CUTOFF = [1200, 1200, 1100, 4200, 2600, 3000, 3600, 4200];
@@ -253,6 +306,17 @@ function kick(v: Voice, t: number, velocity = 1) {
   osc.start(t);
   osc.stop(t + 0.5);
 
+  // A low body under the thump gives the kick weight.
+  const body = v.ctx.createOscillator();
+  const bodyGain = v.ctx.createGain();
+  body.type = 'triangle';
+  body.frequency.setValueAtTime(70, t);
+  body.frequency.exponentialRampToValueAtTime(46, t + 0.2);
+  envelope(bodyGain, t, 0.004, 0.45 * velocity, 0.32);
+  body.connect(bodyGain).connect(v.drums);
+  body.start(t);
+  body.stop(t + 0.4);
+
   const click = noiseSource(v);
   const highpass = v.ctx.createBiquadFilter();
   const clickGain = v.ctx.createGain();
@@ -265,8 +329,8 @@ function kick(v: Voice, t: number, velocity = 1) {
 
   // The pad, bass and arpeggio pump with the kick.
   for (const bus of [v.padDuck, v.bassDuck, v.arpDuck]) {
-    bus.gain.setValueAtTime(bus === v.bassDuck ? 0.35 : 0.2, t);
-    bus.gain.setTargetAtTime(1, t + 0.03, 0.09);
+    bus.gain.setValueAtTime(bus === v.bassDuck ? 0.12 : 0.2, t);
+    bus.gain.setTargetAtTime(1, t + 0.025, bus === v.bassDuck ? 0.07 : 0.09);
   }
 }
 
@@ -305,6 +369,27 @@ function snare(v: Voice, t: number, velocity = 1, gated = true) {
   tone.start(t);
   tone.stop(t + 0.2);
 
+  const thump = noiseSource(v);
+  const bandpass = v.ctx.createBiquadFilter();
+  const thumpGain = v.ctx.createGain();
+  bandpass.type = 'bandpass';
+  bandpass.frequency.value = 900;
+  bandpass.Q.value = 0.8;
+  envelope(thumpGain, t, 0.002, 0.3 * velocity, 0.12);
+  thump.connect(bandpass).connect(thumpGain).connect(v.drums);
+  thump.start(t);
+  thump.stop(t + 0.2);
+
+  const ring = v.ctx.createOscillator();
+  const ringGain = v.ctx.createGain();
+  ring.type = 'triangle';
+  ring.frequency.setValueAtTime(335, t);
+  ring.frequency.exponentialRampToValueAtTime(250, t + 0.05);
+  envelope(ringGain, t, 0.002, 0.16 * velocity, 0.06);
+  ring.connect(ringGain).connect(v.drums);
+  ring.start(t);
+  ring.stop(t + 0.12);
+
   if (gated) {
     v.gate.gain.setValueAtTime(0, t);
     v.gate.gain.linearRampToValueAtTime(1.1, t + 0.005);
@@ -339,9 +424,9 @@ function hat(v: Voice, t: number, velocity: number, open: boolean) {
   const gain = v.ctx.createGain();
   const pan = v.ctx.createStereoPanner();
   highpass.type = 'highpass';
-  highpass.frequency.value = 7500;
+  highpass.frequency.value = open ? 6500 : 7500;
   pan.pan.value = 0.25;
-  envelope(gain, t, 0.001, velocity * 0.22, open ? 0.22 : 0.035);
+  envelope(gain, t, 0.001, velocity * (open ? 0.26 : 0.22), open ? 0.26 : 0.035);
   source.connect(highpass).connect(gain).connect(pan).connect(v.drums);
   source.start(t);
   source.stop(t + 0.3);
@@ -446,7 +531,7 @@ function arp(v: Voice, t: number, note: number, velocity: number) {
   osc.stop(t + 0.2);
 }
 
-function lead(v: Voice, t: number, note: number, length: number) {
+function lead(v: Voice, t: number, note: number, length: number, level = 1) {
   const gain = v.ctx.createGain();
   const lowpass = v.ctx.createBiquadFilter();
   lowpass.type = 'lowpass';
@@ -469,8 +554,8 @@ function lead(v: Voice, t: number, note: number, length: number) {
     osc.stop(t + length + 0.3);
   }
   gain.gain.setValueAtTime(0.0001, t);
-  gain.gain.linearRampToValueAtTime(0.075, t + 0.02);
-  gain.gain.setValueAtTime(0.06, t + length - 0.03);
+  gain.gain.linearRampToValueAtTime(0.075 * level, t + 0.02);
+  gain.gain.setValueAtTime(0.06 * level, t + length - 0.03);
   gain.gain.linearRampToValueAtTime(0.0001, t + length + 0.25);
   lowpass.connect(gain);
   gain.connect(v.master);
@@ -497,6 +582,9 @@ function scheduleStep(v: Voice, t: number, step: number, relative: number, slide
       boom(v, t);
     } else if (building) {
       riser(v, t, STEP * STEPS_PER_BAR);
+    } else if (REVEAL_SLIDES.includes(slide)) {
+      crash(v, t, 0.22);
+      boom(v, t);
     } else {
       crash(v, t, 0.13);
     }
@@ -505,37 +593,38 @@ function scheduleStep(v: Voice, t: number, step: number, relative: number, slide
     crash(v, t, 0.24);
     boom(v, t);
   }
+  // A crash marks each time round the loop on the busier slides.
+  if (relative > 0 && step === 0 && slide >= 4 && slide !== PROJECTS_SLIDE) crash(v, t, 0.1);
+  // The big-number slides and the finale swell into the top of the loop.
+  if ((REVEAL_SLIDES.includes(slide) || slide === FINALE_SLIDE) && bar === 3 && inBar === 8) {
+    riser(v, t, STEP * 8);
+  }
 
   if (!building && inBar % 4 === 0) kick(v, t, slide === 0 && relative < 4 ? 0.9 : 1);
   if (building && relative >= 8 && inBar % 4 === 0) kick(v, t, 0.6);
   if (slide >= 2 && !building && (inBar === 4 || inBar === 12)) snare(v, t);
+  const fill = building ? 0 : drumFillVelocity(slide, bar, inBar);
+  if (fill > 0) snare(v, t, fill, false);
   if (building) {
     const every = relative < 8 ? 4 : relative < 12 ? 2 : 1;
     if (relative % every === 0) snare(v, t, 0.35 + (0.6 * relative) / STEPS_PER_BAR, false);
   }
   if (slide >= 4 && !building && (inBar === 4 || inBar === 12)) clap(v, t);
   if (slide >= 1 && !building) {
-    if (slide >= 3) hat(v, t, inBar % 4 === 2 ? 0.9 : 0.4, slide >= 4 && inBar === 14);
+    if (slide >= 3) hat(v, t, inBar % 4 === 2 ? 0.9 : 0.4, inBar === 6 || inBar === 14);
     else if (inBar % 4 === 2) hat(v, t, 0.8, false);
   }
 
   if (inBar === 0) {
     const tones = chord.tones.map((note) => note + transpose);
     if (slide >= 5) tones.push(chord.tones[0] + 12 + transpose);
+    if (slide === FINALE_SLIDE) tones.push(chord.tones[1] + 12 + transpose, chord.tones[2] + 12 + transpose, chord.root + 12 + transpose);
     pad(v, t, tones, STEP * STEPS_PER_BAR);
   }
 
   if (!building) {
-    const root = chord.root + transpose;
-    const cutoff = 220 + slide * 70;
-    const octave = inBar === 6 || inBar === 14;
-    if (slide === 0) {
-      if (inBar % 4 === 2) bass(v, t, root, STEP * 1.6, cutoff);
-    } else if (slide < 4) {
-      if (inBar % 2 === 0) bass(v, t, octave ? root + 12 : root, STEP * 1.7, cutoff);
-    } else if ([0, 2, 3].includes(inBar % 4)) {
-      bass(v, t, octave ? root + 12 : root, STEP * 0.9, cutoff);
-    }
+    const note = bassNoteAt(slide, inBar);
+    if (note) bass(v, t, chord.root + transpose + note.interval, STEP * note.steps, 220 + slide * 70);
   }
 
   if (slide >= 2) {
@@ -546,7 +635,14 @@ function scheduleStep(v: Voice, t: number, step: number, relative: number, slide
 
   if (slide >= 5 && !building) {
     for (const [at, note, length] of LEAD[bar]) {
-      if (at === inBar) lead(v, t, note + transpose - (slide === 5 ? 12 : 0), STEP * length * 0.95);
+      if (at !== inBar) continue;
+      lead(v, t, note + transpose - (slide === 5 ? 12 : 0), STEP * length * 0.95);
+      if (slide === FINALE_SLIDE) lead(v, t, note + transpose + 12, STEP * length * 0.95, 0.35);
+    }
+    if (slide === FINALE_SLIDE) {
+      for (const [at, note, length] of COUNTER[bar]) {
+        if (at === inBar) lead(v, t, note + transpose, STEP * length, 0.6);
+      }
     }
   }
 }
@@ -646,6 +742,9 @@ export function createSoundtrack(): Soundtrack {
       const key = queue.shift()!;
       if (buffers.has(key) || failed.has(key)) continue;
       try {
+        // Scheduling a loop's notes is synchronous, so give the page a turn between renders.
+        await new Promise<void>((resolve) => window.setTimeout(resolve, 0));
+        if (disposed) break;
         buffers.set(key, await render(Offline, key));
       } catch {
         failed.add(key);
