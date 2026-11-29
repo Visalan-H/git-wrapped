@@ -45,7 +45,10 @@ export function Landing() {
     <main className="landing">
       <div className="landing__pitch">
         <p className="landing__brand">
-          <span>{productConfig.name}</span>
+          <span>
+            <i aria-hidden="true" className="eq"><i /><i /><i /><i /></i>
+            {productConfig.name}
+          </span>
           <span>{productConfig.reportingYear}</span>
         </p>
 

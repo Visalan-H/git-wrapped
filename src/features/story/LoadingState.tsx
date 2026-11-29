@@ -38,7 +38,10 @@ export function LoadingState({ username }: LoadingStateProps) {
   return (
     <main className="state state--loading" role="status">
       <p className="state__brand">
-        <span>{productConfig.name}</span>
+        <span>
+          <i aria-hidden="true" className="eq"><i /><i /><i /><i /></i>
+          {productConfig.name}
+        </span>
         <span>{username ? `@${username}` : productConfig.reportingYear}</span>
       </p>
 

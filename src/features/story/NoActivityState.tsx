@@ -20,7 +20,10 @@ export function NoActivityState({ data }: NoActivityStateProps) {
   return (
     <main className="state state--quiet">
       <p className="state__brand">
-        <span>{productConfig.name}</span>
+        <span>
+          <i aria-hidden="true" className="eq"><i /><i /><i /><i /></i>
+          {productConfig.name}
+        </span>
         <span>@{data.profile.login}</span>
       </p>
 
