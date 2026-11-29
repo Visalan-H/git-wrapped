@@ -54,7 +54,7 @@ export function YearGrid({ days, highlight, weeksPerBlock, className = '' }: Yea
   return (
     <div aria-hidden="true" className={`year-grid ${className}`.trim()}>
       {blocks.map((block, blockIndex) => (
-        <svg key={blockIndex} viewBox={`0 0 ${weeksPerBlock * CELL} ${7 * CELL}`}>
+        <svg key={blockIndex} style={{ '--b': blockIndex } as CSSProperties} viewBox={`0 0 ${weeksPerBlock * CELL} ${7 * CELL}`}>
           {block.map((day) => {
             const inRun = Boolean(highlight && day.date >= highlight.from && day.date <= highlight.to);
             const level = intensityLevel(day.count, max);

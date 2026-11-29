@@ -169,23 +169,19 @@
 
 .plate--leaving * {
   animation: none !important;
+  transition: none !important;
 }
 
+/* The new slide slides in over the old one. Only transform moves, so it runs on the compositor. */
 @keyframes plate-in-next {
   from {
-    clip-path: inset(0 0 0 100%);
-  }
-  to {
-    clip-path: inset(0);
+    transform: translateX(100%);
   }
 }
 
 @keyframes plate-in-previous {
   from {
-    clip-path: inset(0 100% 0 0);
-  }
-  to {
-    clip-path: inset(0);
+    transform: translateX(-100%);
   }
 }
 
@@ -526,18 +522,17 @@
   }
 }
 
-@keyframes pop {
+/* A drawing grows out from its left edge. */
+@keyframes sweep-right {
   from {
-    transform: scale(0);
+    transform: scaleX(0);
   }
 }
 
-@keyframes wipe-right {
+/* A band slides in from the left; the strata around it clip it. */
+@keyframes slide-right {
   from {
-    clip-path: inset(0 100% 0 0);
-  }
-  to {
-    clip-path: inset(0);
+    transform: translateX(-100%);
   }
 }
 
@@ -602,14 +597,13 @@
   width: 100%;
   height: auto;
   overflow: visible;
+  /* One fade per block of weeks, not one animation per day. */
+  animation: appear 520ms var(--ease-out) backwards;
+  animation-delay: calc(350ms + var(--b, 0) * 420ms);
 }
 
 .year-grid__cell {
   fill: color-mix(in srgb, var(--ink) 9%, var(--ground));
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: pop 420ms var(--ease-out) backwards;
-  animation-delay: calc(350ms + var(--w, 0) * 16ms);
 }
 
 .year-grid__cell--l1 {
@@ -637,7 +631,7 @@
 
 .year-grid__cell--run {
   fill: var(--ink);
-  animation: pop 520ms var(--ease-settle) backwards;
+  animation: appear 520ms var(--ease-settle) backwards;
   animation-delay: calc(1300ms + var(--w, 0) * 40ms);
 }
 
@@ -691,7 +685,8 @@
   margin: auto calc(-1 * (var(--gutter) + var(--safe-right))) calc(-1 * (var(--pad-bottom, 7 * var(--u)) + var(--safe-bottom)))
     calc(-1 * (var(--gutter) + var(--safe-left)));
   padding-top: calc(5 * var(--u));
-  animation: wipe-right 1500ms var(--ease-swap) backwards 700ms;
+  transform-origin: left center;
+  animation: sweep-right 1500ms var(--ease-swap) backwards 700ms;
 }
 
 /* 02 At a glance: one number, then where it came from */
@@ -876,10 +871,6 @@
   margin-top: calc(2.6 * var(--u));
 }
 
-.consistency__grid--wide {
-  display: none;
-}
-
 /* 05 Rhythm: seven days, sized by how much landed on each */
 
 .rhythm__weekday {
@@ -971,6 +962,7 @@
   margin: calc(5 * var(--u)) calc(-1 * (var(--gutter) + var(--safe-right))) 0
     calc(-1 * (var(--gutter) + var(--safe-left)));
   padding: 0;
+  overflow: hidden;
   list-style: none;
 }
 
@@ -986,7 +978,7 @@
   overflow: hidden;
   background: var(--band);
   color: var(--band-ink);
-  animation: wipe-right 800ms var(--ease-swap) backwards;
+  animation: slide-right 800ms var(--ease-swap) backwards;
   animation-delay: calc(450ms + var(--i) * 110ms);
 }
 
@@ -1332,14 +1324,6 @@
   .consistency__calendar {
     grid-column: 1 / -1;
     margin-top: 0;
-  }
-
-  .consistency__grid--tall {
-    display: none;
-  }
-
-  .consistency__grid--wide {
-    display: grid;
   }
 
   .slide--rhythm {

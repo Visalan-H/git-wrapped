@@ -76,9 +76,7 @@ a {
   line-height: 1.1;
   text-decoration: none;
   cursor: pointer;
-  transition:
-    transform 140ms var(--ease-out),
-    box-shadow 140ms var(--ease-out);
+  transition: transform 140ms var(--ease-out);
 }
 
 .button--primary {
