@@ -1,9 +1,11 @@
-import { useEffect, useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useMemo, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { isGitHubUsername } from '../../../shared/contracts';
+import { fillYear } from '../../../shared/yearShape';
 import { productConfig } from '../../config/product';
 import { analytics } from '../../lib/analytics';
+import { rollYear, YearField } from '../story/art/YearArt';
 import { StoryPreview } from '../story/StoryPreview';
 import { sampleReport } from './sampleReport';
 
@@ -20,6 +22,10 @@ export function Landing() {
   const hintId = useId();
   const errorId = useId();
   const [rawInput, setRawInput] = useState('');
+  const sampleColumns = useMemo(
+    () => rollYear(fillYear(sampleReport.calendar, sampleReport.reporting.year, sampleReport.reporting.through), 12),
+    [],
+  );
   const [error, setError] = useState<string | undefined>(undefined);
 
   useEffect(() => {
@@ -102,6 +108,7 @@ export function Landing() {
       </div>
 
       <div className="landing__preview">
+        <YearField className="landing__cells" columns={sampleColumns} />
         <StoryPreview data={sampleReport} />
         <p aria-hidden="true" className="landing__preview-note">
           Sample story. Yours is drawn from your own year.

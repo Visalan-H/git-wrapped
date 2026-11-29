@@ -1,4 +1,4 @@
-/* Landing, the generation states and the plain summary. Same inks and type as the story. */
+/* Landing, the generation states and the plain summary. Same ground, ink and cells as the story. */
 
 .landing__brand,
 .state__brand {
@@ -6,12 +6,10 @@
   gap: 1rem;
   justify-content: space-between;
   padding-bottom: 0.7rem;
-  border-bottom: 3px solid var(--ink);
+  border-bottom: 2px solid var(--ink);
   font-family: var(--font-code);
   font-size: 0.75rem;
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-weight: 600;
 }
 
 .landing__brand span,
@@ -26,11 +24,26 @@
   white-space: nowrap;
 }
 
+/* The lattice of empty cells, the same one that sits behind every story slide. */
+.landing::before,
+.state::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-color: var(--cell-0);
+  background-image:
+    linear-gradient(90deg, var(--ground) 0 3px, transparent 0),
+    linear-gradient(0deg, var(--ground) 0 3px, transparent 0);
+  background-size: calc(100vw / 7) calc(100vw / 7);
+  opacity: 0.55;
+}
+
 /* Landing */
 
 .landing {
-  --ground: var(--paper);
-  --ink: var(--black);
+  position: relative;
+  isolation: isolate;
   display: grid;
   grid-template-rows: auto minmax(11rem, 1fr);
   height: 100dvh;
@@ -44,32 +57,36 @@
   padding: calc(var(--safe-top) + 1rem) calc(var(--safe-right) + 1.25rem) 0 calc(var(--safe-left) + 1.25rem);
 }
 
+.landing__pitch > * {
+  position: relative;
+}
+
 .landing__title {
+  width: fit-content;
+  max-width: 100%;
   margin-top: clamp(1rem, 3.4dvh, 2rem);
-  font-size: clamp(3.4rem, min(19.5vw, 11.5dvh), 7.4rem);
-  font-stretch: 62%;
-  font-weight: 900;
-  letter-spacing: -0.012em;
-  line-height: 0.84;
-  text-transform: uppercase;
+  padding: 0.05em 0.3em 0.12em 0;
+  background: var(--ground);
+  font-size: clamp(2.9rem, min(15.5vw, 9.5dvh), 6.4rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 0.94;
+  text-wrap: balance;
 }
 
 .landing__title em {
   display: inline-block;
-  margin-top: 0.08em;
-  padding: 0 0.16em 0.1em 0.1em;
-  background: var(--vermilion);
-  color: var(--vermilion-ink);
-  font-family: var(--font-voice);
-  font-stretch: 100%;
-  font-weight: 400;
-  letter-spacing: -0.01em;
-  line-height: 0.92;
-  text-transform: none;
+  padding: 0 0.12em 0.04em;
+  background: var(--lime);
+  font-style: normal;
 }
 
 .landing__form {
-  margin-top: clamp(1.1rem, 3.4dvh, 2.2rem);
+  width: fit-content;
+  max-width: 100%;
+  margin-top: clamp(1.1rem, 3dvh, 2rem);
+  padding: 0.35rem 0.9rem 0.4rem 0;
+  background: var(--ground);
 }
 
 .landing__label {
@@ -77,32 +94,31 @@
   margin-bottom: 0.45rem;
   font-family: var(--font-code);
   font-size: 0.75rem;
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-weight: 600;
 }
 
 .landing__field {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  border: 3px solid var(--ink);
+  border: 2px solid var(--ink);
   background: var(--ground);
 }
 
 .landing__field:focus-within {
-  box-shadow: 6px 6px 0 var(--ink);
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
 }
 
 .landing__field--invalid {
-  box-shadow: 6px 6px 0 var(--vermilion);
+  border-style: dashed;
 }
 
 .landing__at {
   padding-left: 0.8rem;
-  font-size: 1.7rem;
-  font-stretch: 62%;
-  font-weight: 900;
+  font-family: var(--font-code);
+  font-size: 1.4rem;
+  font-weight: 800;
   line-height: 1;
 }
 
@@ -110,14 +126,14 @@
   width: 100%;
   min-width: 0;
   height: 3.5rem;
-  padding: 0 0.8rem 0 0.2rem;
+  padding: 0 0.8rem 0 0.3rem;
   border: 0;
   border-radius: 0;
   background: transparent;
   color: var(--ink);
-  font-family: var(--font-display);
-  font-size: 1.45rem;
-  font-weight: 700;
+  font-family: var(--font-code);
+  font-size: 1.15rem;
+  font-weight: 600;
   outline: none;
 }
 
@@ -135,7 +151,7 @@
   min-height: 3.5rem;
   padding: 0 1rem;
   border: 0;
-  border-top: 3px solid var(--ink);
+  border-top: 2px solid var(--ink);
   border-radius: 0;
   background: var(--ink);
   color: var(--ground);
@@ -143,11 +159,17 @@
   font-size: 1.1rem;
   font-weight: 800;
   cursor: pointer;
+  touch-action: manipulation;
+}
+
+.landing__submit:hover {
+  background: var(--lime);
+  color: var(--ink);
 }
 
 .landing__submit:focus-visible {
-  outline: 3px solid var(--vermilion);
-  outline-offset: -6px;
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
 }
 
 .landing__submit svg {
@@ -182,6 +204,12 @@
   line-height: 1.35;
 }
 
+.landing__hint a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
 .landing__preview {
   position: relative;
   display: flex;
@@ -189,17 +217,24 @@
   min-height: 0;
   margin-top: 1.4rem;
   overflow: hidden;
-  background: var(--ink);
+  background: var(--ground);
+}
+
+/* The sample year, rolled up into huge cells behind the phone. */
+.landing__cells {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 
 .story-preview {
+  position: relative;
   flex: none;
   width: min(62vw, 17rem);
   aspect-ratio: 9 / 17;
   margin-top: 1.4rem;
-  box-shadow: 0 0 0 3px var(--paper);
-  transform: rotate(-2.5deg);
-  transform-origin: top center;
+  outline: 3px solid var(--ink);
 }
 
 .landing__preview-note {
@@ -207,20 +242,24 @@
   bottom: calc(var(--safe-bottom) + 0.6rem);
   left: 50%;
   padding: 0.3rem 0.6rem;
-  background: var(--paper);
-  color: var(--black);
+  background: var(--ink);
+  color: var(--ground);
   font-family: var(--font-code);
   font-size: 0.6875rem;
   font-weight: 500;
-  letter-spacing: 0.03em;
   white-space: nowrap;
   transform: translateX(-50%);
+  z-index: 2;
 }
 
 @media (min-width: 56rem) and (min-aspect-ratio: 1/1) {
   .landing {
     grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
     grid-template-rows: 1fr;
+  }
+
+  .landing::before {
+    background-size: calc(100vh / 8) calc(100vh / 8);
   }
 
   .landing__pitch {
@@ -231,7 +270,7 @@
 
   .landing__title {
     margin-top: auto;
-    font-size: clamp(5rem, min(11.5vw, 23dvh), 13rem);
+    font-size: clamp(4rem, min(8.6vw, 17dvh), 9rem);
   }
 
   .landing__form {
@@ -245,12 +284,12 @@
 
   .landing__input {
     height: 4.25rem;
-    font-size: 1.75rem;
+    font-size: 1.4rem;
   }
 
   .landing__at {
     padding-left: 1.1rem;
-    font-size: 2.1rem;
+    font-size: 1.8rem;
   }
 
   .landing__submit {
@@ -259,7 +298,7 @@
     min-height: 0;
     padding: 0 1.4rem;
     border-top: 0;
-    border-left: 3px solid var(--ink);
+    border-left: 2px solid var(--ink);
   }
 
   .landing__preview {
@@ -271,8 +310,6 @@
     width: auto;
     height: min(76dvh, 44rem);
     margin-top: 0;
-    transform: rotate(3deg);
-    transform-origin: center;
   }
 
   .landing__preview-note {
@@ -283,6 +320,8 @@
 /* Generation states */
 
 .state {
+  position: relative;
+  isolation: isolate;
   display: grid;
   /* A shrinkable column: without it a long username sizes the grid wider than the phone. */
   grid-template-columns: minmax(0, 1fr);
@@ -297,51 +336,33 @@
 }
 
 .state--loading {
-  --ground: var(--cobalt);
-  --ink: var(--paper);
-  --accent: var(--pink);
   grid-template-rows: auto minmax(0, 1fr) auto auto;
 }
 
-.state--quiet {
-  --ground: var(--paper);
-  --ink: var(--cobalt);
-}
-
-.state--missing {
-  --ground: var(--black);
-  --ink: var(--paper);
-  --accent: var(--vermilion);
-}
-
-.state--limited {
-  --ground: var(--sun);
-  --ink: var(--black);
-}
-
-.state--down {
-  --ground: var(--pink);
-  --ink: var(--burgundy);
+.state__copy,
+.state__foot {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  padding: 0.5rem 0.9rem 0.5rem 0;
+  background: var(--ground);
 }
 
 .state__title {
   max-width: 12em;
-  font-size: clamp(2.7rem, min(13.5vw, 9dvh), 6.4rem);
-  font-stretch: 62%;
-  font-weight: 900;
-  letter-spacing: -0.012em;
-  line-height: 0.86;
-  text-transform: uppercase;
+  font-size: clamp(2.3rem, min(11vw, 8dvh), 5.2rem);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 0.96;
   text-wrap: balance;
 }
 
 .state__voice {
   max-width: 26em;
-  margin-top: 0.9rem;
-  font-family: var(--font-voice);
-  font-size: clamp(1.35rem, 5.4vw, 2rem);
-  font-style: italic;
-  line-height: 1.1;
+  margin-top: 0.8rem;
+  font-size: clamp(1.05rem, 4.4vw, 1.4rem);
+  font-weight: 500;
+  line-height: 1.25;
 }
 
 .state__actions {
@@ -369,29 +390,23 @@
   overflow: visible;
 }
 
-.loading__grid rect {
-  fill: var(--ink);
-  opacity: 0.1;
-  animation: cell-fill 2.8s steps(6, end) infinite;
+.loading__col {
+  animation: cell-fill 2.6s linear infinite;
   animation-delay: calc(var(--d) * 1s);
-}
-
-.loading__grid rect:nth-child(5n + 2) {
-  fill: var(--accent);
 }
 
 @keyframes cell-fill {
   0% {
-    opacity: 0.1;
+    opacity: 0.12;
   }
-  35% {
+  30% {
     opacity: 1;
   }
   70% {
-    opacity: 0.45;
+    opacity: 1;
   }
   100% {
-    opacity: 0.1;
+    opacity: 0.12;
   }
 }
 
@@ -410,7 +425,7 @@
 .loading__step {
   flex: 1;
   height: 0.5rem;
-  background: color-mix(in srgb, var(--ink) 24%, var(--ground));
+  background: var(--cell-0);
 }
 
 .loading__step--on {
@@ -418,7 +433,7 @@
 }
 
 .quiet__art {
-  --u: 1vw;
+  position: relative;
   display: grid;
   gap: 1.4rem;
   align-content: center;
@@ -426,38 +441,37 @@
 
 .quiet__art .avatar {
   width: 5.5rem;
-  border-width: 3px;
+  border-width: 2px;
 }
 
 .quiet__art .avatar--fallback {
-  font-size: 3.6rem;
+  font-size: 3rem;
 }
 
 .quiet__art .year-grid {
   gap: 0.5rem;
 }
 
-.quiet__art .year-grid__cell {
-  fill: none;
-  stroke: color-mix(in srgb, var(--ink) 55%, var(--ground));
-  stroke-width: 0.7;
+.quiet__art .year-grid__week {
   animation: none;
 }
 
 /* The first empty cell waits for its commit. */
-.quiet__art svg:first-child .year-grid__cell:first-child {
-  fill: var(--ink);
+.quiet__art svg:first-child .year-grid__week:first-child .year-grid__cell:first-child {
+  fill: var(--lime);
   stroke: var(--ink);
+  stroke-width: 0.6;
   animation: blink 1.2s steps(2, jump-none) infinite;
 }
 
 @keyframes blink {
   to {
-    opacity: 0.15;
+    opacity: 0.2;
   }
 }
 
 .error__art {
+  position: relative;
   display: grid;
   align-content: center;
   min-width: 0;
@@ -466,45 +480,53 @@
 .error__handle {
   width: fit-content;
   max-width: 100%;
-  font-size: clamp(3.4rem, min(21vw, 22dvh), 15rem);
-  font-stretch: 62%;
-  font-weight: 900;
-  letter-spacing: -0.012em;
-  line-height: 0.86;
+  padding: 0 0.3em 0.05em 0;
+  background: var(--ground);
+  font-size: clamp(2.6rem, min(15vw, 16dvh), 11rem);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 0.95;
   overflow-wrap: anywhere;
-  /* Struck through in the accent ink: the account that is not there. */
-  text-decoration: line-through var(--accent) 0.09em;
+  /* Struck through in ink: the account that is not there. */
+  text-decoration: line-through var(--ink) 0.07em;
 }
 
 .error__handle--plain {
   text-decoration: none;
-  text-transform: uppercase;
 }
 
 .error__count {
   display: flex;
   gap: 0.12em;
   align-items: baseline;
-  font-size: clamp(9rem, min(58vw, 40dvh), 26rem);
-  font-stretch: 62%;
+  width: fit-content;
+  padding: 0 0.1em;
+  background: var(--lime);
+  font-family: var(--font-code);
+  font-size: clamp(6rem, min(40vw, 30dvh), 20rem);
+  font-stretch: 75%;
   font-variant-numeric: tabular-nums;
-  font-weight: 900;
-  line-height: 0.8;
+  font-weight: 800;
+  letter-spacing: -0.05em;
+  line-height: 1;
 }
 
 .error__count span {
   font-family: var(--font-code);
   font-size: 0.75rem;
   font-stretch: 100%;
-  font-weight: 500;
-  letter-spacing: 0.06em;
+  font-weight: 600;
+  letter-spacing: 0;
   line-height: 1;
-  text-transform: uppercase;
 }
 
 @media (min-width: 56rem) and (min-aspect-ratio: 1/1) {
   .state {
     padding: 2rem clamp(2rem, 4vw, 4rem) 2.4rem;
+  }
+
+  .state::before {
+    background-size: calc(100vh / 8) calc(100vh / 8);
   }
 
   .state--quiet,
@@ -529,10 +551,6 @@
     min-width: 12rem;
   }
 
-  .quiet__art {
-    --u: 0.5vw;
-  }
-
   .loading__grid {
     width: 100%;
     margin: 0;
@@ -542,8 +560,6 @@
 /* The summary: every figure as plain, static text */
 
 .summary {
-  --ground: var(--paper);
-  --ink: var(--black);
   max-width: 46rem;
   min-height: 100dvh;
   margin: 0 auto;
@@ -554,23 +570,20 @@
 
 .summary h1 {
   margin-top: 2rem;
-  font-size: clamp(2.6rem, 11vw, 4.6rem);
-  font-stretch: 62%;
-  font-weight: 900;
-  letter-spacing: -0.012em;
-  line-height: 0.88;
-  text-transform: uppercase;
+  font-size: clamp(2.4rem, 10vw, 4.2rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 0.95;
+  text-wrap: balance;
 }
 
 .summary h2 {
   margin: 2.6rem 0 0.9rem;
   padding-top: 0.7rem;
-  border-top: 3px solid var(--ink);
+  border-top: 2px solid var(--ink);
   font-family: var(--font-code);
   font-size: 0.8rem;
   font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .summary p,
@@ -606,12 +619,10 @@
 }
 
 .summary thead th {
-  border-bottom: 3px solid var(--ink);
+  border-bottom: 2px solid var(--ink);
   font-family: var(--font-code);
   font-size: 0.75rem;
   font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .summary td,
