@@ -2,6 +2,10 @@
  * The story stage. Everything inside is sized in --u, one hundredth of a
  * phone-wide column, taken from the stage itself. The same slides therefore
  * draw correctly full screen, on a wide monitor and in the landing preview.
+ *
+ * Slides alternate two fields, white and black. One numeral per slide, left
+ * aligned, in Archivo at its widest and lightest. Blue marks the one thing
+ * that matters. Nothing moves except by fading and counting.
  */
 
 .stage {
@@ -27,48 +31,16 @@
   -webkit-touch-callout: none;
 }
 
-/* Each slide is its own world: one ground, one ink, one accent. */
-[data-slide='opening'],
+/* White fields on the odd slides, black fields on the even ones. */
+[data-slide='at-a-glance'],
+[data-slide='consistency'],
+[data-slide='code-dna'],
 [data-slide='finale'] {
-  --ground: var(--vermilion);
-  --ink: var(--vermilion-ink);
-  --accent: var(--paper);
-}
-
-[data-slide='at-a-glance'] {
-  --ground: var(--paper);
-  --ink: var(--cobalt);
-  --accent: var(--vermilion);
-}
-
-[data-slide='momentum'] {
-  --ground: var(--forest);
-  --ink: var(--sun);
-  --accent: var(--paper);
-}
-
-[data-slide='consistency'] {
-  --ground: var(--pink);
-  --ink: var(--burgundy);
-  --accent: var(--paper);
-}
-
-[data-slide='rhythm'] {
-  --ground: var(--cobalt);
-  --ink: var(--paper);
-  --accent: var(--pink);
-}
-
-[data-slide='code-dna'] {
+  color-scheme: dark;
   --ground: var(--black);
-  --ink: var(--paper);
-  --accent: var(--sun);
-}
-
-[data-slide='projects'] {
-  --ground: var(--sun);
-  --ink: var(--black);
-  --accent: var(--vermilion);
+  --ink: var(--white);
+  --accent: var(--blue-lit);
+  --quiet: var(--grey-lit);
 }
 
 .plate,
@@ -77,9 +49,10 @@
 .story__step,
 .story__hint {
   --u: min(1cqw, 0.5cqh);
-  --small: max(var(--min-text), calc(3.1 * var(--u)));
+  --zoom: 1;
+  --small: max(var(--min-text), calc(3.3 * var(--u)));
   /* The text column never grows past 88 units, so a squat or tablet screen keeps phone proportions. */
-  --gutter: max(calc(6 * var(--u)), calc((100cqw - 88 * var(--u)) / 2));
+  --gutter: max(calc(7 * var(--u)), calc((100cqw - 88 * var(--u)) / 2));
 }
 
 @container stage (min-aspect-ratio: 1/1) {
@@ -89,6 +62,7 @@
   .story__step,
   .story__hint {
     --u: min(0.5cqh, 0.3125cqw);
+    --zoom: 1.55;
     /* At least as wide as the edge buttons, so a hovered arrow never covers a number. */
     --gutter: max(calc(12 * var(--u)), calc((100cqw - 302 * var(--u)) / 2));
   }
@@ -115,10 +89,7 @@
     --pad-top: calc(5 * var(--u));
     --pad-bottom: calc(4 * var(--u));
     --heading-gap: calc(2.6 * var(--u));
-  }
-
-  .slide--consistency .slide__headline-number {
-    font-size: calc(var(--size) * 0.5 * var(--u));
+    --zoom: 1.1;
   }
 
   .consistency__calendar .label {
@@ -126,7 +97,7 @@
   }
 
   .projects__created-count {
-    --size: 26;
+    --size: 22;
   }
 
   .projects__row:nth-child(n + 4) {
@@ -154,17 +125,14 @@
   pointer-events: auto;
 }
 
-.plate--enter-next {
-  animation: plate-in-next 520ms var(--ease-swap) both;
-}
-
+/* The next slide fades up over the old one. */
+.plate--enter-next,
 .plate--enter-previous {
-  animation: plate-in-previous 520ms var(--ease-swap) both;
+  animation: fade-in 560ms var(--ease-fade) both;
 }
 
 .plate--leaving {
   z-index: 0;
-  animation: plate-out 520ms var(--ease-swap) both;
 }
 
 .plate--leaving * {
@@ -172,22 +140,9 @@
   transition: none !important;
 }
 
-/* The new slide slides in over the old one. Only transform moves, so it runs on the compositor. */
-@keyframes plate-in-next {
+@keyframes fade-in {
   from {
-    transform: translateX(100%);
-  }
-}
-
-@keyframes plate-in-previous {
-  from {
-    transform: translateX(-100%);
-  }
-}
-
-@keyframes plate-out {
-  to {
-    transform: scale(0.96);
+    opacity: 0;
   }
 }
 
@@ -196,25 +151,24 @@
   gap: calc(2.4 * var(--u));
   align-items: baseline;
   margin-bottom: var(--heading-gap, calc(5 * var(--u)));
-  font-family: var(--font-code);
+  color: var(--quiet);
   font-size: var(--small);
-  font-weight: 500;
-  letter-spacing: 0.04em;
+  font-weight: 450;
   line-height: 1.3;
-  text-transform: uppercase;
   outline: none;
 }
 
 .story__heading:focus-visible {
+  color: var(--ink);
   text-decoration: underline;
-  text-decoration-thickness: 0.14em;
+  text-decoration-thickness: 0.1em;
   text-underline-offset: 0.3em;
 }
 
 .story__heading-number {
-  padding: 0.15em 0.5em;
-  background: var(--ink);
-  color: var(--ground);
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
 }
 
 /* Tap zones, hints and chrome */
@@ -255,7 +209,8 @@
   cursor: pointer;
   opacity: 0;
   transform: translateY(-50%);
-  transition: opacity 160ms linear;
+  transition: opacity 200ms linear;
+  touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -264,7 +219,7 @@
   height: calc(5.6 * var(--u));
   fill: none;
   stroke: currentColor;
-  stroke-width: 3;
+  stroke-width: 2;
   stroke-linecap: square;
 }
 
@@ -315,9 +270,9 @@
 .story__segment {
   position: relative;
   flex: 1;
-  height: max(3px, calc(0.9 * var(--u)));
+  height: max(3px, calc(0.8 * var(--u)));
   overflow: hidden;
-  background: color-mix(in srgb, var(--ink) 26%, var(--ground));
+  background: color-mix(in srgb, var(--ink) 22%, var(--ground));
 }
 
 .story__segment--done,
@@ -356,10 +311,10 @@
 }
 
 .story__counter {
-  font-family: var(--font-code);
+  color: var(--quiet);
   font-size: var(--small);
-  font-weight: 500;
-  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  font-weight: 450;
 }
 
 .story__controls {
@@ -385,13 +340,13 @@
   border-radius: 0;
   background: none;
   color: inherit;
-  font-family: var(--font-code);
+  font-family: var(--font-display);
   font-size: var(--small);
   font-weight: 500;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   cursor: pointer;
   pointer-events: auto;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .story__control svg {
@@ -403,7 +358,7 @@
 .story__control .story__control-stroke {
   fill: none;
   stroke: currentColor;
-  stroke-width: 2.6;
+  stroke-width: 2;
   stroke-linecap: square;
 }
 
@@ -446,94 +401,67 @@
   min-height: 0;
 }
 
+/* The numeral: Archivo at its widest and lightest. Whole numbers and display words share it. */
 .slide__headline-number,
 .slide__display-name,
 .slide__archetype-name,
 .opening__year,
 .momentum__month,
 .rhythm__weekday,
-.dna__name,
+.dna__lead-name,
 .projects__name,
 .projects__created-count,
-.projects__rank {
+.projects__rank,
+.consistency__none {
   font-family: var(--font-display);
-  font-size: calc(var(--size, 20) * var(--u));
-  font-stretch: 62%;
-  font-weight: 900;
-  letter-spacing: -0.012em;
-  line-height: 0.84;
-  text-transform: uppercase;
+  font-size: calc(var(--size, 20) * var(--u) * var(--zoom));
+  font-stretch: 125%;
+  font-synthesis: none;
+  font-weight: 200;
+  letter-spacing: -0.035em;
+  line-height: 0.86;
 }
 
-.slide__headline-number {
+.slide__headline-number,
+.opening__year,
+.projects__created-count,
+.projects__rank {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
+/* Digits carry side bearings; pull them back so the left edge of the numeral meets the gutter. */
+.slide__headline-number,
+.opening__year,
+.momentum__month,
+.rhythm__weekday {
+  margin-left: -0.05em;
+}
+
 .voice {
-  font-family: var(--font-voice);
-  font-size: calc(6.6 * var(--u));
-  font-style: italic;
-  font-weight: 400;
-  letter-spacing: -0.005em;
-  line-height: 1.06;
+  max-width: 24em;
+  font-size: calc(5.4 * var(--u));
+  font-weight: 300;
+  line-height: 1.22;
 }
 
 .label {
-  font-family: var(--font-code);
+  color: var(--quiet);
   font-size: var(--small);
-  font-weight: 500;
-  letter-spacing: 0.04em;
+  font-weight: 450;
   line-height: 1.35;
-  text-transform: uppercase;
 }
 
-/* One motion language: type rises out of a mask, data grows from its origin. */
+/* One motion language: everything fades in, one line after another. */
 
 .rise {
   display: block;
-  overflow: hidden;
-  /* Room for descenders and italic overhang inside the mask. */
-  margin: -0.06em -0.08em -0.14em;
-  padding: 0.06em 0.08em 0.14em;
 }
 
 .rise__inner {
   display: block;
-  animation: rise 760ms var(--ease-out) backwards;
-  animation-delay: calc(300ms + var(--i, 0) * 90ms);
-}
-
-@keyframes rise {
-  from {
-    transform: translateY(112%);
-  }
-}
-
-@keyframes grow-x {
-  from {
-    transform: scaleX(0);
-  }
-}
-
-@keyframes grow-y {
-  from {
-    transform: scaleY(0);
-  }
-}
-
-/* A drawing grows out from its left edge. */
-@keyframes sweep-right {
-  from {
-    transform: scaleX(0);
-  }
-}
-
-/* A band slides in from the left; the strata around it clip it. */
-@keyframes slide-right {
-  from {
-    transform: translateX(-100%);
-  }
+  animation: appear 900ms var(--ease-fade) backwards;
+  animation-delay: calc(350ms + var(--i, 0) * 160ms);
 }
 
 @keyframes appear {
@@ -544,11 +472,10 @@
 
 .avatar {
   flex: none;
-  width: calc(22 * var(--u));
+  width: calc(14 * var(--u));
   aspect-ratio: 1;
   overflow: hidden;
-  border: calc(0.8 * var(--u)) solid var(--ink);
-  background: var(--ground);
+  background: var(--ink);
 }
 
 .avatar img {
@@ -556,9 +483,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  /* Printed in the slide's ink: grey values multiply into the ground. */
-  filter: grayscale(1) contrast(1.2);
-  mix-blend-mode: multiply;
+  filter: grayscale(1);
 }
 
 .avatar--fallback {
@@ -566,9 +491,9 @@
   place-items: center;
   background: var(--ink);
   color: var(--ground);
-  font-size: calc(15 * var(--u));
-  font-stretch: 62%;
-  font-weight: 900;
+  font-size: calc(9 * var(--u));
+  font-stretch: 125%;
+  font-weight: 300;
   line-height: 1;
 }
 
@@ -580,11 +505,10 @@
 
 .year-skyline__future {
   fill: none;
-  stroke: var(--ink);
+  stroke: var(--quiet);
   stroke-width: 1;
   stroke-dasharray: 2 2;
   vector-effect: non-scaling-stroke;
-  opacity: 0.55;
 }
 
 .year-grid {
@@ -598,44 +522,45 @@
   height: auto;
   overflow: visible;
   /* One fade per block of weeks, not one animation per day. */
-  animation: appear 520ms var(--ease-out) backwards;
-  animation-delay: calc(350ms + var(--b, 0) * 420ms);
+  animation: appear 900ms var(--ease-fade) backwards;
+  animation-delay: calc(500ms + var(--b, 0) * 500ms);
 }
 
 .year-grid__cell {
-  fill: color-mix(in srgb, var(--ink) 9%, var(--ground));
+  fill: color-mix(in srgb, var(--ink) 15%, var(--ground));
 }
 
 .year-grid__cell--l1 {
-  fill: color-mix(in srgb, var(--ink) 24%, var(--ground));
+  fill: color-mix(in srgb, var(--ink) 26%, var(--ground));
 }
 
 .year-grid__cell--l2 {
-  fill: color-mix(in srgb, var(--ink) 36%, var(--ground));
+  fill: color-mix(in srgb, var(--ink) 42%, var(--ground));
 }
 
 .year-grid__cell--l3 {
-  fill: color-mix(in srgb, var(--ink) 48%, var(--ground));
+  fill: color-mix(in srgb, var(--ink) 62%, var(--ground));
 }
 
 .year-grid__cell--l4 {
-  fill: color-mix(in srgb, var(--ink) 60%, var(--ground));
+  fill: var(--ink);
 }
 
+/* Days that have not happened yet are drawn as outlines, never as empty cells. */
 .year-grid__cell--future {
   fill: none;
-  stroke: color-mix(in srgb, var(--ink) 55%, var(--ground));
+  stroke: var(--quiet);
   stroke-width: 0.7;
   stroke-dasharray: 2 1.6;
 }
 
 .year-grid__cell--run {
-  fill: var(--ink);
-  animation: appear 520ms var(--ease-settle) backwards;
-  animation-delay: calc(1300ms + var(--w, 0) * 40ms);
+  fill: var(--accent);
+  animation: appear 900ms var(--ease-fade) backwards;
+  animation-delay: calc(1500ms + var(--w, 0) * 30ms);
 }
 
-/* 01 Opening: the year as a skyline */
+/* 01 Opening: the year, then the year as a skyline */
 
 .slide--opening {
   justify-content: flex-start;
@@ -644,65 +569,64 @@
 .opening__id {
   display: flex;
   gap: calc(3.4 * var(--u));
-  align-items: flex-end;
-  animation: appear 500ms linear backwards 200ms;
+  align-items: center;
+  animation: appear 900ms var(--ease-fade) backwards 200ms;
 }
 
 .opening__login {
   display: inline-flex;
   align-items: center;
   min-height: var(--tap);
-  font-family: var(--font-code);
-  font-size: max(var(--min-text), calc(3.6 * var(--u)));
-  font-weight: 500;
+  font-size: max(var(--min-text), calc(4 * var(--u)));
+  font-weight: 450;
   overflow-wrap: anywhere;
 }
 
 .opening__year {
-  --size: 50;
-  margin-top: calc(7 * var(--u));
-  margin-left: calc(-0.8 * var(--u));
+  --size: 32;
+  margin-top: calc(10 * var(--u));
+  color: var(--accent);
 }
 
 .opening__who {
-  margin-top: calc(2 * var(--u));
+  margin-top: calc(4 * var(--u));
 }
 
 .slide--opening .slide__display-name {
-  line-height: 0.88;
+  line-height: 0.95;
   overflow-wrap: anywhere;
 }
 
 .slide--opening .voice {
   margin-top: calc(2.4 * var(--u));
+  color: var(--quiet);
 }
 
 .opening__skyline {
   flex: 1;
   width: calc(100% + 2 * var(--gutter) + var(--safe-left) + var(--safe-right));
   min-height: calc(20 * var(--u));
-  max-height: calc(64 * var(--u));
+  max-height: calc(54 * var(--u));
   margin: auto calc(-1 * (var(--gutter) + var(--safe-right))) calc(-1 * (var(--pad-bottom, 7 * var(--u)) + var(--safe-bottom)))
     calc(-1 * (var(--gutter) + var(--safe-left)));
   padding-top: calc(5 * var(--u));
-  transform-origin: left center;
-  animation: sweep-right 1500ms var(--ease-swap) backwards 700ms;
+  animation: appear 1600ms var(--ease-fade) backwards 900ms;
 }
 
 /* 02 At a glance: one number, then where it came from */
 
-.glance__hero .voice {
-  /* Clear of the comma's tail in a four-figure total. */
-  margin-top: calc(5 * var(--u));
+.glance__hero {
+  margin-top: calc(6 * var(--u));
 }
 
-.slide--at-a-glance .slide__headline-number {
-  margin-left: calc(-0.8 * var(--u));
+.glance__hero .voice {
+  margin-top: calc(4 * var(--u));
+  color: var(--quiet);
 }
 
 .glance__ledger {
   display: grid;
-  gap: calc(4.6 * var(--u));
+  gap: calc(3.6 * var(--u));
   margin-top: auto;
   padding-top: calc(6 * var(--u));
 }
@@ -711,33 +635,31 @@
   display: grid;
   grid-template-columns: 1fr auto;
   column-gap: calc(3 * var(--u));
-  align-items: end;
-  animation: appear 400ms linear backwards;
-  animation-delay: calc(300ms + var(--i) * 90ms);
+  align-items: baseline;
+  animation: appear 900ms var(--ease-fade) backwards;
+  animation-delay: calc(500ms + var(--i) * 200ms);
 }
 
 .glance__row dt {
-  font-family: var(--font-code);
+  color: var(--quiet);
   font-size: var(--small);
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  padding-bottom: calc(1 * var(--u));
+  font-weight: 450;
 }
 
 .glance__row dd {
-  font-size: calc(15 * var(--u));
-  font-stretch: 62%;
+  font-size: calc(9 * var(--u));
+  font-stretch: 125%;
   font-variant-numeric: tabular-nums;
-  font-weight: 900;
-  line-height: 0.82;
+  font-weight: 200;
+  letter-spacing: -0.03em;
+  line-height: 1;
 }
 
 .glance__bar {
   grid-column: 1 / -1;
-  height: calc(8.5 * var(--u));
+  height: calc(1.2 * var(--u));
   margin-top: calc(1.4 * var(--u));
-  background: color-mix(in srgb, var(--ink) 12%, var(--ground));
+  background: color-mix(in srgb, var(--ink) 14%, var(--ground));
 }
 
 .glance__bar::after {
@@ -746,120 +668,115 @@
   width: max(calc(1.2 * var(--u)), calc(var(--share) * 100%));
   height: 100%;
   background: var(--ink);
-  transform-origin: left center;
-  animation: grow-x 900ms var(--ease-out) backwards;
-  animation-delay: calc(420ms + var(--i) * 90ms);
 }
 
 .glance__row:first-child .glance__bar::after {
   background: var(--accent);
 }
 
-/* 03 Momentum: twelve columns rising off the bottom edge */
+/* 03 Momentum: the loudest month, then twelve columns */
+
+.momentum__peak {
+  margin-top: calc(6 * var(--u));
+}
+
+.momentum__peak .voice {
+  color: var(--quiet);
+}
 
 .momentum__peak .label {
-  margin-top: calc(3 * var(--u));
+  margin-top: calc(3.4 * var(--u));
+  color: var(--ink);
 }
 
 .momentum__month {
-  margin-top: calc(1.5 * var(--u));
-  margin-left: calc(-0.6 * var(--u));
+  margin-top: calc(2.4 * var(--u));
+  color: var(--accent);
 }
 
 .momentum__day {
-  max-width: calc(80 * var(--u));
+  max-width: calc(66 * var(--u));
   margin-top: calc(5 * var(--u));
-  font-family: var(--font-voice);
-  font-size: max(var(--min-text), calc(5 * var(--u)));
-  font-style: italic;
-  line-height: 1.1;
+  color: var(--quiet);
+  font-size: max(var(--min-text), calc(4 * var(--u)));
+  font-weight: 350;
+  line-height: 1.3;
 }
 
 .slide__month-chart {
   display: grid;
   flex: 1;
   grid-template-columns: repeat(12, 1fr);
-  gap: calc(0.9 * var(--u));
-  width: calc(100% + 2 * var(--gutter) + var(--safe-left) + var(--safe-right));
+  gap: calc(1.2 * var(--u));
   min-height: calc(40 * var(--u));
-  max-height: calc(100 * var(--u));
-  margin: auto calc(-1 * (var(--gutter) + var(--safe-right))) calc(-1 * (var(--pad-bottom, 7 * var(--u)) + var(--safe-bottom)))
-    calc(-1 * (var(--gutter) + var(--safe-left)));
+  max-height: calc(90 * var(--u));
+  margin: auto 0 0;
   padding: calc(6 * var(--u)) 0 0;
   list-style: none;
 }
 
 .slide__month-bar {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
   min-width: 0;
 }
 
 .slide__month-bar-fill {
+  align-self: end;
   display: block;
-  height: max(calc(9 * var(--u)), calc(var(--share) * 100%));
-  background: color-mix(in srgb, var(--ink) 34%, var(--ground));
-  transform-origin: center bottom;
-  animation: grow-y 900ms var(--ease-out) backwards;
-  animation-delay: calc(500ms + var(--i) * 55ms);
+  height: max(calc(2 * var(--u)), calc(var(--share) * 100%));
+  background: color-mix(in srgb, var(--ink) 24%, var(--ground));
+  animation: appear 1000ms var(--ease-fade) backwards;
+  animation-delay: calc(500ms + var(--i) * 110ms);
 }
 
+/* A month that has not happened is an outline, so it never reads as a zero. */
 .slide__month-bar--future .slide__month-bar-fill {
-  height: calc(9 * var(--u));
+  height: calc(5 * var(--u));
   background: none;
-  border: 1.5px dashed color-mix(in srgb, var(--ink) 55%, var(--ground));
+  border: 1.5px dashed var(--quiet);
+}
+
+.slide__month-bar--peak .slide__month-bar-fill {
+  background: var(--accent);
+}
+
+.slide__month-bar-label {
+  padding-top: calc(1.6 * var(--u));
+  color: var(--quiet);
+  font-size: var(--small);
+  font-variant-numeric: tabular-nums;
+  font-weight: 450;
+  text-align: center;
+}
+
+.slide__month-bar--peak .slide__month-bar-label {
+  color: var(--ink);
 }
 
 .slide__month-bar--future .slide__month-bar-label {
   opacity: 0.55;
 }
 
-.slide__month-bar--peak .slide__month-bar-fill {
-  background: var(--ink);
-}
+/* 04 Consistency: the longest streak, and the calendar behind it */
 
-.slide__month-bar-label {
-  position: absolute;
-  right: 0;
-  bottom: calc(2.2 * var(--u) + var(--safe-bottom));
-  left: 0;
-  color: var(--ground);
-  font-family: var(--font-code);
-  font-size: var(--small);
-  font-weight: 700;
-  text-align: center;
-}
-
-.slide__month-bar:not(.slide__month-bar--peak) .slide__month-bar-label {
-  color: var(--ink);
-}
-
-/* 04 Consistency: the calendar, with the longest run inked solid */
-
-.slide--consistency .slide__headline-number {
-  margin-left: calc(-0.8 * var(--u));
+.consistency__hero {
+  margin-top: calc(6 * var(--u));
 }
 
 .consistency__hero .voice {
-  margin-top: calc(2 * var(--u));
+  margin-top: calc(4 * var(--u));
 }
 
 .consistency__hero .label {
-  display: inline-block;
-  margin-top: calc(3.4 * var(--u));
-  padding: 0.3em 0.6em;
-  background: var(--ink);
-  color: var(--ground);
+  margin-top: calc(2.4 * var(--u));
+  color: var(--accent);
 }
 
 .consistency__none {
-  font-size: calc(15 * var(--u));
-  font-stretch: 62%;
-  font-weight: 900;
-  line-height: 0.9;
-  text-transform: uppercase;
+  --size: 12;
+  max-width: 8em;
+  line-height: 1;
 }
 
 .consistency__calendar {
@@ -868,22 +785,35 @@
 }
 
 .consistency__calendar .label {
-  margin-top: calc(2.6 * var(--u));
+  margin-top: calc(3 * var(--u));
 }
 
 /* 05 Rhythm: seven days, sized by how much landed on each */
 
+.rhythm__day {
+  margin-top: calc(6 * var(--u));
+}
+
+.rhythm__day .voice {
+  color: var(--quiet);
+}
+
 .rhythm__weekday {
-  margin-top: calc(1.5 * var(--u));
-  margin-left: calc(-0.6 * var(--u));
+  margin-top: calc(2.4 * var(--u));
   color: var(--accent);
+}
+
+.rhythm__count {
+  margin-top: calc(3.4 * var(--u));
+  color: var(--ink);
 }
 
 .rhythm__week {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
+  gap: calc(1.6 * var(--u));
   align-items: end;
-  margin: calc(5 * var(--u)) 0 0;
+  margin: calc(7 * var(--u)) 0 0;
   padding: 0;
   list-style: none;
 }
@@ -893,105 +823,137 @@
   min-width: 0;
   flex-direction: column;
   gap: calc(1.6 * var(--u));
-  align-items: center;
+  align-items: stretch;
   justify-content: flex-end;
   height: calc(34 * var(--u));
 }
 
 .rhythm__disc {
   flex: none;
-  width: calc(9.4 * var(--u));
-  /* A capsule per weekday: a dot on a quiet day, a tall pill on a busy one. */
-  height: calc(9.4 * var(--u) + var(--scale) * 20 * var(--u));
-  border: calc(0.7 * var(--u)) solid var(--ink);
-  border-radius: calc(4.7 * var(--u));
-  transform-origin: center bottom;
-  animation: grow-y 800ms var(--ease-settle) backwards;
-  animation-delay: calc(520ms + var(--i) * 70ms);
+  /* Every weekday has a floor, so a quiet day is a short bar, not a gap. */
+  height: calc(1.6 * var(--u) + var(--scale) * 24 * var(--u));
+  background: color-mix(in srgb, var(--ink) 24%, var(--ground));
+  animation: appear 1000ms var(--ease-fade) backwards;
+  animation-delay: calc(600ms + var(--i) * 130ms);
 }
 
 .rhythm__dot--peak .rhythm__disc {
-  border-color: var(--accent);
   background: var(--accent);
 }
 
 .rhythm__initial {
-  font-family: var(--font-code);
+  color: var(--quiet);
   font-size: var(--small);
-  font-weight: 500;
+  font-weight: 450;
+  text-align: center;
 }
 
 .rhythm__hour {
   margin-top: calc(3.4 * var(--u));
 }
 
-.rhythm__count {
-  margin-top: calc(1.6 * var(--u));
-}
-
 .rhythm__archetype {
   margin-top: auto;
   padding-top: calc(3.6 * var(--u));
-  border-top: calc(0.7 * var(--u)) solid var(--ink);
 }
 
 .rhythm__archetype .slide__archetype-name {
-  margin-top: calc(2.4 * var(--u));
+  margin-top: calc(1.6 * var(--u));
+  line-height: 0.95;
 }
 
 .rhythm__archetype .voice {
   margin-top: calc(2.4 * var(--u));
-  font-size: calc(5.4 * var(--u));
+  color: var(--quiet);
+  font-size: calc(4.4 * var(--u));
 }
 
-/* 06 Code DNA: strata, one band per language, thickness by share */
+/* 06 Code DNA: the top language as a sentence, then every language as a bar */
 
-.dna__intro .voice {
-  margin-top: calc(1.6 * var(--u));
+.dna__intro {
+  margin-top: calc(6 * var(--u));
 }
 
 .dna__intro h3 {
   margin: 0;
 }
 
+.dna__lead {
+  --size: 14;
+  margin-top: calc(1.6 * var(--u));
+}
+
+.dna__lead-intro,
+.dna__lead-outro {
+  display: block;
+  color: var(--quiet);
+  font-size: calc(5.4 * var(--u));
+  font-stretch: 100%;
+  font-weight: 300;
+  letter-spacing: 0;
+  line-height: 1.3;
+}
+
+.dna__lead-name {
+  display: block;
+  margin: calc(1.6 * var(--u)) 0 calc(1.6 * var(--u)) -0.04em;
+  color: var(--accent);
+  line-height: 0.95;
+}
+
 .dna__strata {
   display: flex;
   flex: 1;
   flex-direction: column;
+  gap: calc(3 * var(--u));
+  justify-content: flex-end;
   min-height: 0;
-  margin: calc(5 * var(--u)) calc(-1 * (var(--gutter) + var(--safe-right))) 0
-    calc(-1 * (var(--gutter) + var(--safe-left)));
+  margin: calc(5 * var(--u)) 0 0;
   padding: 0;
   overflow: hidden;
   list-style: none;
 }
 
 .dna__band {
-  display: flex;
-  flex: var(--p) 1 0;
-  gap: calc(3 * var(--u));
-  align-items: flex-end;
-  justify-content: space-between;
-  min-height: calc(13.5 * var(--u));
-  padding: calc(2.4 * var(--u)) calc(var(--gutter) + var(--safe-right)) calc(2.6 * var(--u))
-    calc(var(--gutter) + var(--safe-left));
-  overflow: hidden;
-  background: var(--band);
-  color: var(--band-ink);
-  animation: slide-right 800ms var(--ease-swap) backwards;
-  animation-delay: calc(450ms + var(--i) * 110ms);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: calc(3 * var(--u));
+  align-items: baseline;
+  animation: appear 900ms var(--ease-fade) backwards;
+  animation-delay: calc(500ms + var(--i) * 200ms);
+}
+
+.dna__band::after {
+  content: '';
+  grid-column: 1 / -1;
+  width: max(calc(1.2 * var(--u)), calc(var(--p) * 1%));
+  height: calc(1.2 * var(--u));
+  margin-top: calc(1.2 * var(--u));
+  background: var(--ink);
+}
+
+.dna__band:first-child::after {
+  background: var(--accent);
 }
 
 .dna__name {
   min-width: 0;
+  font-size: calc(var(--size) * var(--u));
+  font-stretch: 125%;
+  font-weight: 200;
+  letter-spacing: -0.025em;
+  line-height: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .dna__share {
   flex: none;
-  font-family: var(--font-code);
+  color: var(--quiet);
   font-size: max(var(--min-text), calc(3.6 * var(--u)));
-  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  font-weight: 450;
 }
 
 .dna__sample {
@@ -1002,7 +964,7 @@
   justify-content: center;
 }
 
-/* 07 Projects: the repository that took the most commits, set as a headline */
+/* 07 Projects: the repository that took the most commits, then the runners-up */
 
 .slide__repo-list {
   margin: 0;
@@ -1010,66 +972,76 @@
   list-style: none;
 }
 
+.projects__top {
+  margin-top: calc(6 * var(--u));
+}
+
+.projects__top .voice {
+  color: var(--quiet);
+}
+
 .projects__top-link {
   display: block;
-  margin-top: calc(2 * var(--u));
+  margin-top: calc(3 * var(--u));
   text-decoration: none;
 }
 
 .projects__owner {
   display: block;
-  font-family: var(--font-code);
+  color: var(--quiet);
   font-size: var(--small);
-  font-weight: 500;
-  letter-spacing: 0.04em;
+  font-weight: 450;
 }
 
 .projects__name {
   display: block;
-  margin-top: calc(1.2 * var(--u));
-  margin-left: calc(-0.5 * var(--u));
-  line-height: 0.88;
+  margin-top: calc(1.6 * var(--u));
+  margin-left: -0.04em;
+  color: var(--accent);
+  line-height: 0.95;
+}
+
+.projects__top-link:hover .projects__name {
   text-decoration: underline;
-  text-decoration-thickness: 0.07em;
-  text-underline-offset: 0.09em;
-  text-transform: none;
+  text-decoration-thickness: 0.03em;
+  text-underline-offset: 0.12em;
 }
 
 .projects__top .label {
-  display: inline-block;
-  margin-top: calc(3.6 * var(--u));
-  padding: 0.3em 0.6em;
-  background: var(--ink);
-  color: var(--ground);
+  display: block;
+  margin-top: calc(3 * var(--u));
+  color: var(--ink);
 }
 
 .projects__row {
   position: relative;
   display: grid;
-  grid-template-columns: calc(8 * var(--u)) 1fr;
+  grid-template-columns: calc(9 * var(--u)) 1fr;
   column-gap: calc(1 * var(--u));
   align-items: center;
-  margin-top: calc(0.6 * var(--u));
-  padding-bottom: calc(1.6 * var(--u));
-  animation: appear 400ms linear backwards;
-  animation-delay: calc(300ms + var(--i) * 90ms);
+  margin-top: calc(1 * var(--u));
+  padding-bottom: calc(2 * var(--u));
+  animation: appear 900ms var(--ease-fade) backwards;
+  animation-delay: calc(500ms + var(--i) * 200ms);
 }
 
 .projects__top + .projects__row {
-  margin-top: calc(6 * var(--u));
+  margin-top: calc(7 * var(--u));
 }
 
 .projects__rank {
-  --size: 11;
+  --size: 8;
+  --zoom: 1;
   grid-row: span 2;
+  color: var(--quiet);
 }
 
 .projects__row a {
   display: flex;
   align-items: center;
   min-height: var(--tap);
-  font-size: max(var(--min-text), calc(4.5 * var(--u)));
-  font-weight: 700;
+  font-size: max(var(--min-text), calc(4.2 * var(--u)));
+  font-weight: 450;
   line-height: 1.15;
   overflow-wrap: anywhere;
 }
@@ -1084,8 +1056,8 @@
   right: 0;
   bottom: 0;
   left: 0;
-  height: calc(0.7 * var(--u));
-  background: color-mix(in srgb, var(--ink) 16%, var(--ground));
+  height: calc(0.8 * var(--u));
+  background: color-mix(in srgb, var(--ink) 14%, var(--ground));
 }
 
 .projects__bar::after {
@@ -1094,9 +1066,6 @@
   width: max(calc(1.2 * var(--u)), calc(var(--share) * 100%));
   height: 100%;
   background: var(--ink);
-  transform-origin: left center;
-  animation: grow-x 900ms var(--ease-out) backwards;
-  animation-delay: calc(420ms + var(--i) * 90ms);
 }
 
 .projects__none {
@@ -1110,26 +1079,27 @@
 .projects__created {
   display: flex;
   gap: calc(3.4 * var(--u));
-  align-items: flex-end;
+  align-items: baseline;
   margin-top: auto;
   padding-top: calc(5 * var(--u));
-  font-family: var(--font-voice);
-  font-size: calc(5.6 * var(--u));
-  font-style: italic;
-  line-height: 1.06;
+  color: var(--quiet);
+  font-size: calc(4.4 * var(--u));
+  font-weight: 300;
+  line-height: 1.2;
 }
 
 .projects__created-count {
-  --size: 26;
+  --size: 22;
   flex: none;
-  font-style: normal;
-  line-height: 0.78;
+  color: var(--ink);
+  line-height: 0.8;
 }
 
-/* 08 Finale: the poster, and the ways to take it with you */
+/* 08 Finale: the card, and the ways to take it with you */
 
 .slide--finale {
   gap: calc(4 * var(--u));
+  margin-top: calc(1 * var(--u));
 }
 
 .finale__poster {
@@ -1137,18 +1107,15 @@
   container-type: size;
   display: grid;
   flex: 1;
-  place-items: center;
+  place-items: start;
   min-height: 0;
 }
 
 .finale__sheet {
-  width: min(94cqw, 77cqh);
+  width: min(100cqw, 80cqh);
   aspect-ratio: 4 / 5;
-  background: var(--paper);
-  /* A second plate printed slightly off register, not a soft shadow. */
-  box-shadow: 2.4cqmin 2.4cqmin 0 var(--ink);
-  transform: rotate(-1.4deg);
-  animation: sheet-drop 900ms var(--ease-settle) backwards 250ms;
+  background: var(--white);
+  animation: appear 1200ms var(--ease-fade) backwards 300ms;
 }
 
 .finale__sheet svg {
@@ -1157,27 +1124,16 @@
   height: 100%;
 }
 
-@keyframes sheet-drop {
-  from {
-    opacity: 0;
-    transform: translateY(-12cqh) rotate(-7deg) scale(1.04);
-  }
-}
-
 .finale__line {
-  font-size: calc(7.6 * var(--u));
-  white-space: nowrap;
-  font-stretch: 62%;
-  font-weight: 900;
-  line-height: 0.9;
-  text-transform: uppercase;
+  color: var(--quiet);
+  font-size: calc(5 * var(--u));
+  font-weight: 300;
 }
 
 .finale__line em {
-  font-family: var(--font-voice);
-  font-stretch: 100%;
-  font-weight: 400;
-  text-transform: none;
+  color: var(--ink);
+  font-style: normal;
+  font-weight: 500;
 }
 
 .slide__share-actions:empty {
@@ -1199,21 +1155,21 @@
   flex: 1 1 auto;
   min-height: max(var(--tap), calc(12 * var(--u)));
   padding: 0 calc(3.4 * var(--u));
-  border-width: max(2px, calc(0.7 * var(--u)));
   font-size: max(var(--min-text), calc(4 * var(--u)));
   white-space: nowrap;
 }
 
 .share__note {
   /* The one privacy note at the moment of sharing, so it reads at body size. */
-  font-size: max(var(--min-text), calc(3.8 * var(--u)));
-  font-weight: 500;
+  color: var(--quiet);
+  font-size: max(var(--min-text), calc(3.6 * var(--u)));
+  font-weight: 400;
   line-height: 1.3;
 }
 
 .share .status {
-  border-width: max(2px, calc(0.7 * var(--u)));
-  font-size: max(var(--min-text), calc(3.4 * var(--u)));
+  padding: 0;
+  font-size: max(var(--min-text), calc(3.6 * var(--u)));
 }
 
 /* Wide stages: the same slides, recomposed across two columns */
@@ -1226,6 +1182,10 @@
     align-content: stretch;
   }
 
+  .voice {
+    font-size: calc(5.4 * var(--u) * var(--zoom));
+  }
+
   .slide--opening {
     grid-template-rows: auto auto 1fr;
   }
@@ -1236,11 +1196,10 @@
   }
 
   .opening__year {
-    --size: 84;
     grid-column: 2;
     grid-row: 1 / 3;
     justify-self: end;
-    margin-top: calc(-8 * var(--u));
+    margin-top: calc(-4 * var(--u));
   }
 
   .opening__who {
@@ -1264,26 +1223,13 @@
     grid-template-rows: 1fr;
   }
 
-  .slide--at-a-glance .slide__headline-number {
-    font-size: calc(var(--size) * 1.9 * var(--u));
-  }
-
-  .glance__hero .voice,
-  .consistency__hero .voice {
-    font-size: calc(9 * var(--u));
-  }
-
-  .glance__hero .voice {
-    margin-top: calc(9 * var(--u));
-  }
-
-  .slide--consistency .slide__headline-number {
-    font-size: calc(var(--size) * 1.12 * var(--u));
-  }
-
   .glance__ledger {
     align-self: end;
     margin-top: 0;
+  }
+
+  .glance__row dd {
+    font-size: calc(9 * var(--u) * var(--zoom));
   }
 
   .slide--momentum {
@@ -1295,22 +1241,17 @@
     grid-row: 1;
   }
 
-  .momentum__month {
-    font-size: calc(var(--size) * 1.3 * var(--u));
-  }
-
   .momentum__day {
     grid-column: 1;
     grid-row: 2;
+    font-size: calc(4 * var(--u) * var(--zoom));
   }
 
   .slide__month-chart {
     grid-column: 2;
     grid-row: 1 / 3;
-    width: calc(100% + var(--gutter) + var(--safe-right));
     max-height: none;
-    margin: calc(-10 * var(--u)) calc(-1 * (var(--gutter) + var(--safe-right)))
-      calc(-1 * (var(--pad-bottom, 7 * var(--u)) + var(--safe-bottom))) 0;
+    margin: 0;
   }
 
   .slide--consistency {
@@ -1336,18 +1277,12 @@
     grid-column: 1;
   }
 
-  .rhythm__weekday {
-    font-size: calc(var(--size) * 1.3 * var(--u));
-  }
-
   .rhythm__dot {
-    height: calc(64 * var(--u));
+    height: calc(56 * var(--u));
   }
 
   .rhythm__disc {
-    width: calc(13 * var(--u));
-    height: calc(13 * var(--u) + var(--scale) * 44 * var(--u));
-    border-radius: calc(6.5 * var(--u));
+    height: calc(2 * var(--u) + var(--scale) * 50 * var(--u));
   }
 
   .rhythm__archetype {
@@ -1357,37 +1292,28 @@
     margin-top: 0;
   }
 
-  .rhythm__archetype .slide__archetype-name {
-    font-size: calc(var(--size) * 1.5 * var(--u));
-  }
-
   .rhythm__archetype .voice {
-    font-size: calc(7 * var(--u));
+    font-size: calc(4.4 * var(--u) * var(--zoom));
   }
 
   .slide--code-dna {
-    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr);
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr);
     grid-template-rows: 1fr auto;
   }
 
-  .dna__intro .voice {
-    font-size: calc(11 * var(--u));
+  .dna__intro {
+    grid-column: 1;
   }
 
   .dna__strata {
     grid-column: 2;
     grid-row: 1 / 3;
-    margin: calc(-1 * (var(--safe-top) + max(var(--tap), 11 * var(--u)) + 18 * var(--u)))
-      calc(-1 * (var(--gutter) + var(--safe-right))) calc(-1 * (var(--pad-bottom, 7 * var(--u)) + var(--safe-bottom))) 0;
-    padding-top: calc(var(--safe-top) + max(var(--tap), 11 * var(--u)) + 5 * var(--u));
-  }
-
-  .dna__band {
-    padding-left: calc(6 * var(--u));
+    margin-top: calc(6 * var(--u));
+    justify-content: center;
   }
 
   .dna__name {
-    font-size: calc(var(--size) * 1.5 * var(--u));
+    font-size: calc(var(--size) * var(--u) * 1.5);
   }
 
   .dna__sample {
@@ -1407,10 +1333,6 @@
     grid-row: 1 / span 6;
   }
 
-  .projects__top-link {
-    font-size: calc(var(--size) * 1.35 * var(--u));
-  }
-
   .projects__row {
     grid-column: 2;
     grid-template-columns: calc(14 * var(--u)) 1fr;
@@ -1419,19 +1341,15 @@
   }
 
   .projects__row a {
-    font-size: calc(7.4 * var(--u));
+    font-size: calc(6.4 * var(--u));
   }
 
   .projects__rank {
-    --size: 19;
+    --size: 11;
   }
 
   .projects__created {
-    font-size: calc(9 * var(--u));
-  }
-
-  .projects__created-count {
-    --size: 44;
+    font-size: calc(5.4 * var(--u));
   }
 
   .projects__top + .projects__row {
@@ -1460,27 +1378,14 @@
     grid-column: 1;
     grid-row: 1 / 3;
     justify-items: end;
+    place-items: center end;
   }
 
   .finale__line {
-    white-space: normal;
     grid-column: 2;
     align-self: end;
-    font-size: calc(24 * var(--u));
-    font-stretch: 62%;
-    font-weight: 900;
-    line-height: 0.86;
-    text-transform: uppercase;
-  }
-
-  .finale__line em {
-    display: block;
-    margin-top: calc(2 * var(--u));
-    font-family: var(--font-voice);
-    font-size: calc(22 * var(--u));
-    font-stretch: 100%;
-    font-weight: 400;
-    text-transform: none;
+    font-size: calc(9 * var(--u));
+    line-height: 1.1;
   }
 
   .slide__share-actions {
@@ -1518,11 +1423,8 @@
   padding: calc(1.6 * var(--u)) calc(3 * var(--u));
   background: var(--ink);
   color: var(--ground);
-  font-family: var(--font-code);
-  font-size: max(var(--min-text), calc(3.1 * var(--u)));
+  font-size: max(var(--min-text), calc(3.3 * var(--u)));
   font-weight: 500;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   white-space: nowrap;
   transform: translateX(-50%);
 }

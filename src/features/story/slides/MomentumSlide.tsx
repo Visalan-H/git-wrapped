@@ -29,7 +29,7 @@ export function MomentumSlide({ data }: MomentumSlideProps) {
           <p className="voice">
             <Rise i={1}>{isShared ? 'Your loudest months were' : 'Your loudest month was'}</Rise>
           </p>
-          <p className="momentum__month" style={sizeStyle(fitSize(headline, { max: 34, min: 13, emPerChar: 0.5 }))}>
+          <p className="momentum__month" style={sizeStyle(fitSize(headline, { max: 20, min: 7, emPerChar: 0.7 }))}>
             <Rise i={2}>{headline}</Rise>
           </p>
           <p className="label">

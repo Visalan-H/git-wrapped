@@ -55,7 +55,7 @@ export function ProjectsSlide({ data }: ProjectsSlideProps) {
               className="projects__top-link"
               href={first.githubUrl}
               rel="noreferrer"
-              style={sizeStyle(fitSize(longestPart, { max: 30, min: 11, emPerChar: 0.52, maxWidth: 86 }))}
+              style={sizeStyle(fitSize(longestPart, { max: 17, min: 6, emPerChar: 0.72, maxWidth: 86 }))}
               target="_blank"
             >
               <span className="projects__owner">{first.owner}/</span>

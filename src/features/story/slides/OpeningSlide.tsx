@@ -33,7 +33,7 @@ export function OpeningSlide({ data }: OpeningSlideProps) {
       </p>
 
       <div className="opening__who">
-        <p className="slide__display-name" style={sizeStyle(fitSize(longestWord, { max: 17, min: 8, emPerChar: 0.5 }))}>
+        <p className="slide__display-name" style={sizeStyle(fitSize(longestWord, { max: 11, min: 6, emPerChar: 0.7 }))}>
           <Rise i={2}>{displayName}</Rise>
         </p>
         <p className="voice">

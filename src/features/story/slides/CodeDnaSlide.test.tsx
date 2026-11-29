@@ -17,7 +17,7 @@ describe('CodeDnaSlide', () => {
     expect(screen.getByText(/based on up to 4 of 4 public, non-fork repos/i)).toBeInTheDocument();
   });
 
-  it('falls back to an accessible color when GitHub supplies none', () => {
+  it('draws a band for a language GitHub gives no color for', () => {
     const { container } = render(
       <CodeDnaSlide
         data={buildWrappedFixture({
@@ -31,8 +31,8 @@ describe('CodeDnaSlide', () => {
     );
 
     const band = container.querySelector('.dna__band') as HTMLElement;
-    expect(band.style.getPropertyValue('--band')).toMatch(/^#[0-9a-f]{6}$/i);
-    expect(band.style.getPropertyValue('--band-ink')).toMatch(/^#[0-9a-f]{6}$/i);
+    expect(band.textContent).toContain('Zig');
+    expect(band.style.getPropertyValue('--p')).toBe('100.00');
   });
 
   it('shows a truthful message when no language data is available', () => {

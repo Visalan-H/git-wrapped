@@ -30,7 +30,7 @@ export function AtAGlanceSlide({ data }: AtAGlanceSlideProps) {
       <div className="glance__hero">
         <CountUp
           className="slide__headline-number"
-          style={sizeStyle(fitSize(total.toLocaleString('en-US'), { max: 64, min: 30, emPerChar: 0.43 }))}
+          style={sizeStyle(fitSize(total.toLocaleString('en-US'), { max: 38, min: 16, emPerChar: 0.64 }))}
           value={total}
         />
         <p className="voice">

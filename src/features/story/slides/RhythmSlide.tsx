@@ -47,7 +47,7 @@ export function RhythmSlide({ data }: RhythmSlideProps) {
         <p
           aria-hidden="true"
           className="rhythm__weekday"
-          style={sizeStyle(fitSize(headline, { max: 30, min: 12, emPerChar: 0.5 }))}
+          style={sizeStyle(fitSize(headline, { max: 20, min: 7, emPerChar: 0.7 }))}
         >
           <Rise i={2}>{headline}</Rise>
         </p>
@@ -86,7 +86,7 @@ export function RhythmSlide({ data }: RhythmSlideProps) {
         </p>
         <p
           className="slide__archetype-name"
-          style={sizeStyle(fitSize(longestWord(archetype.displayName), { max: 22, min: 9, emPerChar: 0.5 }))}
+          style={sizeStyle(fitSize(longestWord(archetype.displayName), { max: 13, min: 6, emPerChar: 0.7 }))}
         >
           <Rise i={10}>{archetype.displayName}</Rise>
         </p>

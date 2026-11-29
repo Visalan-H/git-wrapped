@@ -1,8 +1,7 @@
 import type { CSSProperties } from 'react';
 
 import type { WrappedResponseV1 } from '../../../../shared/contracts';
-import { languageColor, readableInk } from '../../../../shared/yearShape';
-import { fitSize } from '../art/fit';
+import { fitSize, sizeStyle } from '../art/fit';
 import { Rise } from '../art/type';
 import { foldSlivers, formatShare } from '../format';
 
@@ -28,14 +27,16 @@ export function CodeDnaSlide({ data }: CodeDnaSlideProps) {
     <div className="slide slide--code-dna">
       <div className="dna__intro">
         <h3 className="label">Languages in your public repos</h3>
-        <p className="voice">
-          <Rise i={1}>Mostly {top.name}, by weight of code.</Rise>
+        <p className="dna__lead" style={sizeStyle(fitSize(top.name, { max: 17, min: 7, emPerChar: 0.7 }))}>
+          <Rise i={1}>
+            <span className="dna__lead-intro">Mostly</span> <span className="dna__lead-name">{top.name}</span>
+            <span className="visually-hidden">,</span> <span className="dna__lead-outro">by weight of code.</span>
+          </Rise>
         </p>
       </div>
 
       <ul aria-label="Languages in your public repos" className="dna__strata">
         {bands.map((language, index) => {
-          const ground = languageColor(language.color, index);
           return (
             <li
               className="dna__band"
@@ -45,11 +46,9 @@ export function CodeDnaSlide({ data }: CodeDnaSlideProps) {
                   '--i': index,
                   '--p': language.percentage.toFixed(2),
                   '--size': Math.min(
-                    fitSize(language.name, { max: 30, min: 7, maxWidth: 62, emPerChar: 0.5 }),
-                    Math.max(8, language.percentage * 0.62),
+                    fitSize(language.name, { max: 12, min: 5, maxWidth: 62, emPerChar: 0.7 }),
+                    Math.max(5.5, 5 + language.percentage * 0.1),
                   ).toFixed(2),
-                  '--band': ground,
-                  '--band-ink': readableInk(ground),
                 } as CSSProperties
               }
             >

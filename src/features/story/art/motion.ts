@@ -34,8 +34,8 @@ export function useCountUp(
   target: number,
   options: { durationMs?: number; delayMs?: number } = {},
 ): { ref: RefObject<HTMLSpanElement | null>; initial: number } {
-  // Short enough that a screenshot a second in already shows the real number.
-  const { durationMs = 700, delayMs = 150 } = options;
+  // A slow count, so the number is felt arriving.
+  const { durationMs = 1300, delayMs = 250 } = options;
   const reduced = usePrefersReducedMotion();
   const ref = useRef<HTMLSpanElement>(null);
   const initial = reduced || target === 0 ? target : 0;
