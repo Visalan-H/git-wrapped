@@ -8,6 +8,7 @@ import {
   type WrappedResponseV1,
 } from '../../shared/contracts';
 import { PUBLIC_API_ERROR_MESSAGES } from '../../shared/constants';
+import { localDateString, windowForVisitorDate } from '../../shared/reportingWindow';
 
 /**
  * The browser is intentionally limited to application-owned endpoints. GitHub
@@ -68,10 +69,18 @@ export async function getWrappedReport(
     throw invalidUsernameError();
   }
 
+  const today = localDateString(new Date());
+  if (windowForVisitorDate(today) === null) {
+    throw new ApiClientError({
+      code: 'YEAR_NOT_STARTED',
+      message: PUBLIC_API_ERROR_MESSAGES.YEAR_NOT_STARTED,
+    });
+  }
+
   try {
     const response = await appApiClient.get<unknown>(
       `/wrapped/${encodeURIComponent(username)}`,
-      { signal: options.signal },
+      { signal: options.signal, params: { today } },
     );
     const parsed = wrappedResponseV1Schema.safeParse(response.data);
 

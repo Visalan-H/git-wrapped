@@ -26,6 +26,16 @@ afterEach(() => {
 });
 
 describe('ShareActions', () => {
+  it('asks for the card on the visitor date so it ends where the story does', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-18T12:00:00Z'));
+    vi.stubGlobal('navigator', { ...navigator, canShare: () => true, share: vi.fn() });
+    render(<ShareActions cardUrl={cardUrl} login="octo-user" publicUrl={publicUrl} />);
+
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/card/octo-user?today=2026-12-18'));
+    vi.useRealTimers();
+  });
+
   it('downloads the card as a blob with a sanitized filename', async () => {
     // jsdom attempts real navigation on <a>.click(); the download itself never navigates the page.
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
@@ -101,7 +111,7 @@ describe('ShareActions', () => {
 
     render(<ShareActions cardUrl={cardUrl} login="octo-user" publicUrl={publicUrl} />);
     // Let the prepared card settle, as it does while the finale is on screen.
-    await waitFor(() => expect(fetch).toHaveBeenCalledWith(cardUrl));
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith(expect.stringMatching(/^\/api\/card\/octo-user\?today=\d{4}-\d{2}-\d{2}$/)));
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     fireEvent.click(screen.getByRole('button', { name: 'Share' }));

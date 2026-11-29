@@ -3,6 +3,7 @@ import martianMonoUrl from '@fontsource-variable/martian-mono/files/martian-mono
 import instrumentSerifUrl from '@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2?url';
 
 import { CARD_HEIGHT, CARD_WIDTH } from '../../../shared/finaleCardSvg';
+import { localDateString } from '../../../shared/reportingWindow';
 
 const LOAD_TIMEOUT_MS = 6000;
 
@@ -113,11 +114,12 @@ async function loadCard(cardUrl: string): Promise<CardFile> {
 const preparedCards = new Map<string, Promise<CardFile>>();
 
 /**
- * Loads each card once per page. The share button prepares the file before
+ * Loads each card once per page, for the visitor's own date, so the card ends on the day the story does. The share button prepares the file before
  * the tap, because Safari refuses navigator.share once an await has used up
  * the tap's user activation. A failed load is forgotten so a retry can work.
  */
-export function prepareCard(cardUrl: string): Promise<CardFile> {
+export function prepareCard(baseUrl: string): Promise<CardFile> {
+  const cardUrl = `${baseUrl}${baseUrl.includes('?') ? '&' : '?'}today=${localDateString(new Date())}`;
   let pending = preparedCards.get(cardUrl);
   if (!pending) {
     pending = loadCard(cardUrl);

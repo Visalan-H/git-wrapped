@@ -31,6 +31,10 @@ export const publicApiErrorFixtures = {
     code: 'CONFIGURATION_ERROR',
     message: 'Git Wrapped is temporarily unavailable.',
   },
+  yearNotStarted: {
+    code: 'YEAR_NOT_STARTED',
+    message: 'The year has no complete day yet. Come back tomorrow.',
+  },
   unknownError: {
     code: 'UNKNOWN_ERROR',
     message: 'Something went wrong. Please try again.',

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import type { PublicApiError } from '../../../shared/contracts';
-import { PUBLIC_API_ERROR_MESSAGES } from '../../../shared/constants';
+import { PUBLIC_API_ERROR_MESSAGES, REPORTING_YEAR } from '../../../shared/constants';
 import { Button } from '../../components/ui/Button';
 import { productConfig } from '../../config/product';
 
@@ -29,6 +29,8 @@ function titleForCode(code: PublicApiError['code']): string {
       return 'Individual accounts only';
     case 'INVALID_USERNAME':
       return 'That username doesn’t look right';
+    case 'YEAR_NOT_STARTED':
+      return 'Your year starts tomorrow';
     case 'GITHUB_RATE_LIMITED':
     case 'REQUEST_RATE_LIMITED':
       return 'Too fast. Give it a moment';
@@ -64,10 +66,11 @@ export function ErrorState({ code, retryAfterSeconds, retry, username }: ErrorSt
   const isCorrectable = code === 'NOT_FOUND' || code === 'INVALID_USERNAME' || code === 'UNSUPPORTED_ACCOUNT_TYPE';
   const isRetryable = RETRYABLE_CODES.has(code);
   const isRateLimited = code === 'GITHUB_RATE_LIMITED' || code === 'REQUEST_RATE_LIMITED';
+  const isYearNotStarted = code === 'YEAR_NOT_STARTED';
   const showCountdown = isRateLimited && remaining !== undefined;
 
   return (
-    <main className={`state state--error state--${isCorrectable ? 'missing' : isRateLimited ? 'limited' : 'down'}`}>
+    <main className={`state state--error state--${isCorrectable || isYearNotStarted ? 'missing' : isRateLimited ? 'limited' : 'down'}`}>
       <p className="state__brand">
         <span>{productConfig.name}</span>
         <span>@{username}</span>
@@ -79,6 +82,8 @@ export function ErrorState({ code, retryAfterSeconds, retry, username }: ErrorSt
             {remaining}
             <span>sec</span>
           </p>
+        ) : isYearNotStarted ? (
+          <p className="error__handle error__handle--plain">Day one</p>
         ) : isCorrectable ? (
           <p className="error__handle">@{username}</p>
         ) : (
@@ -90,7 +95,9 @@ export function ErrorState({ code, retryAfterSeconds, retry, username }: ErrorSt
         <div aria-live="assertive" className="error__message" role="alert">
           <h1 className="state__title">{titleForCode(code)}</h1>
           <p className="state__voice">
-            {PUBLIC_API_ERROR_MESSAGES[code]}
+            {isYearNotStarted
+              ? `Today is day one of ${REPORTING_YEAR}. Your first full day of commits is done tomorrow, so come back then and your story will be waiting.`
+              : PUBLIC_API_ERROR_MESSAGES[code]}
             {retryAfterSeconds ? ` Try again in about ${retryAfterSeconds} seconds.` : null}
           </p>
         </div>
@@ -106,7 +113,7 @@ export function ErrorState({ code, retryAfterSeconds, retry, username }: ErrorSt
             </Button>
           ) : (
             <Button onClick={() => navigate('/')} tone="secondary">
-              Back to the start
+              {isYearNotStarted ? 'Back to the landing page' : 'Back to the start'}
             </Button>
           )}
         </div>

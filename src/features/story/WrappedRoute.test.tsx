@@ -7,6 +7,7 @@ import { appApiClient } from '../../lib/apiClient';
 import { WrappedRoute } from './WrappedRoute';
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
@@ -48,6 +49,21 @@ describe('WrappedRoute', () => {
       expect(screen.getByRole('heading', { name: /next commit starts the story/i })).toBeInTheDocument(),
     );
     expect(screen.getByRole('button', { name: /try another username/i })).toBeInTheDocument();
+  });
+
+  it('shows a kind day-one state on January 1 with no request and no story', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-01-01T12:00:00Z'));
+    const get = vi.spyOn(appApiClient, 'get');
+
+    renderWrappedRoute('atlas-coder');
+
+    return waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Your year starts tomorrow' })).toBeInTheDocument();
+      expect(screen.getByText(/Today is day one of 2026\. Your first full day of commits is done tomorrow/)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Back to the landing page' })).toBeInTheDocument();
+      expect(get).not.toHaveBeenCalled();
+    }).finally(() => vi.useRealTimers());
   });
 
   it('shows a not-found error with a correction action', async () => {
