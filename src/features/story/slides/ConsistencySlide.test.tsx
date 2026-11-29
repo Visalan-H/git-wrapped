@@ -29,8 +29,9 @@ describe('ConsistencySlide', () => {
       <ConsistencySlide data={buildWrappedFixture({ longestStreak: { days: 12, from: '2026-01-01', to: '2026-01-12' } })} />,
     );
 
-    const tall = container.querySelector('.consistency__grid--tall')!;
+    const tall = container.querySelector('.consistency__grid')!;
     expect(tall.querySelectorAll('.year-grid__cell')).toHaveLength(365);
     expect(tall.querySelectorAll('.year-grid__cell--run')).toHaveLength(12);
+    expect(container.querySelectorAll('.year-grid')).toHaveLength(1);
   });
 });

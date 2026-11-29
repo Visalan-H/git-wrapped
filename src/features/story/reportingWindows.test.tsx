@@ -88,10 +88,10 @@ describe.each(scenarios)('$name', (scenario) => {
   it('draws the days after the last covered day as future cells', () => {
     const { container } = render(<ConsistencySlide data={visitorData()} />);
 
-    expect(container.querySelectorAll('.consistency__grid--wide .year-grid__cell--future')).toHaveLength(
+    expect(container.querySelectorAll('.consistency__grid .year-grid__cell--future')).toHaveLength(
       scenario.futureDays,
     );
-    expect(container.querySelectorAll('.consistency__grid--wide .year-grid__cell')).toHaveLength(365);
+    expect(container.querySelectorAll('.consistency__grid .year-grid__cell')).toHaveLength(365);
   });
 
   it('keeps all twelve month initials on the card and styles the unstarted ones apart', () => {

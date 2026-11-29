@@ -1,9 +1,10 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 
 import type { WrappedResponseV1 } from '../../../../shared/contracts';
 import { fillYear } from '../../../../shared/yearShape';
 import { fitSize, sizeStyle } from '../art/fit';
 import { CountUp, Rise } from '../art/type';
+import { useStageLandscape } from '../art/useStageLandscape';
 import { YearGrid } from '../art/YearArt';
 
 export interface ConsistencySlideProps {
@@ -20,6 +21,8 @@ function shortDate(date: string): string {
 
 export function ConsistencySlide({ data }: ConsistencySlideProps) {
   const { longestStreak } = data;
+  const calendar = useRef<HTMLDivElement>(null);
+  const landscape = useStageLandscape(calendar);
   const days = useMemo(() => fillYear(data.calendar, data.reporting.year, data.reporting.through), [data.calendar, data.reporting.year, data.reporting.through]);
   const activeDays = days.filter((day) => !day.future && day.count > 0).length;
   const run =
@@ -53,9 +56,8 @@ export function ConsistencySlide({ data }: ConsistencySlideProps) {
         )}
       </div>
 
-      <div className="consistency__calendar">
-        <YearGrid className="consistency__grid consistency__grid--tall" days={days} highlight={run} weeksPerBlock={27} />
-        <YearGrid className="consistency__grid consistency__grid--wide" days={days} highlight={run} weeksPerBlock={54} />
+      <div className="consistency__calendar" ref={calendar}>
+        <YearGrid className="consistency__grid" days={days} highlight={run} weeksPerBlock={landscape ? 54 : 27} />
         <p className="label">
           {activeDays} active day{activeDays === 1 ? '' : 's'} on the calendar
         </p>
