@@ -1,4 +1,5 @@
 import type { WrappedResponseV1 } from '../../shared/contracts.js';
+import { windowForVisitorDate } from '../../shared/reportingWindow.js';
 
 export const REPORTING_FROM = '2026-01-01T00:00:00.000Z';
 export const REPORTING_TO = '2026-12-31T23:59:59.000Z';
@@ -120,4 +121,11 @@ export function buildWrappedFixture(
   };
 
   return { ...fixture, ...overrides };
+}
+
+/** A report as the server builds it for a visitor whose local date is `today`. */
+export function buildWrappedFixtureForToday(today: string): WrappedResponseV1 {
+  const reporting = windowForVisitorDate(today);
+  if (!reporting) throw new Error(`No complete day yet on ${today}`);
+  return buildWrappedFixture({ reporting });
 }
