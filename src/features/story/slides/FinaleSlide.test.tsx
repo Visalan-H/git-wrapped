@@ -10,7 +10,7 @@ describe('FinaleSlide', () => {
     render(<FinaleSlide data={buildWrappedFixture({ totals: { ...buildWrappedFixture().totals, contributions: 500 } })} />);
 
     expect(screen.getByText('500')).toBeInTheDocument();
-    expect(screen.getByText('The Builder')).toBeInTheDocument();
+    expect(screen.getAllByText('The Builder').length).toBeGreaterThan(0);
   });
 
   it('renders correctly with zero badges', () => {

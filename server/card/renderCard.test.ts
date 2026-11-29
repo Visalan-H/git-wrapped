@@ -16,8 +16,8 @@ describe('renderFinaleCardSvg', () => {
     const svg = renderFinaleCardSvg(buildFinaleCardModel(buildWrappedFixture()));
 
     expect(svg).toContain('>42<');
-    expect(svg).toContain('THE BUILDER');
-    expect(svg).toContain('ATLAS CODER');
+    expect(svg).toContain('The Builder');
+    expect(svg).toContain('Atlas Coder');
     expect(svg).toContain('public contributions in 2026');
   });
 
@@ -31,11 +31,11 @@ describe('renderFinaleCardSvg', () => {
 
   it('renders with zero badges and with two badges', () => {
     const base = buildFinaleCardModel(buildWrappedFixture({ badges: [] }));
-    expect(renderFinaleCardSvg(base)).not.toContain('SHIP IT');
+    expect(renderFinaleCardSvg(base)).not.toContain('Ship It');
 
     const withBadges = renderFinaleCardSvg({ ...base, badgeLabels: ['Ship It', 'Polyglot'] });
-    expect(withBadges).toContain('SHIP IT');
-    expect(withBadges).toContain('POLYGLOT');
+    expect(withBadges).toContain('Ship It');
+    expect(withBadges).toContain('Polyglot');
   });
 
   it('draws the year as one bar per calendar week', () => {
@@ -43,7 +43,7 @@ describe('renderFinaleCardSvg', () => {
     const svg = renderFinaleCardSvg(model);
 
     expect(model.weeklyContributions.length).toBeGreaterThanOrEqual(53);
-    expect(svg.match(/fill="#ff4b1f"/g)).toHaveLength(model.weeklyContributions.filter((week) => week > 0).length);
+    expect(svg.match(/data-week=/g)).toHaveLength(model.weeklyContributions.length);
   });
 
   it('pins display lines to a measure so a fallback font cannot overflow the card', () => {
@@ -51,12 +51,12 @@ describe('renderFinaleCardSvg', () => {
     const lengths = [...renderFinaleCardSvg(model).matchAll(/textLength="(\d+)"/g)].map((match) => Number(match[1]));
 
     expect(lengths.length).toBeGreaterThanOrEqual(3);
-    expect(Math.max(...lengths)).toBeLessThanOrEqual(1080 - 64 * 2 + 8);
+    expect(Math.max(...lengths)).toBeLessThanOrEqual(1080 - 72 * 2 + 8);
   });
 
   it('prints the language mix along the bottom edge and survives an account with none', () => {
     const model = buildFinaleCardModel(buildWrappedFixture());
-    expect(renderFinaleCardSvg(model)).toContain('TYPESCRIPT 75%');
+    expect(renderFinaleCardSvg(model)).toContain('TypeScript 75%');
     expect(renderFinaleCardSvg({ ...model, languages: [] })).toContain('</svg>');
   });
 

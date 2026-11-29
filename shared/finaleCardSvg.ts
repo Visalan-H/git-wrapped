@@ -1,19 +1,20 @@
 import type { FinaleCardModel } from './finaleCardModel.js';
-import { readableInk } from './yearShape.js';
 
 export const CARD_WIDTH = 1080;
 export const CARD_HEIGHT = 1350;
 
-const INK = '#141414';
-const PAPER = '#f3eee2';
-const VERMILION = '#ff4b1f';
-const MARGIN = 64;
+const INK = '#000000';
+const PAPER = '#ffffff';
+const BLUE = '#1d3fff';
+const GREY = '#666666';
+const MARGIN = 72;
 const INNER = CARD_WIDTH - MARGIN * 2;
 
-/** Font stacks match the story. The fallbacks keep a standalone file legible. */
-const DISPLAY = "'Archivo Variable', Archivo, 'Arial Narrow', 'Helvetica Neue', Arial, sans-serif";
-const MONO = "'Martian Mono Variable', 'Martian Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace";
-const VOICE = "'Instrument Serif', 'Iowan Old Style', Georgia, 'Times New Roman', serif";
+/** The card is Archivo throughout: width and weight carry the hierarchy. The fallbacks keep a standalone file legible. */
+const DISPLAY = "'Archivo Variable', Archivo, 'Helvetica Neue', Arial, sans-serif";
+
+/** Language bands run from ink through blue to greys, so the strip stays inside the two-colour card. */
+const BAND_FILLS = [INK, BLUE, '#666666', '#a6a6a6', '#d0d0d0', '#e8e8e8'] as const;
 
 /** Escapes text for safe interpolation into SVG/XML content and attributes. */
 export function escapeXml(value: string): string {
@@ -37,17 +38,24 @@ function displayText(options: {
   maxWidth: number;
   emPerChar: number;
   fill?: string;
-  anchor?: 'start' | 'end';
+  weight?: number;
 }): string {
-  const { text, x, y, size, maxWidth, emPerChar, fill = INK, anchor = 'start' } = options;
+  const { text, x, y, size, maxWidth, emPerChar, fill = INK, weight = 200 } = options;
   const natural = text.length * size * emPerChar;
   const width = Math.round(Math.min(natural, maxWidth));
-  return `<text x="${x}" y="${y}" font-family="${DISPLAY}" font-size="${size}" font-weight="900" font-stretch="62%" style="font-stretch:62%" text-anchor="${anchor}" fill="${fill}" textLength="${width}" lengthAdjust="spacingAndGlyphs">${escapeXml(text)}</text>`;
+  return `<text x="${x}" y="${y}" font-family="${DISPLAY}" font-size="${size}" font-weight="${weight}" font-stretch="125%" style="font-stretch:125%" letter-spacing="${(-size * 0.03).toFixed(1)}" fill="${fill}" textLength="${width}" lengthAdjust="spacingAndGlyphs">${escapeXml(text)}</text>`;
 }
 
-function mono(text: string, x: number, y: number, size: number, options: { fill?: string; anchor?: 'start' | 'end' } = {}): string {
-  const { fill = INK, anchor = 'start' } = options;
-  return `<text x="${x}" y="${y}" font-family="${MONO}" font-size="${size}" font-weight="500" letter-spacing="${(size * 0.06).toFixed(1)}" text-anchor="${anchor}" fill="${fill}">${escapeXml(text.toUpperCase())}</text>`;
+function plain(
+  text: string,
+  x: number,
+  y: number,
+  size: number,
+  options: { fill?: string; anchor?: 'start' | 'end'; weight?: number; maxWidth?: number } = {},
+): string {
+  const { fill = INK, anchor = 'start', weight = 400, maxWidth } = options;
+  const fit = maxWidth && text.length * size * 0.52 > maxWidth ? ` textLength="${maxWidth}" lengthAdjust="spacingAndGlyphs"` : '';
+  return `<text x="${x}" y="${y}" font-family="${DISPLAY}" font-size="${size}" font-weight="${weight}" text-anchor="${anchor}" fill="${fill}"${fit}>${escapeXml(text)}</text>`;
 }
 
 function avatarMarkup(model: FinaleCardModel, x: number, y: number, size: number): string {
@@ -55,13 +63,12 @@ function avatarMarkup(model: FinaleCardModel, x: number, y: number, size: number
   // The initial sits under the photo, so a missing or blocked image still leaves a finished tile.
   const tile = `
     <rect x="${x}" y="${y}" width="${size}" height="${size}" fill="${INK}" />
-    <text x="${x + size / 2}" y="${y + size / 2}" font-family="${DISPLAY}" font-size="${Math.round(size * 0.62)}" font-weight="900" font-stretch="62%" style="font-stretch:62%" text-anchor="middle" dominant-baseline="central" fill="${PAPER}">${initial}</text>`;
+    <text x="${x + size / 2}" y="${y + size / 2}" font-family="${DISPLAY}" font-size="${Math.round(size * 0.55)}" font-weight="300" font-stretch="125%" style="font-stretch:125%" text-anchor="middle" dominant-baseline="central" fill="${PAPER}">${initial}</text>`;
 
   if (!model.avatarUrl) return tile;
 
   return `${tile}
-    <image href="${escapeXml(model.avatarUrl)}" x="${x}" y="${y}" width="${size}" height="${size}" preserveAspectRatio="xMidYMid slice" filter="url(#card-ink)" />
-    <rect x="${x}" y="${y}" width="${size}" height="${size}" fill="none" stroke="${INK}" stroke-width="6" />`;
+    <image href="${escapeXml(model.avatarUrl)}" x="${x}" y="${y}" width="${size}" height="${size}" preserveAspectRatio="xMidYMid slice" filter="url(#card-ink)" />`;
 }
 
 const MONTH_INITIALS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
@@ -77,57 +84,49 @@ function yearMarkup(model: FinaleCardModel, top: number, height: number): string
   const bars = weeks
     .map((total, index) => {
       const x = (MARGIN + index * pitch).toFixed(1);
+      // Weeks that have not happened are dashed outlines, never empty bars.
       if (model.futureWeeks[index]) {
-        return `<rect x="${Number(x) + 1}" y="${baseline - 11}" width="${Math.max(1, barWidth - 2)}" height="10" fill="none" stroke="${INK}" stroke-width="2" stroke-dasharray="3 3" data-future="true" />`;
+        return `<rect data-week="${index}" x="${Number(x) + 1}" y="${baseline - 11}" width="${Math.max(1, barWidth - 2)}" height="10" fill="none" stroke="${GREY}" stroke-width="2" stroke-dasharray="3 3" data-future="true" />`;
       }
-      const barHeight = total === 0 ? 6 : Math.round(14 + Math.sqrt(total / max) * (height - 14));
-      return `<rect x="${x}" y="${baseline - barHeight}" width="${barWidth}" height="${barHeight}" fill="${total === 0 ? INK : VERMILION}" />`;
+      const barHeight = total === 0 ? 4 : Math.round(12 + Math.sqrt(total / max) * (height - 12));
+      const fill = total === max && total > 0 ? BLUE : INK;
+      return `<rect data-week="${index}" x="${x}" y="${baseline - barHeight}" width="${barWidth}" height="${barHeight}" fill="${total === 0 ? '#d0d0d0' : fill}" />`;
     })
     .join('');
 
   const months = MONTH_INITIALS.map((initial, index) => {
-    const text = mono(initial, Math.round(MARGIN + (index + 0.5) * (INNER / 12)), baseline + 38, 20, {
-      fill: model.futureMonths[index] ? '#8a857a' : INK,
-    });
-    return model.futureMonths[index] ? text.replace('<text ', '<text data-future="true" ') : text;
+    const text = plain(initial, Math.round(MARGIN + (index + 0.5) * (INNER / 12)), baseline + 40, 20, {
+      fill: GREY,
+      anchor: 'start',
+      weight: 500,
+    }).replace('text-anchor="start"', 'text-anchor="middle"');
+    return model.futureMonths[index] ? text.replace('<text ', '<text data-future="true" opacity="0.55" ') : text;
   }).join('');
 
   return `${bars}
-    <rect x="${MARGIN}" y="${baseline}" width="${INNER}" height="6" fill="${INK}" />
     ${months}`;
 }
 
-function tagsMarkup(labels: readonly string[], y: number): string {
-  let x = MARGIN;
-  return labels
-    .map((label) => {
-      const text = label.toUpperCase();
-      const width = Math.round(text.length * 17.5 + 44);
-      if (x + width > CARD_WIDTH - MARGIN) return '';
-      const tag = `<rect x="${x + 2}" y="${y + 2}" width="${width - 4}" height="52" fill="none" stroke="${INK}" stroke-width="4" />${mono(label, x + 22, y + 37, 22)}`;
-      x += width + 14;
-      return tag;
-    })
-    .join('');
-}
-
-function languageEdge(model: FinaleCardModel, y: number, height: number): string {
+function languageStrip(model: FinaleCardModel, y: number, height: number): string {
   const total = model.languages.reduce((sum, language) => sum + language.percentage, 0);
-  if (total <= 0) return `<rect x="0" y="${y}" width="${CARD_WIDTH}" height="${height}" fill="${INK}" />`;
+  if (total <= 0) return `<rect x="${MARGIN}" y="${y}" width="${INNER}" height="${height}" fill="${INK}" />`;
 
-  let x = 0;
-  return model.languages
+  let x = MARGIN;
+  const bands = model.languages
     .map((language, index) => {
       const isLast = index === model.languages.length - 1;
-      const width = isLast ? CARD_WIDTH - x : Math.round((language.percentage / total) * CARD_WIDTH);
-      const band = `<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="${escapeXml(language.color)}" />`;
-      const label = `${language.name} ${Math.round(language.percentage)}%`;
-      const fits = width > label.length * 15 + 36;
-      const text = fits ? mono(label, x + 18, y + height / 2 + 7, 19, { fill: readableInk(language.color) }) : '';
+      const width = isLast ? MARGIN + INNER - x : Math.round((language.percentage / total) * INNER);
+      const band = `<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="${BAND_FILLS[index % BAND_FILLS.length]}" />`;
       x += width;
-      return band + text;
+      return band;
     })
     .join('');
+
+  const legend = model.languages
+    .slice(0, 3)
+    .map((language) => `${language.name} ${Math.round(language.percentage)}%`)
+    .join('   ');
+  return `${bands}${plain(legend, MARGIN, y + height + 44, 28, { fill: GREY, weight: 450, maxWidth: INNER })}`;
 }
 
 /**
@@ -140,44 +139,39 @@ export function renderFinaleCardSvg(model: FinaleCardModel): string {
   const period = model.isYearToDate ? model.reportingLabel : String(model.year);
   const span = model.isYearToDate ? model.reportingLabel : `in ${model.year}`;
   const streak = model.longestStreakDays > 0 ? [`${model.longestStreakDays}-day streak`] : [];
-  const tags = [...streak, ...model.badgeLabels.slice(0, 2)];
-  const name = model.displayName.toUpperCase();
+  const tags = [...streak, ...model.badgeLabels.slice(0, 2)].join('  /  ');
   const totalLine =
     model.privateContributions > 0
       ? `contributions ${span}, ${model.privateContributions.toLocaleString('en-US')} private`
       : `public contributions ${span}`;
-  // The serif runs about 0.42em per character; a long line is squeezed to fit instead of overflowing.
-  const totalLineFit =
-    totalLine.length * 56 * 0.42 > INNER ? ` textLength="${INNER}" lengthAdjust="spacingAndGlyphs"` : '';
+  // The widest face runs about 0.64em per digit. The size follows the length, so the numeral is never squeezed.
+  const totalSize = Math.round(Math.min(380, INNER / (Math.max(1, total.length) * 0.62)));
+  const nameSize = 60;
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${CARD_WIDTH}" height="${CARD_HEIGHT}" viewBox="0 0 ${CARD_WIDTH} ${CARD_HEIGHT}" font-family="${DISPLAY}">
     <defs>
       <filter id="card-ink" color-interpolation-filters="sRGB">
         <feColorMatrix type="saturate" values="0" />
-        <feComponentTransfer><feFuncR type="linear" slope="1.15" intercept="-0.04" /><feFuncG type="linear" slope="1.15" intercept="-0.04" /><feFuncB type="linear" slope="1.15" intercept="-0.04" /></feComponentTransfer>
       </filter>
     </defs>
     <rect width="${CARD_WIDTH}" height="${CARD_HEIGHT}" fill="${PAPER}" />
 
-    ${mono(model.productName, MARGIN, 98, 26)}
-    ${mono(period, CARD_WIDTH - MARGIN, 98, 26, { anchor: 'end' })}
-    <rect x="${MARGIN}" y="124" width="${INNER}" height="6" fill="${INK}" />
+    ${plain(model.productName, MARGIN, 108, 28, { weight: 600 })}
+    ${plain(period, CARD_WIDTH - MARGIN, 108, 28, { anchor: 'end', fill: GREY, weight: 450 })}
 
-    ${avatarMarkup(model, MARGIN, 166, 150)}
-    ${displayText({ text: name, x: MARGIN + 178, y: 262, size: 104, maxWidth: INNER - 178, emPerChar: 0.47 })}
-    ${mono(`@${model.login}`, MARGIN + 180, 306, 24)}
+    ${avatarMarkup(model, MARGIN, 190, 112)}
+    ${displayText({ text: model.displayName, x: MARGIN + 144, y: 252, size: nameSize, maxWidth: INNER - 144, emPerChar: 0.6, weight: 300 })}
+    ${plain(`@${model.login}`, MARGIN + 146, 292, 28, { fill: GREY, weight: 450 })}
 
-    ${displayText({ text: total, x: MARGIN - 8, y: 688, size: 440, maxWidth: INNER + 8, emPerChar: 0.44 })}
-    <text x="${MARGIN}" y="852" font-family="${VOICE}" font-style="italic" font-size="56" fill="${INK}"${totalLineFit}>${escapeXml(totalLine)}</text>
+    ${displayText({ text: total, x: MARGIN - 8, y: 340 + totalSize * 0.78, size: totalSize, maxWidth: INNER + 8, emPerChar: 0.62, fill: BLUE })}
+    ${plain(totalLine, MARGIN, 340 + totalSize * 0.78 + 64, 36, { fill: GREY, weight: 350, maxWidth: INNER })}
 
-    ${yearMarkup(model, 888, 108)}
+    ${yearMarkup(model, 800, 150)}
 
-    <rect x="${MARGIN}" y="1062" width="${INNER}" height="132" fill="${INK}" />
-    ${mono('Archetype', CARD_WIDTH - MARGIN - 24, 1100, 18, { fill: PAPER, anchor: 'end' })}
-    ${displayText({ text: model.archetypeDisplayName.toUpperCase(), x: MARGIN + 26, y: 1166, size: 104, maxWidth: INNER - 220, emPerChar: 0.47, fill: PAPER })}
+    ${plain('Archetype', MARGIN, 1062, 28, { fill: GREY, weight: 450 })}
+    ${displayText({ text: model.archetypeDisplayName, x: MARGIN - 3, y: 1148, size: 84, maxWidth: INNER, emPerChar: 0.6, weight: 200 })}
+    ${tags ? plain(tags, MARGIN, 1196, 28, { fill: INK, weight: 450, maxWidth: INNER }) : ''}
 
-    ${tagsMarkup(tags, 1216)}
-
-    ${languageEdge(model, 1298, 52)}
+    ${languageStrip(model, 1246, 14)}
   </svg>`;
 }
