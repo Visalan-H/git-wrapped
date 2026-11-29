@@ -43,7 +43,7 @@ describe('renderFinaleCardSvg', () => {
     const svg = renderFinaleCardSvg(model);
 
     expect(model.weeklyContributions.length).toBeGreaterThanOrEqual(53);
-    expect(svg.match(/fill="#ff4b1f"/g)).toHaveLength(model.weeklyContributions.filter((week) => week > 0).length);
+    expect(svg.match(/data-active="true"/g)).toHaveLength(model.weeklyContributions.filter((week) => week > 0).length);
   });
 
   it('pins display lines to a measure so a fallback font cannot overflow the card', () => {
