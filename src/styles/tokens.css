@@ -1,25 +1,24 @@
 :root {
-  /* The ink set. Every surface is one flat ground and one ink, like a two-colour print. */
-  --paper: #f3eee2;
-  --black: #141414;
-  --vermilion: #ff4b1f;
-  --vermilion-ink: #160b07;
-  --cobalt: #1b2a9c;
-  --forest: #0e3b2e;
-  --sun: #ffd84a;
-  --pink: #f2b8c6;
-  --burgundy: #5a0f2e;
+  color-scheme: light;
 
-  --ground: var(--paper);
+  /* Five flat colours. Every slide is one block of one of them, with one ink. */
+  --red: #e3201b;
+  --sun: #ffd21f;
+  --blue: #1226a8;
+  --white: #fffdf8;
+  --black: #0b0b10;
+
+  --ground: var(--white);
   --ink: var(--black);
-  --accent: var(--vermilion);
+  --accent: var(--red);
 
   --font-display: 'Archivo Variable', 'Arial Narrow', 'Helvetica Neue', Arial, sans-serif;
-  --font-voice: 'Instrument Serif', 'Iowan Old Style', Georgia, serif;
-  --font-code: 'Martian Mono Variable', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --font-voice: var(--font-display);
+  --font-code: var(--font-display);
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-swap: cubic-bezier(0.77, 0, 0.18, 1);
+  --ease-slam: cubic-bezier(0.2, 0.9, 0.2, 1);
   --ease-settle: cubic-bezier(0.34, 1.4, 0.64, 1);
 
   --tap: 44px;

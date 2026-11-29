@@ -68,6 +68,7 @@ a {
   border: 3px solid var(--ink);
   border-radius: 0;
   background: transparent;
+  touch-action: manipulation;
   color: var(--ink);
   font: inherit;
   font-family: var(--font-display);
