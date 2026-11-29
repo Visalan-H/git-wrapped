@@ -22,7 +22,15 @@ export function Avatar({ src, name, alt = '', className = '' }: AvatarProps) {
 
   return (
     <div className={classes}>
-      <img alt={alt} aria-hidden={alt ? undefined : true} onError={() => setFailed(true)} src={src} />
+      <img
+        alt={alt}
+        aria-hidden={alt ? undefined : true}
+        decoding="async"
+        height={220}
+        onError={() => setFailed(true)}
+        src={src}
+        width={220}
+      />
     </div>
   );
 }
