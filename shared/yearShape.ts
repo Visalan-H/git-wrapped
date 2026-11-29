@@ -84,7 +84,7 @@ export function intensityLevel(count: number, max: number): 0 | 1 | 2 | 3 | 4 {
 const HEX_COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
 
 /** Inks used when a language has no usable colour of its own. */
-export const FALLBACK_LANGUAGE_COLORS = ['#ff4b1f', '#ffd84a', '#f2b8c6', '#8fb8ff', '#b9e3c6', '#f3eee2'] as const;
+export const FALLBACK_LANGUAGE_COLORS = ['#e3201b', '#ffd21f', '#fffdf8', '#8fa2ff', '#0b0b10', '#ff8f3d'] as const;
 
 /** Returns a safe hex colour for a language, falling back to the house inks by rank. */
 export function languageColor(color: string | null, index: number): string {

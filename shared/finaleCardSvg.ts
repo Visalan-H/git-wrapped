@@ -4,16 +4,16 @@ import { readableInk } from './yearShape.js';
 export const CARD_WIDTH = 1080;
 export const CARD_HEIGHT = 1350;
 
-const INK = '#141414';
-const PAPER = '#f3eee2';
-const VERMILION = '#ff4b1f';
+const INK = '#0b0b10';
+const PAPER = '#fffdf8';
+const SUN = '#ffd21f';
+const BLUE = '#1226a8';
+const VERMILION = '#e3201b';
 const MARGIN = 64;
 const INNER = CARD_WIDTH - MARGIN * 2;
 
 /** Font stacks match the story. The fallbacks keep a standalone file legible. */
 const DISPLAY = "'Archivo Variable', Archivo, 'Arial Narrow', 'Helvetica Neue', Arial, sans-serif";
-const MONO = "'Martian Mono Variable', 'Martian Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace";
-const VOICE = "'Instrument Serif', 'Iowan Old Style', Georgia, 'Times New Roman', serif";
 
 /** Escapes text for safe interpolation into SVG/XML content and attributes. */
 export function escapeXml(value: string): string {
@@ -47,7 +47,7 @@ function displayText(options: {
 
 function mono(text: string, x: number, y: number, size: number, options: { fill?: string; anchor?: 'start' | 'end' } = {}): string {
   const { fill = INK, anchor = 'start' } = options;
-  return `<text x="${x}" y="${y}" font-family="${MONO}" font-size="${size}" font-weight="500" letter-spacing="${(size * 0.06).toFixed(1)}" text-anchor="${anchor}" fill="${fill}">${escapeXml(text.toUpperCase())}</text>`;
+  return `<text x="${x}" y="${y}" font-family="${DISPLAY}" font-size="${size}" font-weight="800" letter-spacing="${(size * 0.04).toFixed(1)}" text-anchor="${anchor}" fill="${fill}">${escapeXml(text.toUpperCase())}</text>`;
 }
 
 function avatarMarkup(model: FinaleCardModel, x: number, y: number, size: number): string {
@@ -87,7 +87,7 @@ function yearMarkup(model: FinaleCardModel, top: number, height: number): string
 
   const months = MONTH_INITIALS.map((initial, index) => {
     const text = mono(initial, Math.round(MARGIN + (index + 0.5) * (INNER / 12)), baseline + 38, 20, {
-      fill: model.futureMonths[index] ? '#8a857a' : INK,
+      fill: model.futureMonths[index] ? '#7a6710' : INK,
     });
     return model.futureMonths[index] ? text.replace('<text ', '<text data-future="true" ') : text;
   }).join('');
@@ -146,9 +146,9 @@ export function renderFinaleCardSvg(model: FinaleCardModel): string {
     model.privateContributions > 0
       ? `contributions ${span}, ${model.privateContributions.toLocaleString('en-US')} private`
       : `public contributions ${span}`;
-  // The serif runs about 0.42em per character; a long line is squeezed to fit instead of overflowing.
+  // The face runs about 0.5em per character; a long line is squeezed to fit instead of overflowing.
   const totalLineFit =
-    totalLine.length * 56 * 0.42 > INNER ? ` textLength="${INNER}" lengthAdjust="spacingAndGlyphs"` : '';
+    totalLine.length * 56 * 0.5 > INNER ? ` textLength="${INNER}" lengthAdjust="spacingAndGlyphs"` : '';
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${CARD_WIDTH}" height="${CARD_HEIGHT}" viewBox="0 0 ${CARD_WIDTH} ${CARD_HEIGHT}" font-family="${DISPLAY}">
     <defs>
@@ -157,7 +157,7 @@ export function renderFinaleCardSvg(model: FinaleCardModel): string {
         <feComponentTransfer><feFuncR type="linear" slope="1.15" intercept="-0.04" /><feFuncG type="linear" slope="1.15" intercept="-0.04" /><feFuncB type="linear" slope="1.15" intercept="-0.04" /></feComponentTransfer>
       </filter>
     </defs>
-    <rect width="${CARD_WIDTH}" height="${CARD_HEIGHT}" fill="${PAPER}" />
+    <rect width="${CARD_WIDTH}" height="${CARD_HEIGHT}" fill="${SUN}" />
 
     ${mono(model.productName, MARGIN, 98, 26)}
     ${mono(period, CARD_WIDTH - MARGIN, 98, 26, { anchor: 'end' })}
@@ -168,11 +168,11 @@ export function renderFinaleCardSvg(model: FinaleCardModel): string {
     ${mono(`@${model.login}`, MARGIN + 180, 306, 24)}
 
     ${displayText({ text: total, x: MARGIN - 8, y: 688, size: 440, maxWidth: INNER + 8, emPerChar: 0.44 })}
-    <text x="${MARGIN}" y="852" font-family="${VOICE}" font-style="italic" font-size="56" fill="${INK}"${totalLineFit}>${escapeXml(totalLine)}</text>
+    <text x="${MARGIN}" y="852" font-family="${DISPLAY}" font-stretch="85%" style="font-stretch:85%" font-weight="800" font-size="56" fill="${INK}"${totalLineFit}>${escapeXml(totalLine)}</text>
 
     ${yearMarkup(model, 888, 108)}
 
-    <rect x="${MARGIN}" y="1062" width="${INNER}" height="132" fill="${INK}" />
+    <rect x="${MARGIN}" y="1062" width="${INNER}" height="132" fill="${BLUE}" />
     ${mono('Archetype', CARD_WIDTH - MARGIN - 24, 1100, 18, { fill: PAPER, anchor: 'end' })}
     ${displayText({ text: model.archetypeDisplayName.toUpperCase(), x: MARGIN + 26, y: 1166, size: 104, maxWidth: INNER - 220, emPerChar: 0.47, fill: PAPER })}
 

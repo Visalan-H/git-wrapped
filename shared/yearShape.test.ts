@@ -78,14 +78,14 @@ describe('year shape helpers', () => {
 
 describe('slide colour pairs', () => {
   const pairs: Record<string, [string, string]> = {
-    opening: ['#ff4b1f', '#160b07'],
-    glance: ['#f3eee2', '#1b2a9c'],
-    momentum: ['#0e3b2e', '#ffd84a'],
-    consistency: ['#f2b8c6', '#5a0f2e'],
-    rhythm: ['#1b2a9c', '#f3eee2'],
-    rhythmAccent: ['#1b2a9c', '#f2b8c6'],
-    codeDna: ['#141414', '#f3eee2'],
-    projects: ['#ffd84a', '#141414'],
+    opening: ['#e3201b', '#fffdf8'],
+    glance: ['#ffd21f', '#1226a8'],
+    momentum: ['#1226a8', '#fffdf8'],
+    consistency: ['#fffdf8', '#1226a8'],
+    rhythm: ['#e3201b', '#fffdf8'],
+    codeDna: ['#1226a8', '#fffdf8'],
+    projects: ['#ffd21f', '#0b0b10'],
+    finale: ['#e3201b', '#fffdf8'],
   };
 
   it.each(Object.entries(pairs))('%s meets WCAG AA for body text', (_name, [ground, ink]) => {
