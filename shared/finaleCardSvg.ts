@@ -102,9 +102,9 @@ function tagsMarkup(labels: readonly string[], y: number): string {
   return labels
     .map((label) => {
       const text = label.toUpperCase();
-      const width = Math.round(text.length * 17.5 + 44);
+      const width = Math.round(text.length * 23 + 48);
       if (x + width > CARD_WIDTH - MARGIN) return '';
-      const tag = `<rect x="${x + 2}" y="${y + 2}" width="${width - 4}" height="52" fill="none" stroke="${INK}" stroke-width="4" />${mono(label, x + 22, y + 37, 22)}`;
+      const tag = `<rect x="${x + 2}" y="${y + 2}" width="${width - 4}" height="64" fill="none" stroke="${INK}" stroke-width="4" />${mono(label, x + 24, y + 45, 28)}`;
       x += width + 14;
       return tag;
     })
@@ -122,8 +122,8 @@ function languageEdge(model: FinaleCardModel, y: number, height: number): string
       const width = isLast ? CARD_WIDTH - x : Math.round((language.percentage / total) * CARD_WIDTH);
       const band = `<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="${escapeXml(language.color)}" />`;
       const label = `${language.name} ${Math.round(language.percentage)}%`;
-      const fits = width > label.length * 15 + 36;
-      const text = fits ? mono(label, x + 18, y + height / 2 + 7, 19, { fill: readableInk(language.color) }) : '';
+      const fits = width > label.length * 21 + 36;
+      const text = fits ? mono(label, x + 18, y + height / 2 + 9, 26, { fill: readableInk(language.color) }) : '';
       x += width;
       return band + text;
     })
@@ -176,8 +176,8 @@ export function renderFinaleCardSvg(model: FinaleCardModel): string {
     ${mono('Archetype', CARD_WIDTH - MARGIN - 24, 1100, 18, { fill: PAPER, anchor: 'end' })}
     ${displayText({ text: model.archetypeDisplayName.toUpperCase(), x: MARGIN + 26, y: 1166, size: 104, maxWidth: INNER - 220, emPerChar: 0.47, fill: PAPER })}
 
-    ${tagsMarkup(tags, 1216)}
+    ${tagsMarkup(tags, 1204)}
 
-    ${languageEdge(model, 1298, 52)}
+    ${languageEdge(model, 1286, 64)}
   </svg>`;
 }

@@ -651,23 +651,23 @@
 }
 
 .year-grid__cell {
-  fill: color-mix(in srgb, var(--ink) 9%, var(--ground));
+  fill: color-mix(in srgb, var(--ink) 6%, var(--ground));
 }
 
 .year-grid__cell--l1 {
-  fill: color-mix(in srgb, var(--ink) 24%, var(--ground));
+  fill: color-mix(in srgb, var(--ink) 34%, var(--ground));
 }
 
 .year-grid__cell--l2 {
-  fill: color-mix(in srgb, var(--ink) 36%, var(--ground));
+  fill: color-mix(in srgb, var(--ink) 52%, var(--ground));
 }
 
 .year-grid__cell--l3 {
-  fill: color-mix(in srgb, var(--ink) 48%, var(--ground));
+  fill: color-mix(in srgb, var(--ink) 70%, var(--ground));
 }
 
 .year-grid__cell--l4 {
-  fill: color-mix(in srgb, var(--ink) 60%, var(--ground));
+  fill: color-mix(in srgb, var(--ink) 90%, var(--ground));
 }
 
 .year-grid__cell--future {
@@ -785,7 +785,7 @@
   grid-column: 1 / -1;
   height: calc(8.5 * var(--u));
   margin-top: calc(1.4 * var(--u));
-  background: color-mix(in srgb, var(--ink) 14%, var(--ground));
+  background: color-mix(in srgb, var(--ink) 30%, var(--ground));
 }
 
 .glance__bar::after {
@@ -946,14 +946,14 @@
   gap: calc(1.6 * var(--u));
   align-items: center;
   justify-content: flex-end;
-  height: calc(34 * var(--u));
+  height: calc(80 * var(--u));
 }
 
 .rhythm__disc {
   flex: none;
   width: calc(9.4 * var(--u));
   /* A capsule per weekday: a dot on a quiet day, a tall pill on a busy one. */
-  height: calc(9.4 * var(--u) + var(--scale) * 20 * var(--u));
+  height: calc(9.4 * var(--u) + var(--scale) * 66 * var(--u));
   border: calc(0.8 * var(--u)) solid var(--ink);
   border-radius: 0;
   transform-origin: center bottom;
@@ -980,18 +980,18 @@
 }
 
 .rhythm__archetype {
-  margin-top: auto;
-  padding-top: calc(3.6 * var(--u));
+  margin-top: calc(5 * var(--u));
+  padding-top: calc(3 * var(--u));
   border-top: calc(0.7 * var(--u)) solid var(--ink);
 }
 
 .rhythm__archetype .slide__archetype-name {
-  margin-top: calc(2.4 * var(--u));
+  margin-top: calc(1.2 * var(--u));
 }
 
 .rhythm__archetype .voice {
-  margin-top: calc(2.4 * var(--u));
-  font-size: calc(5.4 * var(--u));
+  margin-top: calc(1.6 * var(--u));
+  font-size: calc(4.8 * var(--u));
 }
 
 /* 06 Code DNA: strata, one band per language, thickness by share */
@@ -1191,7 +1191,7 @@
 }
 
 .finale__sheet {
-  width: min(94cqw, 77cqh);
+  width: min(100cqw, 84cqh);
   aspect-ratio: 4 / 5;
   background: var(--white);
   /* A second plate printed slightly off register, not a soft shadow. */

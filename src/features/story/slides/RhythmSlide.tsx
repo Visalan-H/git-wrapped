@@ -86,7 +86,7 @@ export function RhythmSlide({ data }: RhythmSlideProps) {
         </p>
         <p
           className="slide__archetype-name"
-          style={sizeStyle(fitSize(longestWord(archetype.displayName), { max: 22, min: 9, emPerChar: 0.5 }))}
+          style={sizeStyle(fitSize(longestWord(archetype.displayName), { max: 10, min: 7, emPerChar: 0.5 }))}
         >
           <Rise i={10}>{archetype.displayName}</Rise>
         </p>
