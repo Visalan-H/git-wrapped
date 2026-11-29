@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 
 function queryReducedMotion(): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return true;
@@ -26,19 +26,29 @@ function easeOutExpo(progress: number): number {
 }
 
 /**
- * Counts from zero up to `target`. With reduced motion it returns the final
- * value on the first render, so the number is never wrong, only still.
+ * Counts from zero up to `target`. The count is written straight into the element behind `ref`, so no frame
+ * re-renders React. `initial` is the number to render first: with reduced motion it is the final value on the
+ * first render, so the number is never wrong, only still.
  */
-export function useCountUp(target: number, options: { durationMs?: number; delayMs?: number } = {}): number {
+export function useCountUp(
+  target: number,
+  options: { durationMs?: number; delayMs?: number } = {},
+): { ref: RefObject<HTMLSpanElement | null>; initial: number } {
   // Short enough that a screenshot a second in already shows the real number.
   const { durationMs = 700, delayMs = 150 } = options;
   const reduced = usePrefersReducedMotion();
-  const [value, setValue] = useState(reduced ? target : 0);
+  const ref = useRef<HTMLSpanElement>(null);
+  const initial = reduced || target === 0 ? target : 0;
 
   useEffect(() => {
+    const node = ref.current;
+    if (!node) return undefined;
+    const show = (value: number) => {
+      node.textContent = value.toLocaleString('en-US');
+    };
     if (reduced || target === 0) {
-      setValue(target);
-      return;
+      show(target);
+      return undefined;
     }
 
     let frame = 0;
@@ -46,12 +56,13 @@ export function useCountUp(target: number, options: { durationMs?: number; delay
     const tick = (now: number) => {
       startedAt ??= now + delayMs;
       const progress = Math.max(0, (now - startedAt) / durationMs);
-      setValue(Math.round(target * easeOutExpo(Math.min(progress, 1))));
+      show(Math.round(target * easeOutExpo(Math.min(progress, 1))));
       if (progress < 1) frame = window.requestAnimationFrame(tick);
     };
+    show(0);
     frame = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(frame);
   }, [target, durationMs, delayMs, reduced]);
 
-  return value;
+  return { ref, initial };
 }

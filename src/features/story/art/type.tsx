@@ -12,13 +12,15 @@ export interface CountUpProps {
 
 /** A hero number that counts up once. Assistive tech reads the final value only. */
 export function CountUp({ value, className, style, delayMs }: CountUpProps) {
-  const shown = useCountUp(value, { delayMs });
+  const { ref, initial } = useCountUp(value, { delayMs });
   const final = value.toLocaleString('en-US');
 
   return (
     <p className={className} style={style}>
       <span className="visually-hidden">{final}</span>
-      <span aria-hidden="true">{shown.toLocaleString('en-US')}</span>
+      <span aria-hidden="true" ref={ref}>
+        {initial.toLocaleString('en-US')}
+      </span>
     </p>
   );
 }
