@@ -47,7 +47,7 @@ export function RhythmSlide({ data }: RhythmSlideProps) {
         <p
           aria-hidden="true"
           className="rhythm__weekday"
-          style={sizeStyle(fitSize(headline, { max: 30, min: 12, emPerChar: 0.5 }))}
+          style={sizeStyle(fitSize(headline, { max: 30, min: 12, emPerChar: 0.56 }))}
         >
           <Rise i={2}>{headline}</Rise>
         </p>
