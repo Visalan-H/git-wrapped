@@ -118,5 +118,23 @@ describe('createCachedWrappedGenerator', () => {
       await expect(generator.peek('atlas-coder')).resolves.toEqual(typicalActiveUserFixture);
       await expect(generator.peek('atlas-coder', '2026-12-17')).resolves.toBeUndefined();
     });
+
+    it('keeps a report cut off at the current instant away from visitors for whom the day is over', async () => {
+      const generateWrapped = vi.fn().mockResolvedValue(typicalActiveUserFixture);
+      let now = '2026-11-29T23:30:00Z';
+      const generator = createCachedWrappedGenerator({
+        service: { generateWrapped },
+        cache: new InMemoryCache<CacheableWrappedResult<WrappedResponseV1>>(),
+        deduper: new InFlightDeduper(),
+        clock: () => new Date(now),
+      });
+
+      // UTC+1 visitor at 00:30 on 30 November: their 29 November is still running in UTC.
+      await generator.generate('atlas-coder', '2026-11-30');
+      now = '2026-11-30T09:00:00Z';
+      await generator.generate('atlas-coder', '2026-11-30');
+
+      expect(generateWrapped).toHaveBeenCalledTimes(2);
+    });
   });
 });

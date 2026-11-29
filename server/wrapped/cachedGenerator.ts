@@ -49,13 +49,15 @@ export function createCachedWrappedGenerator(
   const cacheTtlMs = dependencies.cacheTtlMs ?? CACHE_DEFAULT_TTL_MS;
   const clock = dependencies.clock ?? (() => new Date());
   // The last covered day is part of the key, so a report cached yesterday is never served as today's.
-  const keyFor = (username: string, window: ReportingWindow) =>
+  // A visitor ahead of UTC can ask for a day that is still running in UTC. GitHub is then asked only up to now, so that
+  // report gets its own key and never reaches a visitor for whom the day is over.
+  const keyFor = (username: string, window: ReportingWindow, now: Date) =>
     createWrappedCacheKey({
       // Bumped when the report's contents change, so stale entries are not served after a deploy.
       schemaVersion: '3',
       username,
       windowStart: REPORTING_WINDOW_START,
-      windowEnd: window.to,
+      windowEnd: Date.parse(window.to) > now.getTime() ? `${window.to}:partial` : window.to,
     });
 
   return {
@@ -71,7 +73,7 @@ export function createCachedWrappedGenerator(
         const window = windowForVisitorDate(clampVisitorDate(candidate, now));
         if (!window) continue;
         try {
-          const cached = await dependencies.cache.get(keyFor(username, window));
+          const cached = await dependencies.cache.get(keyFor(username, window, now));
           if (cached?.kind === 'success') return cached.value;
         } catch {
           return undefined;
@@ -83,7 +85,7 @@ export function createCachedWrappedGenerator(
     async generate(username: string, visitorDate?: string | null): Promise<WrappedResponseV1> {
       const window = windowForVisitorDate(clampVisitorDate(visitorDate, clock()));
       if (!window) throw new WrappedServiceError('YEAR_NOT_STARTED');
-      const cacheKey = keyFor(username, window);
+      const cacheKey = keyFor(username, window, clock());
 
       const result = await loadOrCacheWrapped(
         dependencies.cache,

@@ -66,7 +66,9 @@ export function createWrappedHandler(dependencies: WrappedHandlerDependencies) {
 
     try {
       const data = await dependencies.generator.generate(username, readVisitorDate(request));
-      response.setHeader('Cache-Control', `public, max-age=0, s-maxage=${Math.floor(cacheTtlMs / 1000)}`);
+      // A report whose last day is still running in UTC must not sit in the CDN for hours.
+      const sharedMaxAge = Date.parse(data.reporting.to) > Date.now() ? 300 : Math.floor(cacheTtlMs / 1000);
+      response.setHeader('Cache-Control', `public, max-age=0, s-maxage=${sharedMaxAge}`);
       response.status(200).json(data);
     } catch (error) {
       const code = error instanceof WrappedServiceError ? error.code : 'UNKNOWN_ERROR';
