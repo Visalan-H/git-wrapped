@@ -1,22 +1,28 @@
 :root {
-  /* The ink set. Every surface is one flat ground and one ink, like a two-colour print. */
-  --paper: #f3eee2;
-  --black: #141414;
-  --vermilion: #ff4b1f;
-  --vermilion-ink: #160b07;
-  --cobalt: #1b2a9c;
-  --forest: #0e3b2e;
-  --sun: #ffd84a;
-  --pink: #f2b8c6;
-  --burgundy: #5a0f2e;
+  color-scheme: dark;
 
-  --ground: var(--paper);
-  --ink: var(--black);
-  --accent: var(--vermilion);
+  /* The night set. Two grounds (violet, blue) lit by two lights (cyan, magenta). */
+  --night: #110a2e;
+  --deep: #0a1546;
+  --cyan: #35eaff;
+  --magenta: #ff3cb4;
+  --lilac: #ece8ff;
+  --haze: #9a8fd6;
+  /* Dark ink for text that sits on a lit (cyan or magenta) fill. */
+  --on-light: #0b0624;
 
-  --font-display: 'Archivo Variable', 'Arial Narrow', 'Helvetica Neue', Arial, sans-serif;
-  --font-voice: 'Instrument Serif', 'Iowan Old Style', Georgia, serif;
+  --ground: var(--night);
+  --ink: var(--lilac);
+  --hero: var(--cyan);
+  --spark: var(--magenta);
+  --accent: var(--hero);
+
+  --font-display: 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;
   --font-code: 'Martian Mono Variable', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+  /* One beat at 112 BPM, the tempo of the soundtrack. */
+  --beat: 536ms;
+  --bar: 1072ms;
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-swap: cubic-bezier(0.77, 0, 0.18, 1);

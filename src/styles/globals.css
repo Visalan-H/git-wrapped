@@ -7,6 +7,8 @@
 }
 
 html {
+  color-scheme: dark;
+  background: var(--night);
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
@@ -14,10 +16,12 @@ html {
 body {
   margin: 0;
   min-height: 100dvh;
-  background: var(--ground);
+  background: var(--night);
   color: var(--ink);
   font-family: var(--font-display);
   font-size: 1rem;
+  font-stretch: 112%;
+  font-weight: 300;
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -41,7 +45,7 @@ a {
 }
 
 :focus-visible {
-  outline: 3px solid currentColor;
+  outline: 3px solid var(--cyan);
   outline-offset: 3px;
 }
 
@@ -58,30 +62,41 @@ a {
   border: 0;
 }
 
-/* Buttons are flat slabs of ink. The press moves the slab, it does not glow. */
+/* Buttons are lit tubes: a filled one in cyan, an outlined one in lilac. The glow is static; only the lift moves. */
 .button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-height: 48px;
-  padding: 0 1.2rem;
-  border: 3px solid var(--ink);
-  border-radius: 0;
+  padding: 0 1.3rem;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
   background: transparent;
   color: var(--ink);
   font: inherit;
   font-family: var(--font-display);
   font-size: 1rem;
-  font-weight: 700;
+  font-stretch: 112%;
+  font-weight: 500;
   line-height: 1.1;
   text-decoration: none;
   cursor: pointer;
-  transition: transform 140ms var(--ease-out);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 160ms var(--ease-out);
 }
 
 .button--primary {
-  background: var(--ink);
-  color: var(--ground);
+  border-color: var(--cyan);
+  background: var(--cyan);
+  color: var(--on-light);
+  font-weight: 700;
+  box-shadow: 0 0 22px color-mix(in srgb, var(--cyan) 45%, transparent);
+}
+
+.button--secondary {
+  border-color: color-mix(in srgb, var(--cyan) 70%, transparent);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--cyan) 18%, transparent);
 }
 
 .button--quiet {
@@ -90,17 +105,11 @@ a {
 }
 
 .button:hover:not(:disabled) {
-  transform: translate(-2px, -2px);
-  box-shadow: 4px 4px 0 var(--ink);
-}
-
-.button--primary:hover:not(:disabled) {
-  box-shadow: 4px 4px 0 color-mix(in srgb, var(--ink) 45%, var(--ground));
+  transform: translateY(-2px);
 }
 
 .button:active:not(:disabled) {
-  transform: translate(1px, 1px);
-  box-shadow: none;
+  transform: scale(0.97);
 }
 
 .button:disabled {
@@ -109,17 +118,19 @@ a {
 }
 
 .status {
-  padding: 0.7rem 0.9rem;
-  border: 3px solid var(--ink);
+  padding: 0.7rem 0.95rem;
+  border: 2px solid var(--haze);
+  border-radius: 0.9rem;
+  background: color-mix(in srgb, var(--haze) 14%, transparent);
   font-size: 0.95rem;
-  font-weight: 600;
-  line-height: 1.3;
+  font-weight: 400;
+  line-height: 1.35;
   overflow-wrap: anywhere;
 }
 
 .status--error {
-  background: var(--ink);
-  color: var(--ground);
+  border-color: var(--magenta);
+  background: color-mix(in srgb, var(--magenta) 16%, transparent);
 }
 
 .status__title {
