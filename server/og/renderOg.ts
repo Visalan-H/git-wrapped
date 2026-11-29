@@ -47,8 +47,11 @@ function h(type: string, style: Record<string, unknown>, ...children: Child[]): 
 const mono = (text: string, size: number, color = INK) =>
   h('div', { fontFamily: 'Martian Mono', fontSize: size, letterSpacing: size * 0.06, color }, text.toUpperCase());
 
+const MONTH_INITIALS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
+const FUTURE_INK = '#8a857a';
+
 /** The year as weekly bars, drawn the same way as the share card. */
-function yearBars(weeks: readonly number[]): OgNode {
+function yearBars(weeks: readonly number[], futureWeeks: readonly boolean[], futureMonths: readonly boolean[]): OgNode {
   const max = Math.max(1, ...weeks);
   return h(
     'div',
@@ -56,15 +59,24 @@ function yearBars(weeks: readonly number[]): OgNode {
     h(
       'div',
       { display: 'flex', alignItems: 'flex-end', height: BARS_HEIGHT, gap: 5 },
-      ...weeks.map((total) =>
-        h('div', {
-          flexGrow: 1,
-          height: total === 0 ? 5 : Math.round(12 + Math.sqrt(total / max) * (BARS_HEIGHT - 12)),
-          backgroundColor: total === 0 ? INK : VERMILION,
-        }),
+      ...weeks.map((total, index) =>
+        futureWeeks[index]
+          ? h('div', { flexGrow: 1, height: 10, border: `2px dashed ${INK}` })
+          : h('div', {
+              flexGrow: 1,
+              height: total === 0 ? 5 : Math.round(12 + Math.sqrt(total / max) * (BARS_HEIGHT - 12)),
+              backgroundColor: total === 0 ? INK : VERMILION,
+            }),
       ),
     ),
     h('div', { height: 6, backgroundColor: INK }),
+    h(
+      'div',
+      { display: 'flex', marginTop: 8 },
+      ...MONTH_INITIALS.map((initial, index) =>
+        h('div', { flexGrow: 1, flexBasis: 0, justifyContent: 'center' }, mono(initial, 18, futureMonths[index] ? FUTURE_INK : INK)),
+      ),
+    ),
   );
 }
 
@@ -172,7 +184,10 @@ export function renderUserOgPng(model: FinaleCardModel, avatarDataUri: string | 
             { fontFamily: 'Archivo', fontSize: 132, lineHeight: 1, marginTop: 6, color: VERMILION },
             model.headlineTotal.toLocaleString('en-US'),
           ),
-          mono(model.headlineTotal === 1 ? 'contribution' : 'contributions', 22),
+          mono(
+            `${model.headlineTotal === 1 ? 'contribution' : 'contributions'} · ${model.isYearToDate ? model.reportingLabel : model.year}`,
+            22,
+          ),
           h(
             'div',
             { fontFamily: 'Instrument Serif', fontStyle: 'italic', fontSize: 44, marginTop: 10 },
@@ -180,7 +195,7 @@ export function renderUserOgPng(model: FinaleCardModel, avatarDataUri: string | 
           ),
         ),
       ),
-      yearBars(model.weeklyContributions),
+      yearBars(model.weeklyContributions, model.futureWeeks, model.futureMonths),
     ),
   );
 }
@@ -208,7 +223,7 @@ export function renderSiteOgPng(): Promise<Buffer> {
           `your ${REPORTING_YEAR} on GitHub, as a story`,
         ),
       ),
-      yearBars(sampleYear()),
+      yearBars(sampleYear(), [], Array.from({ length: 12 }, () => false)),
     ),
   );
 }

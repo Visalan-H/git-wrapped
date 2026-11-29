@@ -60,9 +60,9 @@ describe('renderFinaleCardSvg', () => {
     expect(renderFinaleCardSvg({ ...model, languages: [] })).toContain('</svg>');
   });
 
-  it('labels a year in progress as so far', () => {
-    const model = { ...buildFinaleCardModel(buildWrappedFixture()), isYearToDate: true };
-    expect(renderFinaleCardSvg(model)).toContain('public contributions in 2026 so far');
+  it('names the last covered day for a year in progress', () => {
+    const model = { ...buildFinaleCardModel(buildWrappedFixture()), isYearToDate: true, reportingLabel: 'Jan 1 to Dec 17' };
+    expect(renderFinaleCardSvg(model)).toContain('public contributions Jan 1 to Dec 17');
   });
 
   it('escapes untrusted text so it cannot break out of the SVG markup', () => {

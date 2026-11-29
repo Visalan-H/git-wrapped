@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import {
   contrastRatio,
   fillYear,
+  futureWeeks,
   intensityLevel,
+  isFutureMonth,
   languageColor,
   readableInk,
   weekdayTotals,
@@ -14,7 +16,7 @@ const entry = (date: string, count: number) => ({ date, count, weekday: new Date
 
 describe('year shape helpers', () => {
   it('expands a sparse calendar into every day of the year', () => {
-    const days = fillYear([entry('2026-01-05', 8), entry('2026-12-31', 2)], 2026);
+    const days = fillYear([entry('2026-01-05', 8), entry('2026-12-31', 2)], 2026, '2026-12-31');
 
     expect(days).toHaveLength(365);
     expect(days[0]).toMatchObject({ date: '2026-01-01', count: 0, weekday: 4, week: 0, month: 1 });
@@ -22,13 +24,33 @@ describe('year shape helpers', () => {
     expect(days[364]).toMatchObject({ date: '2026-12-31', count: 2, month: 12 });
   });
 
+  it('marks days after the last covered day as future, not as empty days', () => {
+    const days = fillYear([entry('2026-12-17', 4)], 2026, '2026-12-17');
+
+    expect(days).toHaveLength(365);
+    expect(days[350]).toMatchObject({ date: '2026-12-17', count: 4, future: false });
+    expect(days[351]).toMatchObject({ date: '2026-12-18', count: 0, future: true });
+    expect(days.filter((day) => day.future)).toHaveLength(14);
+    expect(days.filter((day) => !day.future && day.count === 0)).toHaveLength(350);
+  });
+
+  it('flags only weeks and months that are wholly after the last covered day', () => {
+    const days = fillYear([], 2026, '2026-01-01');
+
+    expect(isFutureMonth(2026, 1, '2026-01-01')).toBe(false);
+    expect(isFutureMonth(2026, 2, '2026-01-31')).toBe(true);
+    expect(isFutureMonth(2026, 12, '2026-12-01')).toBe(false);
+    expect(futureWeeks(days).filter(Boolean)).toHaveLength(52);
+    expect(futureWeeks(days)[0]).toBe(false);
+  });
+
   it('handles a leap year', () => {
-    expect(fillYear([], 2028)).toHaveLength(366);
+    expect(fillYear([], 2028, '2028-12-31')).toHaveLength(366);
   });
 
   it('totals by week and by weekday without losing contributions', () => {
     const calendar = [entry('2026-01-03', 3), entry('2026-01-04', 5), entry('2026-01-05', 7)];
-    const weeks = weeklyTotals(fillYear(calendar, 2026));
+    const weeks = weeklyTotals(fillYear(calendar, 2026, '2026-12-31'));
 
     expect(weeks.slice(0, 2)).toEqual([3, 12]);
     expect(weeks.reduce((sum, week) => sum + week, 0)).toBe(15);

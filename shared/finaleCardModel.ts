@@ -1,5 +1,5 @@
 import type { WrappedResponseV1 } from './contracts.js';
-import { fillYear, languageColor, weeklyTotals } from './yearShape.js';
+import { fillYear, futureWeeks, isFutureMonth, languageColor, weeklyTotals } from './yearShape.js';
 import { productConfig } from '../src/config/product.js';
 
 export interface FinaleCardLanguage {
@@ -22,6 +22,10 @@ export interface FinaleCardModel {
   badgeLabels: string[];
   /** Contributions per calendar week. This is the artwork on the card. */
   weeklyContributions: number[];
+  /** Weeks entirely after the last covered day, parallel to weeklyContributions. */
+  futureWeeks: boolean[];
+  /** Twelve flags, January first, true for months that have not started yet. */
+  futureMonths: boolean[];
   longestStreakDays: number;
   languages: FinaleCardLanguage[];
   productName: string;
@@ -33,6 +37,8 @@ export interface FinaleCardModel {
  * downloadable card can never drift from what the story shows.
  */
 export function buildFinaleCardModel(data: WrappedResponseV1): FinaleCardModel {
+  const { year, through } = data.reporting;
+  const days = fillYear(data.calendar, year, through);
   return {
     login: data.profile.login,
     displayName: data.profile.displayName ?? data.profile.login,
@@ -44,7 +50,9 @@ export function buildFinaleCardModel(data: WrappedResponseV1): FinaleCardModel {
     isYearToDate: data.reporting.isYearToDate,
     archetypeDisplayName: data.archetype.displayName,
     badgeLabels: data.badges.map((badge) => badge.label),
-    weeklyContributions: weeklyTotals(fillYear(data.calendar, data.reporting.year)),
+    weeklyContributions: weeklyTotals(days),
+    futureWeeks: futureWeeks(days),
+    futureMonths: Array.from({ length: 12 }, (_, index) => isFutureMonth(year, index + 1, through)),
     longestStreakDays: data.longestStreak.days,
     languages: data.languages.available
       ? data.languages.values.map((language, index) => ({

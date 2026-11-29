@@ -66,7 +66,8 @@ function avatarMarkup(model: FinaleCardModel, x: number, y: number, size: number
 
 const MONTH_INITIALS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
 
-function yearMarkup(weeks: readonly number[], top: number, height: number): string {
+function yearMarkup(model: FinaleCardModel, top: number, height: number): string {
+  const weeks = model.weeklyContributions;
   const count = Math.max(1, weeks.length);
   const pitch = INNER / count;
   const barWidth = Math.max(2, Math.floor(pitch * 0.72));
@@ -75,15 +76,21 @@ function yearMarkup(weeks: readonly number[], top: number, height: number): stri
 
   const bars = weeks
     .map((total, index) => {
-      const barHeight = total === 0 ? 6 : Math.round(14 + Math.sqrt(total / max) * (height - 14));
       const x = (MARGIN + index * pitch).toFixed(1);
+      if (model.futureWeeks[index]) {
+        return `<rect x="${Number(x) + 1}" y="${baseline - 11}" width="${Math.max(1, barWidth - 2)}" height="10" fill="none" stroke="${INK}" stroke-width="2" stroke-dasharray="3 3" data-future="true" />`;
+      }
+      const barHeight = total === 0 ? 6 : Math.round(14 + Math.sqrt(total / max) * (height - 14));
       return `<rect x="${x}" y="${baseline - barHeight}" width="${barWidth}" height="${barHeight}" fill="${total === 0 ? INK : VERMILION}" />`;
     })
     .join('');
 
-  const months = MONTH_INITIALS.map((initial, index) =>
-    mono(initial, Math.round(MARGIN + (index + 0.5) * (INNER / 12)), baseline + 38, 20),
-  ).join('');
+  const months = MONTH_INITIALS.map((initial, index) => {
+    const text = mono(initial, Math.round(MARGIN + (index + 0.5) * (INNER / 12)), baseline + 38, 20, {
+      fill: model.futureMonths[index] ? '#8a857a' : INK,
+    });
+    return model.futureMonths[index] ? text.replace('<text ', '<text data-future="true" ') : text;
+  }).join('');
 
   return `${bars}
     <rect x="${MARGIN}" y="${baseline}" width="${INNER}" height="6" fill="${INK}" />
@@ -130,14 +137,15 @@ function languageEdge(model: FinaleCardModel, y: number, height: number): string
  */
 export function renderFinaleCardSvg(model: FinaleCardModel): string {
   const total = model.headlineTotal.toLocaleString('en-US');
-  const period = model.isYearToDate ? `${model.year} so far` : String(model.year);
+  const period = model.isYearToDate ? model.reportingLabel : String(model.year);
+  const span = model.isYearToDate ? model.reportingLabel : `in ${model.year}`;
   const streak = model.longestStreakDays > 0 ? [`${model.longestStreakDays}-day streak`] : [];
   const tags = [...streak, ...model.badgeLabels.slice(0, 2)];
   const name = model.displayName.toUpperCase();
   const totalLine =
     model.privateContributions > 0
-      ? `contributions in ${period}, ${model.privateContributions.toLocaleString('en-US')} private`
-      : `public contributions in ${period}`;
+      ? `contributions ${span}, ${model.privateContributions.toLocaleString('en-US')} private`
+      : `public contributions ${span}`;
   // The serif runs about 0.42em per character; a long line is squeezed to fit instead of overflowing.
   const totalLineFit =
     totalLine.length * 56 * 0.42 > INNER ? ` textLength="${INNER}" lengthAdjust="spacingAndGlyphs"` : '';
@@ -162,7 +170,7 @@ export function renderFinaleCardSvg(model: FinaleCardModel): string {
     ${displayText({ text: total, x: MARGIN - 8, y: 688, size: 440, maxWidth: INNER + 8, emPerChar: 0.44 })}
     <text x="${MARGIN}" y="852" font-family="${VOICE}" font-style="italic" font-size="56" fill="${INK}"${totalLineFit}>${escapeXml(totalLine)}</text>
 
-    ${yearMarkup(model.weeklyContributions, 888, 108)}
+    ${yearMarkup(model, 888, 108)}
 
     <rect x="${MARGIN}" y="1062" width="${INNER}" height="132" fill="${INK}" />
     ${mono('Archetype', CARD_WIDTH - MARGIN - 24, 1100, 18, { fill: PAPER, anchor: 'end' })}

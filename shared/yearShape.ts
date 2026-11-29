@@ -10,15 +10,23 @@ export interface YearDay {
   /** 0-based week column, with weeks starting on Sunday. */
   week: number;
   month: number;
+  /** True for days after the report's last covered day. They are not zero-contribution days. */
+  future: boolean;
 }
 
 const DAY_MS = 86_400_000;
 
+/** True when a month starts after `through` (YYYY-MM-DD), so none of it is covered yet. */
+export function isFutureMonth(year: number, month: number, through: string): boolean {
+  return `${year}-${String(month).padStart(2, '0')}-01` > through;
+}
+
 /**
  * Expands a sparse contribution calendar into every day of the year, so the
- * artwork always draws a full-year shape. Missing days count as zero.
+ * artwork always draws a full-year shape. Missing days up to `through` count as
+ * zero; days after it are marked future.
  */
-export function fillYear(calendar: readonly CalendarEntry[], year: number): YearDay[] {
+export function fillYear(calendar: readonly CalendarEntry[], year: number, through: string): YearDay[] {
   const counts = new Map(calendar.map((entry) => [entry.date, entry.count]));
   const start = Date.UTC(year, 0, 1);
   const end = Date.UTC(year + 1, 0, 1);
@@ -34,6 +42,7 @@ export function fillYear(calendar: readonly CalendarEntry[], year: number): Year
       weekday: date.getUTCDay(),
       week: Math.floor((index + firstWeekday) / 7),
       month: date.getUTCMonth() + 1,
+      future: iso > through,
     });
   }
   return days;
@@ -45,6 +54,14 @@ export function weeklyTotals(days: readonly YearDay[]): number[] {
   const totals = Array.from({ length: weeks }, () => 0);
   for (const day of days) totals[day.week] += day.count;
   return totals;
+}
+
+/** Per calendar week (Sunday start), true when every day of the week is after `through`. */
+export function futureWeeks(days: readonly YearDay[]): boolean[] {
+  const weeks = (days[days.length - 1]?.week ?? -1) + 1;
+  const future = Array.from({ length: weeks }, () => true);
+  for (const day of days) if (!day.future) future[day.week] = false;
+  return future;
 }
 
 /** Contribution totals per weekday, index 0 is Sunday. */
