@@ -70,7 +70,6 @@ export type PersonaSelection = {
   badges: PersonaBadge[];
 };
 
-
 const BADGE_PRIORITY: readonly BadgeId[] = [
   'daily-driver',
   'ship-it',
@@ -221,5 +220,3 @@ function selectBadges(input: PersonaSelectionInput): PersonaBadge[] {
 export function selectPersonas(input: PersonaSelectionInput): PersonaSelection {
   return { archetype: selectArchetype(input), badges: selectBadges(input) };
 }
-
-export const selectArchetypeAndBadges = selectPersonas;

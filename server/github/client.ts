@@ -1,4 +1,4 @@
-import axios, { type AxiosError, type AxiosInstance } from 'axios';
+import axios, { type AxiosInstance } from 'axios';
 import { z } from 'zod';
 import { githubUsernameSchema } from '../../shared/contracts.js';
 import {
@@ -44,9 +44,9 @@ const eventNodeSchema = z.object({
   occurredAt: z.string().datetime({ offset: true }),
   repository: repositoryReferenceSchema.nullable(),
 });
+const occurredAtSchema = z.string().datetime({ offset: true });
 // GitHub exposes the repository of an issue or pull request contribution on
 // the nested issue or pull request, not on the contribution node itself.
-const occurredAtSchema = z.string().datetime({ offset: true });
 const issueEventNodeSchema = z
   .object({
     occurredAt: occurredAtSchema,
@@ -304,12 +304,11 @@ function parseResponse<T extends z.ZodTypeAny>(
 function normalizeAxiosError(error: unknown): GitHubAdapterError {
   if (!axios.isAxiosError(error)) return new GitHubAdapterError('UNKNOWN');
 
-  const axiosError = error as AxiosError;
-  const status = axiosError.response?.status;
-  const remaining = axiosError.response?.headers?.['x-ratelimit-remaining'];
+  const status = error.response?.status;
+  const remaining = error.response?.headers?.['x-ratelimit-remaining'];
   if (status === 429 || remaining === '0') return new GitHubAdapterError('RATE_LIMITED');
   if (status === 401) return new GitHubAdapterError('CONFIGURATION');
-  if (status === undefined || status >= 500 || axiosError.code === 'ECONNABORTED' || axiosError.code === 'ETIMEDOUT') {
+  if (status === undefined || status >= 500 || error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT') {
     return new GitHubAdapterError('UNAVAILABLE');
   }
   return new GitHubAdapterError('UNKNOWN');

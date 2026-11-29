@@ -53,7 +53,6 @@ export function rankTopRepositories(
       && Number.isSafeInteger(repository.commitContributions)
       && repository.commitContributions >= 0
     ))
-    .slice()
     .sort((left, right) => (
       right.commitContributions - left.commitContributions
       || compareText(left.owner, right.owner)
