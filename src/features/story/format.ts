@@ -1,4 +1,5 @@
 import type { WrappedResponseV1 } from '../../../shared/contracts';
+import { isFutureMonth as isFutureMonthOf } from '../../../shared/yearShape';
 
 /** Languages under this share read as 0.0% and still took a full band, so they fold into one "Other" band. */
 export const SLIVER_PERCENT = 0.5;
@@ -33,6 +34,5 @@ export function formatLongDate(date: string): string {
 
 /** True for a month of a year-to-date report that has not started yet. */
 export function isFutureMonth(reporting: WrappedResponseV1['reporting'], month: number): boolean {
-  if (!reporting.isYearToDate) return false;
-  return month > new Date(reporting.to).getUTCMonth() + 1;
+  return isFutureMonthOf(reporting.year, month, reporting.through);
 }

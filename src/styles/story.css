@@ -583,6 +583,15 @@
   shape-rendering: crispEdges;
 }
 
+.year-skyline__future {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.55;
+}
+
 .year-grid {
   display: grid;
   gap: calc(2.2 * var(--u));
@@ -617,6 +626,13 @@
 
 .year-grid__cell--l4 {
   fill: color-mix(in srgb, var(--ink) 60%, var(--ground));
+}
+
+.year-grid__cell--future {
+  fill: none;
+  stroke: color-mix(in srgb, var(--ink) 55%, var(--ground));
+  stroke-width: 0.7;
+  stroke-dasharray: 2 1.6;
 }
 
 .year-grid__cell--run {
@@ -793,6 +809,16 @@
   transform-origin: center bottom;
   animation: grow-y 900ms var(--ease-out) backwards;
   animation-delay: calc(500ms + var(--i) * 55ms);
+}
+
+.slide__month-bar--future .slide__month-bar-fill {
+  height: calc(9 * var(--u));
+  background: none;
+  border: 1.5px dashed color-mix(in srgb, var(--ink) 55%, var(--ground));
+}
+
+.slide__month-bar--future .slide__month-bar-label {
+  opacity: 0.55;
 }
 
 .slide__month-bar--peak .slide__month-bar-fill {

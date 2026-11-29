@@ -77,7 +77,7 @@ describe('Summary', () => {
     const data = buildWrappedFixture();
     render(
       <Summary
-        data={{ ...data, reporting: { ...data.reporting, isYearToDate: true, to: '2026-11-17T08:00:00.000Z' } }}
+        data={{ ...data, reporting: { ...data.reporting, isYearToDate: true, through: '2026-11-16' } }}
         onReturn={vi.fn()}
       />,
     );

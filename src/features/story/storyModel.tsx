@@ -11,11 +11,11 @@ import { OpeningSlide } from './slides/OpeningSlide';
 import { ProjectsSlide } from './slides/ProjectsSlide';
 import { RhythmSlide } from './slides/RhythmSlide';
 
-/** "Ada's 2026 Git Wrapped", or "Ada's 2026 so far" while the year is still running. */
+/** "Ada's 2026 Git Wrapped", or "Ada's Jan 1 to Dec 17" while the year is still running. */
 export function reportTitle(data: WrappedResponseV1): string {
   const displayName = data.profile.displayName ?? data.profile.login;
   return data.reporting.isYearToDate
-    ? `${displayName}'s ${data.reporting.year} so far`
+    ? `${displayName}'s ${data.reporting.displayLabel}`
     : `${displayName}'s ${data.reporting.year} Git Wrapped`;
 }
 

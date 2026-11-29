@@ -23,7 +23,7 @@ export function AtAGlanceSlide({ data }: AtAGlanceSlideProps) {
     return entry.available ? [{ key, label, count: entry.count }] : [];
   });
   const largest = Math.max(1, ...rows.map((row) => row.count));
-  const period = data.reporting.isYearToDate ? `in ${data.reporting.year} so far` : `in ${data.reporting.year}`;
+  const period = data.reporting.isYearToDate ? `from ${data.reporting.displayLabel}` : `in ${data.reporting.year}`;
 
   return (
     <div className="slide slide--at-a-glance">

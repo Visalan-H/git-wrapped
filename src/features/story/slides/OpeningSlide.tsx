@@ -13,9 +13,9 @@ export interface OpeningSlideProps {
 
 export function OpeningSlide({ data }: OpeningSlideProps) {
   const displayName = data.profile.displayName ?? data.profile.login;
-  const days = useMemo(() => fillYear(data.calendar, data.reporting.year), [data.calendar, data.reporting.year]);
+  const days = useMemo(() => fillYear(data.calendar, data.reporting.year, data.reporting.through), [data.calendar, data.reporting.year, data.reporting.through]);
   const yearCopy = data.reporting.isYearToDate
-    ? `${data.reporting.year} so far, in code`
+    ? `${data.reporting.displayLabel}, in code`
     : `${data.reporting.year} in code`;
   const longestWord = displayName.split(/\s+/).reduce((longest, word) => (word.length > longest.length ? word : longest), '');
 

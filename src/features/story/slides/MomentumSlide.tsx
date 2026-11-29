@@ -3,7 +3,7 @@ import type { CSSProperties } from 'react';
 import type { WrappedResponseV1 } from '../../../../shared/contracts';
 import { fitSize, sizeStyle } from '../art/fit';
 import { Rise } from '../art/type';
-import { formatLongDate } from '../format';
+import { formatLongDate, isFutureMonth } from '../format';
 
 export interface MomentumSlideProps {
   data: WrappedResponseV1;
@@ -51,12 +51,19 @@ export function MomentumSlide({ data }: MomentumSlideProps) {
       <ul aria-label="Monthly contribution activity" className="slide__month-chart">
         {data.monthlyActivity.map((month) => {
           const isPeak = peaks.some((peak) => peak.month === month.month);
+          const isFuture = isFutureMonth(data.reporting, month.month);
           return (
             <li
-              aria-label={`${MONTH_LABELS[month.month - 1]}: ${month.count} contributions`}
-              className={isPeak ? 'slide__month-bar slide__month-bar--peak' : 'slide__month-bar'}
+              aria-label={`${MONTH_LABELS[month.month - 1]}: ${isFuture ? 'Not yet' : `${month.count} contributions`}`}
+              className={
+                isFuture
+                  ? 'slide__month-bar slide__month-bar--future'
+                  : isPeak
+                    ? 'slide__month-bar slide__month-bar--peak'
+                    : 'slide__month-bar'
+              }
               key={month.month}
-              style={{ '--i': month.month, '--share': (month.count / maxCount).toFixed(4) } as CSSProperties}
+              style={{ '--i': month.month, '--share': (isFuture ? 0 : month.count / maxCount).toFixed(4) } as CSSProperties}
             >
               <span aria-hidden="true" className="slide__month-bar-fill" />
               <span aria-hidden="true" className="slide__month-bar-label">

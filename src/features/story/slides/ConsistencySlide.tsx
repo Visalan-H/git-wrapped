@@ -20,8 +20,8 @@ function shortDate(date: string): string {
 
 export function ConsistencySlide({ data }: ConsistencySlideProps) {
   const { longestStreak } = data;
-  const days = useMemo(() => fillYear(data.calendar, data.reporting.year), [data.calendar, data.reporting.year]);
-  const activeDays = days.filter((day) => day.count > 0).length;
+  const days = useMemo(() => fillYear(data.calendar, data.reporting.year, data.reporting.through), [data.calendar, data.reporting.year, data.reporting.through]);
+  const activeDays = days.filter((day) => !day.future && day.count > 0).length;
   const run =
     longestStreak.from !== null && longestStreak.to !== null
       ? { from: longestStreak.from, to: longestStreak.to }

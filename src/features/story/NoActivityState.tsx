@@ -15,7 +15,7 @@ export interface NoActivityStateProps {
 export function NoActivityState({ data }: NoActivityStateProps) {
   const navigate = useNavigate();
   const name = data.profile.displayName ?? data.profile.login;
-  const days = useMemo(() => fillYear([], data.reporting.year), [data.reporting.year]);
+  const days = useMemo(() => fillYear([], data.reporting.year, data.reporting.through), [data.reporting.year, data.reporting.through]);
 
   return (
     <main className="state state--quiet">

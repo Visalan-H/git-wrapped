@@ -21,6 +21,9 @@ export function YearSkyline({ days, className = '' }: YearSkylineProps) {
       {days.map((day, index) => {
         // A square-root scale keeps quiet days visible next to the busiest one.
         const height = day.count === 0 ? 1.5 : 6 + Math.sqrt(day.count / max) * 94;
+        if (day.future) {
+          return <rect className="year-skyline__future" height={6} key={day.date} width={1.02} x={index} y={94} />;
+        }
         return <rect height={height} key={day.date} width={1.02} x={index} y={100 - height} />;
       })}
     </svg>
@@ -57,7 +60,13 @@ export function YearGrid({ days, highlight, weeksPerBlock, className = '' }: Yea
             const level = intensityLevel(day.count, max);
             return (
               <rect
-                className={inRun ? 'year-grid__cell year-grid__cell--run' : `year-grid__cell year-grid__cell--l${level}`}
+                className={
+                  day.future
+                    ? 'year-grid__cell year-grid__cell--future'
+                    : inRun
+                      ? 'year-grid__cell year-grid__cell--run'
+                      : `year-grid__cell year-grid__cell--l${level}`
+                }
                 height={CELL - INSET * 2}
                 key={day.date}
                 style={{ '--w': day.week } as CSSProperties}
