@@ -1,26 +1,36 @@
 :root {
-  /* The ink set. Every surface is one flat ground and one ink, like a two-colour print. */
-  --paper: #f3eee2;
-  --black: #141414;
-  --vermilion: #ff4b1f;
-  --vermilion-ink: #160b07;
-  --cobalt: #1b2a9c;
-  --forest: #0e3b2e;
-  --sun: #ffd84a;
-  --pink: #f2b8c6;
-  --burgundy: #5a0f2e;
+  color-scheme: light;
 
-  --ground: var(--paper);
-  --ink: var(--black);
-  --accent: var(--vermilion);
+  /* Cut paper on kraft board. Six colours in all; the pastels only ever appear as scraps, never as a ground. */
+  --kraft: #a9a296;
+  --ink: #211d19;
+  --rose: #f1a9b8;
+  --sky: #9ccbe8;
+  --mustard: #eabd45;
+  --mint: #a8dbbf;
+  --scrap-white: #f4f0e6;
 
-  --font-display: 'Archivo Variable', 'Arial Narrow', 'Helvetica Neue', Arial, sans-serif;
-  --font-voice: 'Instrument Serif', 'Iowan Old Style', Georgia, serif;
-  --font-code: 'Martian Mono Variable', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --ground: var(--kraft);
+  --scrap: var(--rose);
+  --scrap-2: var(--sky);
+
+  /* A static grain printed over every ground: inline SVG noise, never animated. */
+  --grain: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='220'%20height='220'%3E%3Cfilter%20id='n'%20x='0'%20y='0'%20width='100%25'%20height='100%25'%3E%3CfeTurbulence%20type='fractalNoise'%20baseFrequency='.85'%20numOctaves='2'%20seed='7'%20stitchTiles='stitch'/%3E%3CfeColorMatrix%20values='0%200%200%200%20.13%20%200%200%200%200%20.11%20%200%200%200%200%20.09%20%200%200%200%201.1%20-.42'/%3E%3C/filter%3E%3Crect%20width='100%25'%20height='100%25'%20filter='url%28%23n%29'/%3E%3C/svg%3E");
+
+  --font-display: 'Instrument Serif', 'Iowan Old Style', Georgia, serif;
+  --font-text: 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;
+
+  /* Stop-motion: few frames, hard cuts. */
+  --step-pop: steps(4, jump-end);
+  --step-flip: steps(6, jump-end);
+  --step-rise: steps(5, jump-end);
+
+  /* Three torn edges, reused by every scrap. */
+  --tear-a: polygon(2% 4%, 9% 0, 17% 3%, 26% 0, 36% 4%, 47% 1%, 58% 3%, 69% 0, 80% 4%, 91% 1%, 100% 5%, 98% 18%, 100% 33%, 97% 49%, 100% 64%, 98% 80%, 100% 96%, 90% 100%, 79% 97%, 67% 100%, 55% 97%, 44% 100%, 33% 96%, 21% 100%, 10% 97%, 0 100%, 2% 84%, 0 68%, 3% 51%, 0 35%, 2% 19%);
+  --tear-b: polygon(0 2%, 8% 5%, 19% 0, 31% 4%, 43% 1%, 55% 5%, 67% 0, 78% 3%, 90% 0, 100% 4%, 97% 20%, 100% 38%, 98% 55%, 100% 72%, 97% 88%, 100% 100%, 88% 96%, 76% 100%, 63% 96%, 51% 100%, 39% 97%, 27% 100%, 14% 96%, 4% 100%, 0 94%, 3% 77%, 0 60%, 2% 42%, 0 24%);
+  --tear-c: polygon(3% 0, 14% 4%, 25% 1%, 38% 5%, 52% 0, 63% 4%, 75% 1%, 88% 5%, 100% 0, 98% 14%, 100% 30%, 97% 46%, 100% 62%, 98% 78%, 100% 94%, 87% 100%, 74% 96%, 60% 100%, 47% 95%, 34% 100%, 22% 96%, 9% 100%, 0 97%, 2% 82%, 0 66%, 3% 50%, 0 33%, 2% 15%);
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-swap: cubic-bezier(0.77, 0, 0.18, 1);
-  --ease-settle: cubic-bezier(0.34, 1.4, 0.64, 1);
 
   --tap: 44px;
   --min-text: 11px;

@@ -9,15 +9,17 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  background: var(--ground);
 }
 
 body {
   margin: 0;
   min-height: 100dvh;
-  background: var(--ground);
+  background: var(--grain), var(--ground);
   color: var(--ink);
-  font-family: var(--font-display);
+  font-family: var(--font-text);
   font-size: 1rem;
+  font-weight: 500;
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -40,8 +42,15 @@ a {
   text-decoration-thickness: 0.08em;
 }
 
+button,
+a,
+input,
+[role='button'] {
+  touch-action: manipulation;
+}
+
 :focus-visible {
-  outline: 3px solid currentColor;
+  outline: 3px solid var(--ink);
   outline-offset: 3px;
 }
 
@@ -58,49 +67,80 @@ a {
   border: 0;
 }
 
-/* Buttons are flat slabs of ink. The press moves the slab, it does not glow. */
+/*
+ * A scrap of paper. The tear is a clip-path on two pseudo elements (paper and a flat offset shadow), so the
+ * text on top is never clipped or shadowed. Set --scrap, --rot and optionally --tear. Story hero blocks
+ * share these rules in story.css.
+ */
+.scrap {
+  position: relative;
+  isolation: isolate;
+  rotate: var(--rot, 0deg);
+}
+
+.scrap::before,
+.scrap::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  clip-path: var(--tear, var(--tear-a));
+}
+
+.scrap::before {
+  background: var(--grain), var(--scrap);
+}
+
+.scrap::after {
+  z-index: -2;
+  background: rgb(33 29 25 / 0.3);
+  translate: 4px 5px;
+}
+
+/* Buttons are paper labels. The press nudges the label by one stepped frame. */
 .button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-height: 48px;
-  padding: 0 1.2rem;
-  border: 3px solid var(--ink);
+  padding: 0 1.3rem;
+  border: 2px solid var(--ink);
   border-radius: 0;
-  background: transparent;
+  background: var(--scrap-white);
   color: var(--ink);
   font: inherit;
-  font-family: var(--font-display);
+  font-family: var(--font-text);
   font-size: 1rem;
   font-weight: 700;
   line-height: 1.1;
   text-decoration: none;
   cursor: pointer;
-  transition: transform 140ms var(--ease-out);
+  box-shadow: 3px 4px 0 rgb(33 29 25 / 0.3);
+  rotate: -0.8deg;
+  transition: transform 120ms steps(2, jump-end);
+}
+
+.button + .button {
+  rotate: 0.7deg;
 }
 
 .button--primary {
-  background: var(--ink);
-  color: var(--ground);
+  background: var(--mustard);
 }
 
 .button--quiet {
   border-color: transparent;
+  background: none;
+  box-shadow: none;
   text-decoration: underline;
 }
 
 .button:hover:not(:disabled) {
   transform: translate(-2px, -2px);
-  box-shadow: 4px 4px 0 var(--ink);
-}
-
-.button--primary:hover:not(:disabled) {
-  box-shadow: 4px 4px 0 color-mix(in srgb, var(--ink) 45%, var(--ground));
 }
 
 .button:active:not(:disabled) {
-  transform: translate(1px, 1px);
-  box-shadow: none;
+  transform: translate(2px, 2px);
 }
 
 .button:disabled {
@@ -110,7 +150,8 @@ a {
 
 .status {
   padding: 0.7rem 0.9rem;
-  border: 3px solid var(--ink);
+  border: 2px solid var(--ink);
+  background: var(--scrap-white);
   font-size: 0.95rem;
   font-weight: 600;
   line-height: 1.3;
@@ -118,8 +159,7 @@ a {
 }
 
 .status--error {
-  background: var(--ink);
-  color: var(--ground);
+  background: var(--rose);
 }
 
 .status__title {
