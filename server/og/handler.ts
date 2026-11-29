@@ -5,6 +5,7 @@ import type { WrappedResponseV1 } from '../../shared/contracts.js';
 import { buildFinaleCardModel } from '../../shared/finaleCardModel.js';
 import { escapeXml } from '../../shared/finaleCardSvg.js';
 import { fetchAvatarDataUri } from '../infrastructure/avatar.js';
+import { readVisitorDate } from '../infrastructure/visitorDate.js';
 import { getVercelClientIp, type EndpointRateLimiter } from '../infrastructure/rateLimit.js';
 import type { CachedWrappedGenerator } from '../wrapped/cachedGenerator.js';
 import { OG_HEIGHT, OG_WIDTH, renderUserOgPng } from './renderOg.js';
@@ -50,12 +51,12 @@ export function createOgImageHandler(dependencies: OgHandlerDependencies) {
     if (!username) return fallbackToSiteImage(response);
 
     try {
-      let data: WrappedResponseV1 | undefined = await dependencies.generator.peek(username);
+      let data: WrappedResponseV1 | undefined = await dependencies.generator.peek(username, readVisitorDate(request));
       if (!data) {
         const clientIp = getVercelClientIp(request.headers) ?? request.ip ?? '0.0.0.0';
         const limit = await dependencies.rateLimiter.check({ clientIp, username });
         if (!limit.allowed) return fallbackToSiteImage(response);
-        data = await dependencies.generator.generate(username);
+        data = await dependencies.generator.generate(username, readVisitorDate(request));
       }
 
       const model = buildFinaleCardModel(data);

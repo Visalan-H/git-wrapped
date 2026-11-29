@@ -20,6 +20,8 @@ const completeResponse: WrappedResponseV1 = {
     year: 2026,
     from: '2026-01-01T00:00:00.000Z',
     to: '2026-12-31T23:59:59.000Z',
+    through: '2026-12-31',
+    elapsedDays: 365,
     isYearToDate: false,
     displayLabel: '2026',
   },

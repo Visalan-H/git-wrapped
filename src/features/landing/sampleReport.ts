@@ -93,6 +93,8 @@ export const sampleReport: WrappedResponseV1 = {
     year: REPORTING_YEAR,
     from: REPORTING_WINDOW_START,
     to: REPORTING_WINDOW_END,
+    through: `${REPORTING_YEAR}-12-31`,
+    elapsedDays: 365,
     isYearToDate: false,
     displayLabel: `Your ${REPORTING_YEAR} Git Wrapped`,
   },

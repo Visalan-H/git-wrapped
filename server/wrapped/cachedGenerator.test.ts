@@ -4,6 +4,7 @@ import { typicalActiveUserFixture } from '../../tests/fixtures/index.js';
 import { InMemoryCache, type CacheableWrappedResult } from '../infrastructure/cache.js';
 import { InFlightDeduper } from '../infrastructure/dedupe.js';
 import { createCachedWrappedGenerator } from './cachedGenerator.js';
+import { windowForVisitorDate } from '../../shared/reportingWindow.js';
 import { WrappedServiceError } from './errors.js';
 import type { WrappedResponseV1 } from '../../shared/contracts.js';
 
@@ -58,5 +59,64 @@ describe('createCachedWrappedGenerator', () => {
     await expect(generator.generate('atlas-coder')).rejects.toMatchObject({ code: 'UPSTREAM_UNAVAILABLE' });
 
     expect(generateWrapped).toHaveBeenCalledTimes(2);
+  });
+
+  describe('the visitor day', () => {
+    const makeAt = (generateWrapped: ReturnType<typeof vi.fn>, now: string) =>
+      createCachedWrappedGenerator({
+        service: { generateWrapped },
+        cache: new InMemoryCache<CacheableWrappedResult<WrappedResponseV1>>(),
+        deduper: new InFlightDeduper(),
+        clock: () => new Date(now),
+      });
+
+    it('asks the service for a window that ends the day before the visitor date', async () => {
+      const generateWrapped = vi.fn().mockResolvedValue(typicalActiveUserFixture);
+      const generator = makeAt(generateWrapped, '2026-12-18T10:00:00Z');
+
+      await generator.generate('atlas-coder', '2026-12-18');
+
+      expect(generateWrapped).toHaveBeenCalledWith('atlas-coder', windowForVisitorDate('2026-12-18'));
+      expect(generateWrapped.mock.calls[0][1]).toMatchObject({ through: '2026-12-17' });
+    });
+
+    it('does not serve a report cached for one end day to a visitor on the next day', async () => {
+      const generateWrapped = vi.fn().mockResolvedValue(typicalActiveUserFixture);
+      const generator = makeAt(generateWrapped, '2026-12-18T10:00:00Z');
+
+      await generator.generate('atlas-coder', '2026-12-18');
+      await generator.generate('atlas-coder', '2026-12-18');
+      expect(generateWrapped).toHaveBeenCalledTimes(1);
+
+      await generator.generate('atlas-coder', '2026-12-19');
+      expect(generateWrapped).toHaveBeenCalledTimes(2);
+    });
+
+    it('clamps a far-away visitor date to one day from the server date', async () => {
+      const generateWrapped = vi.fn().mockResolvedValue(typicalActiveUserFixture);
+      const generator = makeAt(generateWrapped, '2026-12-18T10:00:00Z');
+
+      await generator.generate('atlas-coder', '2027-05-05');
+
+      expect(generateWrapped.mock.calls[0][1]).toMatchObject({ through: '2026-12-18' });
+    });
+
+    it('refuses on 1 January of the reporting year without calling the service', async () => {
+      const generateWrapped = vi.fn();
+      const generator = makeAt(generateWrapped, '2026-01-01T10:00:00Z');
+
+      await expect(generator.generate('atlas-coder', '2026-01-01')).rejects.toMatchObject({ code: 'YEAR_NOT_STARTED' });
+      expect(generateWrapped).not.toHaveBeenCalled();
+    });
+
+    it('lets a peek without a date find a report cached for any nearby visitor day', async () => {
+      const generator = makeAt(vi.fn().mockResolvedValue(typicalActiveUserFixture), '2026-12-18T10:00:00Z');
+      await expect(generator.peek('atlas-coder')).resolves.toBeUndefined();
+
+      await generator.generate('atlas-coder', '2026-12-19');
+
+      await expect(generator.peek('atlas-coder')).resolves.toEqual(typicalActiveUserFixture);
+      await expect(generator.peek('atlas-coder', '2026-12-17')).resolves.toBeUndefined();
+    });
   });
 });

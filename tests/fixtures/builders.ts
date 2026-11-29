@@ -56,6 +56,8 @@ export function buildWrappedFixture(
       year: 2026,
       from: REPORTING_FROM,
       to: REPORTING_TO,
+      through: '2026-12-31',
+      elapsedDays: 365,
       isYearToDate: false,
       displayLabel: 'Your 2026 Git Wrapped',
     },

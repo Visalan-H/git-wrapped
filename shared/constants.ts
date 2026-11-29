@@ -15,6 +15,7 @@ export const PUBLIC_API_ERROR_CODES = [
   'REQUEST_RATE_LIMITED',
   'CONFIGURATION_ERROR',
   'UNKNOWN_ERROR',
+  'YEAR_NOT_STARTED',
 ] as const;
 
 export type PublicApiErrorCode = (typeof PUBLIC_API_ERROR_CODES)[number];
@@ -32,4 +33,5 @@ export const PUBLIC_API_ERROR_MESSAGES = {
   REQUEST_RATE_LIMITED: 'Too many requests. Please try again shortly.',
   CONFIGURATION_ERROR: 'Git Wrapped is temporarily unavailable.',
   UNKNOWN_ERROR: 'Something went wrong. Please try again.',
+  YEAR_NOT_STARTED: 'The year has no complete day yet. Come back tomorrow.',
 } as const satisfies Record<PublicApiErrorCode, string>;

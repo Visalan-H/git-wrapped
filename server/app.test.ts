@@ -42,6 +42,18 @@ describe('GET /api/health', () => {
 });
 
 describe('GET /api/wrapped/:username', () => {
+  it('passes the visitor date to the service and ignores a date far from the server clock', async () => {
+    const generateWrapped = vi.fn().mockResolvedValue(typicalActiveUserFixture);
+    const { app } = makeApp(generateWrapped);
+
+    await request(app).get('/api/wrapped/atlas-coder').query({ today: '1999-01-01' });
+
+    const { through } = generateWrapped.mock.calls[0][1];
+    const yesterday = Date.now() - 86_400_000;
+    // Clamped to within one day of the server date, so never 1999.
+    expect(Math.abs(Date.parse(`${through}T00:00:00Z`) - yesterday)).toBeLessThanOrEqual(2 * 86_400_000);
+  });
+
   it('rejects an invalid username with 400 before calling the service', async () => {
     const generateWrapped = vi.fn();
     const { app } = makeApp(generateWrapped);

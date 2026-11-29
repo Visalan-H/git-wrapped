@@ -63,10 +63,10 @@ describe('wrapped service', () => {
 
     expect(fetchUser).toHaveBeenCalledWith('atlas-coder', {
       from: '2026-01-01T00:00:00.000Z',
-      to: '2026-06-15T12:00:00.000Z',
+      to: '2026-06-14T23:59:59.000Z',
     });
     expect(response.profile.login).toBe('Atlas-Coder');
-    expect(response.reporting).toMatchObject({ isYearToDate: true, displayLabel: '2026 so far' });
+    expect(response.reporting).toMatchObject({ isYearToDate: true, displayLabel: 'Jan 1 to Jun 14', through: '2026-06-14', elapsedDays: 165 });
     expect(response.calendar).toEqual([
       { date: '2026-01-05', count: 8, weekday: 1 },
       { date: '2026-01-06', count: 4, weekday: 2 },

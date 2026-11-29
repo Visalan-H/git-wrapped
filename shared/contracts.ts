@@ -80,6 +80,10 @@ const reportingSchema = z
     year: z.literal(REPORTING_YEAR),
     from: utcInstant,
     to: utcInstant,
+    /** The last day the report covers, in the visitor's calendar. */
+    through: calendarDate,
+    /** Days from January 1 through `through`. Per-day figures divide by this, never by 365. */
+    elapsedDays: z.number().int().min(1).max(366),
     isYearToDate: z.boolean(),
     displayLabel: z.string().min(1),
   })
@@ -371,6 +375,12 @@ export const publicApiErrorSchema = z.discriminatedUnion('code', [
     .object({
       code: z.literal(PUBLIC_API_ERROR_CODES[7]),
       message: z.literal(PUBLIC_API_ERROR_MESSAGES.UNKNOWN_ERROR),
+    })
+    .strict(),
+  z
+    .object({
+      code: z.literal(PUBLIC_API_ERROR_CODES[8]),
+      message: z.literal(PUBLIC_API_ERROR_MESSAGES.YEAR_NOT_STARTED),
     })
     .strict(),
 ]);

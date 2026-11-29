@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 
 import { GITHUB_USERNAME_PATTERN, PUBLIC_API_ERROR_MESSAGES } from '../../shared/constants.js';
 import type { PublicApiError } from '../../shared/contracts.js';
+import { readVisitorDate } from '../infrastructure/visitorDate.js';
 import { getVercelClientIp, type EndpointRateLimiter } from '../infrastructure/rateLimit.js';
 import type { CachedWrappedGenerator } from './cachedGenerator.js';
 import { WrappedServiceError } from './errors.js';
@@ -25,6 +26,8 @@ function statusForCode(code: PublicApiError['code']): number {
       return 404;
     case 'UNSUPPORTED_ACCOUNT_TYPE':
       return 422;
+    case 'YEAR_NOT_STARTED':
+      return 409;
     case 'REQUEST_RATE_LIMITED':
       return 429;
     case 'GITHUB_RATE_LIMITED':
@@ -62,7 +65,7 @@ export function createWrappedHandler(dependencies: WrappedHandlerDependencies) {
     }
 
     try {
-      const data = await dependencies.generator.generate(username);
+      const data = await dependencies.generator.generate(username, readVisitorDate(request));
       response.setHeader('Cache-Control', `public, max-age=0, s-maxage=${Math.floor(cacheTtlMs / 1000)}`);
       response.status(200).json(data);
     } catch (error) {

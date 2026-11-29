@@ -1,5 +1,5 @@
 import { githubUsernameSchema, wrappedResponseV1Schema, type WrappedResponseV1 } from '../../shared/contracts.js';
-import { REPORTING_WINDOW_END, REPORTING_WINDOW_START, REPORTING_YEAR } from '../../shared/constants.js';
+import { clampVisitorDate, windowForVisitorDate, type ReportingWindow } from '../../shared/reportingWindow.js';
 
 import {
   calculateCalendarMetrics,
@@ -41,24 +41,6 @@ function unavailable(reason: UnavailableReason) {
   return { available: false as const, reason };
 }
 
-function deriveReportingWindow(now: Date): WrappedResponseV1['reporting'] {
-  const nowMs = now.getTime();
-  if (Number.isNaN(nowMs)) throw new WrappedServiceError('UNKNOWN_ERROR');
-
-  const startMs = Date.parse(REPORTING_WINDOW_START);
-  const endMs = Date.parse(REPORTING_WINDOW_END);
-  const toMs = Math.min(Math.max(nowMs, startMs), endMs);
-  const isYearToDate = toMs < endMs;
-
-  return {
-    year: REPORTING_YEAR,
-    from: REPORTING_WINDOW_START,
-    to: new Date(toMs).toISOString(),
-    isYearToDate,
-    displayLabel: isYearToDate ? `${REPORTING_YEAR} so far` : `Your ${REPORTING_YEAR} Git Wrapped`,
-  };
-}
-
 function toServiceError(error: unknown): WrappedServiceError {
   if (error instanceof WrappedServiceError) return error;
   if (!(error instanceof GitHubAdapterError)) return new WrappedServiceError('UNKNOWN_ERROR');
@@ -80,16 +62,22 @@ export function createWrappedService(dependencies: WrappedServiceDependencies) {
   const clock = dependencies.clock ?? (() => new Date());
 
   return {
-    async generateWrapped(username: string, now = clock()): Promise<WrappedResponseV1> {
+    /** `reporting` defaults to the server's own UTC day; the cached generator passes the visitor's. */
+    async generateWrapped(
+      username: string,
+      reporting: ReportingWindow | null = windowForVisitorDate(clampVisitorDate(undefined, clock())),
+    ): Promise<WrappedResponseV1> {
       const normalizedUsername = username.trim();
       if (!githubUsernameSchema.safeParse(normalizedUsername).success) {
         throw new WrappedServiceError('INVALID_USERNAME');
       }
 
       try {
-        const reporting = deriveReportingWindow(now);
+        if (!reporting) throw new WrappedServiceError('YEAR_NOT_STARTED');
+        // The last day may not be over in UTC yet for a visitor ahead of it; never ask GitHub about the future.
+        const upstreamTo = new Date(Math.min(Date.parse(reporting.to), clock().getTime())).toISOString();
         const source = filterGitHubDataToWindow(
-          await dependencies.adapter.fetchUser(normalizedUsername, { from: reporting.from, to: reporting.to }),
+          await dependencies.adapter.fetchUser(normalizedUsername, { from: reporting.from, to: upstreamTo }),
           reporting,
         );
         const calendar = calculateCalendarMetrics(

@@ -5,6 +5,7 @@ import type { PublicApiError } from '../../shared/contracts.js';
 import { buildFinaleCardModel } from '../../shared/finaleCardModel.js';
 import { productConfig } from '../../src/config/product.js';
 import { fetchAvatarDataUri } from '../infrastructure/avatar.js';
+import { readVisitorDate } from '../infrastructure/visitorDate.js';
 import { getVercelClientIp, type EndpointRateLimiter } from '../infrastructure/rateLimit.js';
 import type { CachedWrappedGenerator } from '../wrapped/cachedGenerator.js';
 import { WrappedServiceError } from '../wrapped/errors.js';
@@ -29,6 +30,8 @@ function statusForCode(code: PublicApiError['code']): number {
       return 404;
     case 'UNSUPPORTED_ACCOUNT_TYPE':
       return 422;
+    case 'YEAR_NOT_STARTED':
+      return 409;
     case 'GITHUB_RATE_LIMITED':
     case 'UPSTREAM_UNAVAILABLE':
       return 503;
@@ -68,7 +71,7 @@ export function createCardHandler(dependencies: CardHandlerDependencies) {
     }
 
     try {
-      const data = await dependencies.generator.generate(username);
+      const data = await dependencies.generator.generate(username, readVisitorDate(request));
       const model = buildFinaleCardModel(data);
       // Browsers drop external images when they draw an SVG onto a canvas, so the
       // avatar goes inline. Without it the card keeps the initial tile.
