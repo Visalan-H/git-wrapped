@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { bassNoteAt, drumFillVelocity, foldLoopTail, renderOrder } from './soundtrack';
+import { bassNoteAt, createSoundtrack, drumFillVelocity, foldLoopTail, renderOrder } from './soundtrack';
 
 describe('renderOrder', () => {
   it('renders the slide the visitor is on first, then the ones ahead, then the ones behind', () => {
@@ -83,5 +83,57 @@ describe('drumFillVelocity', () => {
     expect(drumFillVelocity(7, 3, 7)).toBe(0);
     expect(drumFillVelocity(7, 3, 8)).toBeCloseTo(0.3);
     expect(drumFillVelocity(7, 3, 15)).toBe(1);
+  });
+});
+
+describe('rendering', () => {
+  const created = vi.fn();
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    created.mockClear();
+  });
+
+  function setUp() {
+    vi.useFakeTimers();
+    // A context that refuses to render: enough to count how many renders were started.
+    vi.stubGlobal(
+      'OfflineAudioContext',
+      class {
+        constructor() {
+          created();
+          throw new Error('no audio in tests');
+        }
+      },
+    );
+    return createSoundtrack();
+  }
+
+  it('renders nothing while the sound is off, and starts when it is turned back on', async () => {
+    const track = setUp();
+    track.setMuted(true);
+
+    track.section(3);
+    track.prepare();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(created).not.toHaveBeenCalled();
+
+    track.setMuted(false);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(created).toHaveBeenCalled();
+    track.dispose();
+  });
+
+  it('waits for the page to settle before the first render', async () => {
+    const track = setUp();
+
+    track.prepare();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(created).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(created).toHaveBeenCalled();
+    track.dispose();
   });
 });

@@ -8,6 +8,8 @@
  * or drop out, the way live synthesis on a main-thread timer can.
  */
 
+import { audioContextConstructor, offlineContextConstructor, type OfflineAudioContextConstructor } from './support';
+
 export interface Soundtrack {
   /** Renders the music in the background. Needs no gesture, so it can run while the story loads. */
   prepare: () => void;
@@ -25,9 +27,6 @@ export interface Soundtrack {
   setSuspended: (suspended: boolean) => void;
   dispose: () => void;
 }
-
-type AudioContextConstructor = new (options?: AudioContextOptions) => AudioContext;
-type OfflineAudioContextConstructor = new (channels: number, length: number, sampleRate: number) => OfflineAudioContext;
 
 const BPM = 112;
 const SPB = 60 / BPM;
@@ -123,25 +122,6 @@ const ARP_CUTOFF = [1200, 1200, 1100, 4200, 2600, 3000, 3600, 4200];
 
 const midiToHz = (note: number) => 440 * Math.pow(2, (note - 69) / 12);
 
-function audioContextConstructor(): AudioContextConstructor | undefined {
-  if (typeof window === 'undefined') return undefined;
-  const scope = window as unknown as { AudioContext?: AudioContextConstructor; webkitAudioContext?: AudioContextConstructor };
-  return scope.AudioContext ?? scope.webkitAudioContext;
-}
-
-function offlineContextConstructor(): OfflineAudioContextConstructor | undefined {
-  if (typeof window === 'undefined') return undefined;
-  const scope = window as unknown as {
-    OfflineAudioContext?: OfflineAudioContextConstructor;
-    webkitOfflineAudioContext?: OfflineAudioContextConstructor;
-  };
-  return scope.OfflineAudioContext ?? scope.webkitOfflineAudioContext;
-}
-
-export function isSoundtrackSupported(): boolean {
-  return audioContextConstructor() !== undefined && offlineContextConstructor() !== undefined;
-}
-
 /** One piece of rendered music: a slide's loop, or the one-bar build that leads into the projects slide. */
 export type RenderKey = `${number}:loop` | `${typeof PROJECTS_SLIDE}:entry`;
 
@@ -183,21 +163,52 @@ interface Voice {
   delay: GainNode;
 }
 
-function impulse(ctx: BaseAudioContext, seconds: number, decay: number): AudioBuffer {
-  const length = Math.floor(ctx.sampleRate * seconds);
-  const buffer = ctx.createBuffer(2, length, ctx.sampleRate);
-  for (let channel = 0; channel < 2; channel++) {
-    const data = buffer.getChannelData(channel);
-    for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, decay);
+/** Random noise shaped into a reverb tail, made once and copied into every render. */
+interface NoiseBank {
+  noise: Float32Array;
+  hall: Float32Array[];
+  gatedHall: Float32Array[];
+}
+
+const NOISE_CHUNK = 12000;
+let noiseBank: Promise<NoiseBank> | null = null;
+
+async function fillChunked(data: Float32Array, sample: (i: number) => number) {
+  for (let from = 0; from < data.length; from += NOISE_CHUNK) {
+    if (from > 0) await yieldToPage();
+    const to = Math.min(from + NOISE_CHUNK, data.length);
+    for (let i = from; i < to; i++) data[i] = sample(i);
   }
+}
+
+async function impulseData(sampleRate: number, seconds: number, decay: number): Promise<Float32Array[]> {
+  const length = Math.floor(sampleRate * seconds);
+  const channels = [new Float32Array(length), new Float32Array(length)];
+  for (const data of channels) await fillChunked(data, (i) => (Math.random() * 2 - 1) * Math.pow(1 - i / length, decay));
+  return channels;
+}
+
+/** The noise is the same for every loop, so it is made once, in small steps, instead of inside each render. */
+function getNoiseBank(sampleRate: number): Promise<NoiseBank> {
+  noiseBank ??= (async () => {
+    const noise = new Float32Array(sampleRate * 2);
+    await fillChunked(noise, () => Math.random() * 2 - 1);
+    return { noise, hall: await impulseData(sampleRate, 2.6, 2.4), gatedHall: await impulseData(sampleRate, 1.2, 0.6) };
+  })();
+  return noiseBank;
+}
+
+function impulse(ctx: BaseAudioContext, channels: Float32Array[]): AudioBuffer {
+  const buffer = ctx.createBuffer(2, channels[0].length, ctx.sampleRate);
+  channels.forEach((data, channel) => buffer.copyToChannel(data, channel));
   return buffer;
 }
 
 /** The mixer for one render: buses, filters, reverb and echo, ending in a compressor and limiter. */
-function buildVoice(ctx: BaseAudioContext, slide: number): Voice {
-  const noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
-  const noiseData = noise.getChannelData(0);
-  for (let i = 0; i < noiseData.length; i++) noiseData[i] = Math.random() * 2 - 1;
+async function buildVoice(ctx: BaseAudioContext, slide: number, bank: NoiseBank): Promise<Voice> {
+  const noise = ctx.createBuffer(1, bank.noise.length, ctx.sampleRate);
+  noise.copyToChannel(bank.noise, 0);
+  await yieldToPage();
 
   const master = ctx.createGain();
   master.gain.value = 0.7;
@@ -243,14 +254,19 @@ function buildVoice(ctx: BaseAudioContext, slide: number): Voice {
   arpFilter.connect(arpDuck);
 
   const hall = ctx.createConvolver();
-  hall.buffer = impulse(ctx, 2.6, 2.4);
+  // Giving a convolver its tail makes the browser prepare it right then, which is slow on a phone, so each
+  // one gets a task of its own.
+  await yieldToPage();
+  hall.buffer = impulse(ctx, bank.hall);
+  await yieldToPage();
   const reverb = ctx.createGain();
   const reverbReturn = ctx.createGain();
   reverbReturn.gain.value = 0.28;
   reverb.connect(hall).connect(reverbReturn).connect(master);
 
   const gatedHall = ctx.createConvolver();
-  gatedHall.buffer = impulse(ctx, 1.2, 0.6);
+  gatedHall.buffer = impulse(ctx, bank.gatedHall);
+  await yieldToPage();
   const gateSend = ctx.createGain();
   const gate = ctx.createGain();
   gate.gain.value = 0;
@@ -647,6 +663,33 @@ function scheduleStep(v: Voice, t: number, step: number, relative: number, slide
   }
 }
 
+const STEPS_PER_BATCH = 8;
+/** A batch also ends once it has run this long, so a frame of animation always fits between two of them. */
+const SLICE_MS = 4;
+/** The opening slide's animations run for about two seconds; the music waits for most of them. */
+const OPENING_SETTLE_MS = 1200;
+
+/** Gives the page a turn, so a frame can be drawn before the next piece of work. */
+function yieldToPage(): Promise<void> {
+  return new Promise((resolve) => window.setTimeout(resolve, 0));
+}
+
+/**
+ * Resolves once the first slide has had a frame, its opening animation has mostly played and the page is idle
+ * (or, failing that, after a short wait).
+ */
+function whenIdle(): Promise<void> {
+  return new Promise((resolve) => {
+    const idle = () => {
+      if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(() => resolve(), { timeout: 1500 });
+      else resolve();
+    };
+    const settle = () => window.setTimeout(idle, OPENING_SETTLE_MS);
+    if (typeof window.requestAnimationFrame === 'function') window.requestAnimationFrame(() => window.requestAnimationFrame(settle));
+    else settle();
+  });
+}
+
 async function render(Offline: OfflineAudioContextConstructor, key: RenderKey): Promise<AudioBuffer> {
   const [slideText, kind] = key.split(':');
   const slide = Number(slideText);
@@ -655,13 +698,25 @@ async function render(Offline: OfflineAudioContextConstructor, key: RenderKey): 
   const offset = slide === PROJECTS_SLIDE && kind === 'loop' ? STEPS_PER_BAR : 0;
   const loopLength = Math.round(steps * STEP * RENDER_RATE);
   const ctx = new Offline(2, loopLength + Math.round(TAIL_S * RENDER_RATE), RENDER_RATE);
-  const voice = buildVoice(ctx, slide);
-  for (let step = 0; step < steps; step++) scheduleStep(voice, step * STEP, step, step + offset, slide);
+  const voice = await buildVoice(ctx, slide, await getNoiseBank(RENDER_RATE));
+  // Adding the notes is main-thread work, so it goes in small batches with a break between, and no one task
+  // holds up the slide animations on a slow phone.
+  let sliceStart = performance.now();
+  for (let step = 0; step < steps; step++) {
+    scheduleStep(voice, step * STEP, step, step + offset, slide);
+    if ((step + 1) % STEPS_PER_BATCH === 0 || performance.now() - sliceStart >= SLICE_MS) {
+      await yieldToPage();
+      sliceStart = performance.now();
+    }
+  }
+  await yieldToPage();
   const rendered = await ctx.startRendering();
   if (kind === 'entry') return rendered;
 
+  await yieldToPage();
   const loop = ctx.createBuffer(2, loopLength, RENDER_RATE);
   for (let channel = 0; channel < 2; channel++) {
+    if (channel > 0) await yieldToPage();
     loop.getChannelData(channel).set(foldLoopTail(rendered.getChannelData(channel), loopLength));
   }
   return loop;
@@ -684,6 +739,7 @@ export function createSoundtrack(): Soundtrack {
   let suspended = false;
   let disposed = false;
   let rendering = false;
+  let settled: Promise<void> | null = null;
   let queue: RenderKey[] = [];
   const buffers = new Map<RenderKey, AudioBuffer>();
   const failed = new Set<RenderKey>();
@@ -734,16 +790,18 @@ export function createSoundtrack(): Soundtrack {
   }
 
   async function pump() {
-    if (rendering || disposed) return;
+    // Nothing renders while the sound is off; unmuting picks the work up again.
+    if (rendering || disposed || muted) return;
     const Offline = offlineContextConstructor();
     if (!Offline) return;
     rendering = true;
-    while (queue.length > 0 && !disposed) {
+    // Wait for the first slide to paint and the page to settle once, before the first render.
+    settled ??= whenIdle();
+    await settled;
+    while (queue.length > 0 && !disposed && !muted) {
       const key = queue.shift()!;
       if (buffers.has(key) || failed.has(key)) continue;
       try {
-        // Scheduling a loop's notes is synchronous, so give the page a turn between renders.
-        await new Promise<void>((resolve) => window.setTimeout(resolve, 0));
         if (disposed) break;
         buffers.set(key, await render(Offline, key));
       } catch {
@@ -806,6 +864,10 @@ export function createSoundtrack(): Soundtrack {
 
     setMuted(next) {
       muted = next;
+      if (!next) {
+        prioritize(desired);
+        void pump();
+      }
       if (!ctx || !output) return;
       const now = ctx.currentTime;
       output.gain.cancelScheduledValues(now);

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const track = {
@@ -13,6 +13,8 @@ const track = {
 
 vi.mock('./music/soundtrack', () => ({
   createSoundtrack: () => track,
+}));
+vi.mock('./music/support', () => ({
   isSoundtrackSupported: () => true,
 }));
 
@@ -20,14 +22,22 @@ const { StoryController } = await import('./StoryController');
 
 const slides = ['a', 'b', 'c'].map((id) => ({ id, heading: `Heading ${id}`, render: () => <p>Body {id}</p> }));
 
+/** Lets the lazily loaded soundtrack module arrive. */
+async function loaded() {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+}
+
 afterEach(() => {
   window.localStorage.clear();
   vi.clearAllMocks();
 });
 
 describe('StoryController sound', () => {
-  it('shows a sound button that turns the music off and back on', () => {
+  it('shows a sound button that turns the music off and back on', async () => {
     render(<StoryController onExit={vi.fn()} slides={slides} />);
+    await loaded();
 
     const button = screen.getByRole('button', { name: 'Turn sound off' });
     expect(button).toHaveAttribute('aria-pressed', 'true');
@@ -38,16 +48,18 @@ describe('StoryController sound', () => {
     expect(track.setMuted).toHaveBeenLastCalledWith(true);
   });
 
-  it('moves the music along with the slides', () => {
+  it('moves the music along with the slides', async () => {
     render(<StoryController onExit={vi.fn()} slides={slides} />);
+    await loaded();
 
     fireEvent.click(screen.getByRole('button', { name: 'Next slide' }));
 
     expect(track.section).toHaveBeenLastCalledWith(1);
   });
 
-  it('quietens the music while a finger holds the story', () => {
+  it('quietens the music while a finger holds the story', async () => {
     const { container } = render(<StoryController onExit={vi.fn()} slides={slides} />);
+    await loaded();
 
     fireEvent.pointerDown(container.querySelector('.story__zone--next')!);
     expect(track.setDucked).toHaveBeenLastCalledWith(true);

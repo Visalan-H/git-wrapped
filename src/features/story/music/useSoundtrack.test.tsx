@@ -14,10 +14,19 @@ let supported = true;
 
 vi.mock('./soundtrack', () => ({
   createSoundtrack: () => track,
+}));
+vi.mock('./support', () => ({
   isSoundtrackSupported: () => supported,
 }));
 
 const { useSoundtrack } = await import('./useSoundtrack');
+
+/** Lets the lazily loaded soundtrack module arrive and replay what was asked of it. */
+async function loaded() {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+}
 
 /** Fires an event and lets the start() promise settle. */
 async function gesture(fire: () => void) {
@@ -39,8 +48,9 @@ afterEach(() => {
 });
 
 describe('useSoundtrack', () => {
-  it('renders the music in the background as soon as the story opens', () => {
+  it('renders the music in the background as soon as the story opens', async () => {
     renderHook(() => useSoundtrack(0, false));
+    await loaded();
 
     expect(track.prepare).toHaveBeenCalledOnce();
     expect(track.start).not.toHaveBeenCalled();
@@ -48,6 +58,7 @@ describe('useSoundtrack', () => {
 
   it('does not start on a finger landing, because phones only allow sound once it lifts', async () => {
     const { result } = renderHook(() => useSoundtrack(0, false));
+    await loaded();
 
     await gesture(() => fireEvent.pointerDown(window));
     expect(track.start).not.toHaveBeenCalled();
@@ -63,6 +74,7 @@ describe('useSoundtrack', () => {
     ['keydown', () => fireEvent.keyDown(window, { key: 'ArrowRight' })],
   ])('starts on %s', async (_name, fire) => {
     renderHook(() => useSoundtrack(0, false));
+    await loaded();
 
     await gesture(fire);
 
@@ -72,6 +84,7 @@ describe('useSoundtrack', () => {
   it('keeps trying on later taps while the browser still blocks audio', async () => {
     track.start.mockImplementationOnce(() => Promise.resolve(false));
     const { result } = renderHook(() => useSoundtrack(0, false));
+    await loaded();
 
     await gesture(() => fireEvent.pointerUp(window));
     expect(result.current.started).toBe(false);
@@ -84,10 +97,11 @@ describe('useSoundtrack', () => {
     expect(track.start).toHaveBeenCalledTimes(2);
   });
 
-  it('follows the current slide and quietens while paused', () => {
+  it('follows the current slide and quietens while paused', async () => {
     const { rerender } = renderHook(({ slide, paused }) => useSoundtrack(slide, paused), {
       initialProps: { slide: 0, paused: false },
     });
+    await loaded();
 
     rerender({ slide: 3, paused: false });
     expect(track.section).toHaveBeenLastCalledWith(3);
@@ -101,6 +115,7 @@ describe('useSoundtrack', () => {
 
   it('remembers turning sound off and neither renders nor starts on the next visit', async () => {
     const first = renderHook(() => useSoundtrack(0, false));
+    await loaded();
     act(() => first.result.current.toggleSound());
 
     expect(first.result.current.soundOn).toBe(false);
@@ -111,6 +126,7 @@ describe('useSoundtrack', () => {
     track.prepare.mockClear();
 
     const second = renderHook(() => useSoundtrack(0, false));
+    await loaded();
     await gesture(() => fireEvent.pointerUp(window));
 
     expect(second.result.current.soundOn).toBe(false);
@@ -121,6 +137,7 @@ describe('useSoundtrack', () => {
   it('starts the music straight away when sound is turned back on', async () => {
     window.localStorage.setItem('git-wrapped:sound', 'off');
     const { result } = renderHook(() => useSoundtrack(0, false));
+    await loaded();
 
     await gesture(() => result.current.toggleSound());
 
@@ -130,8 +147,9 @@ describe('useSoundtrack', () => {
     expect(track.setMuted).toHaveBeenLastCalledWith(false);
   });
 
-  it('pauses the music while the tab is hidden', () => {
+  it('pauses the music while the tab is hidden', async () => {
     renderHook(() => useSoundtrack(0, false));
+    await loaded();
     const visibility = vi.spyOn(document, 'visibilityState', 'get');
 
     visibility.mockReturnValue('hidden');
@@ -148,8 +166,9 @@ describe('useSoundtrack', () => {
     visibility.mockRestore();
   });
 
-  it('stops the music when the story closes', () => {
+  it('stops the music when the story closes', async () => {
     const { unmount } = renderHook(() => useSoundtrack(0, false));
+    await loaded();
 
     unmount();
 
@@ -159,6 +178,7 @@ describe('useSoundtrack', () => {
   it('does nothing in a browser without Web Audio', async () => {
     supported = false;
     const { result } = renderHook(() => useSoundtrack(0, false));
+    await loaded();
 
     await gesture(() => fireEvent.pointerUp(window));
 

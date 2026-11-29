@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { createSoundtrack, isSoundtrackSupported, type Soundtrack } from './soundtrack';
+import { createLazySoundtrack } from './lazySoundtrack';
+import type { Soundtrack } from './soundtrack';
+import { isSoundtrackSupported } from './support';
 
 const SOUND_PREFERENCE_KEY = 'git-wrapped:sound';
 
@@ -58,7 +60,7 @@ export function useSoundtrack(slide: number, paused: boolean): SoundtrackControl
 
   useEffect(() => {
     if (!supported) return undefined;
-    const track = createSoundtrack();
+    const track = createLazySoundtrack();
     soundtrack.current = track;
     if (soundOnRef.current) track.prepare();
     return () => {
@@ -106,6 +108,7 @@ export function useSoundtrack(slide: number, paused: boolean): SoundtrackControl
     writeSoundPreference(next);
     // Turning sound on is itself a gesture, so the music can start right away.
     if (next) {
+      soundtrack.current?.setMuted(false);
       soundtrack.current?.prepare();
       ensureStarted();
     }
