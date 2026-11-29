@@ -102,7 +102,7 @@ describe.each(scenarios)('$name', (scenario) => {
     expect(model.futureMonths.filter(Boolean)).toHaveLength(scenario.futureMonthCount);
     expect(model.futureMonths.slice(0, 12 - scenario.futureMonthCount).some(Boolean)).toBe(false);
     expect(model.reportingLabel).toBe(scenario.label);
-    expect(svg.match(/<text [^>]*font-size="20"[^>]*>[JFMASOND]<\/text>/g)).toHaveLength(12);
+    expect(svg.match(/<text [^>]*font-size="24"[^>]*>[JFMASOND]<\/text>/g)).toHaveLength(12);
     expect((svg.match(/<text data-future="true"/g) ?? []).length).toBe(scenario.futureMonthCount);
   });
 });

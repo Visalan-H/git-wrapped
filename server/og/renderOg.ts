@@ -9,9 +9,9 @@ import type { FinaleCardModel } from '../../shared/finaleCardModel.js';
 export const OG_WIDTH = 1200;
 export const OG_HEIGHT = 630;
 
-const INK = '#141414';
-const PAPER = '#f3eee2';
-const VERMILION = '#ff4b1f';
+const INK = '#211d19';
+const PAPER = '#a9a296';
+const ROSE = '#f1a9b8';
 const PAD_X = 64;
 const PAD_TOP = 52;
 const PAD_BOTTOM = 48;
@@ -48,7 +48,7 @@ const mono = (text: string, size: number, color = INK) =>
   h('div', { fontFamily: 'Martian Mono', fontSize: size, letterSpacing: size * 0.06, color }, text.toUpperCase());
 
 const MONTH_INITIALS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
-const FUTURE_INK = '#8a857a';
+const FUTURE_INK = '#5f5a50';
 
 /** The year as weekly bars, drawn the same way as the share card. */
 function yearBars(weeks: readonly number[], futureWeeks: readonly boolean[], futureMonths: readonly boolean[]): OgNode {
@@ -65,7 +65,7 @@ function yearBars(weeks: readonly number[], futureWeeks: readonly boolean[], fut
           : h('div', {
               flexGrow: 1,
               height: total === 0 ? 5 : Math.round(12 + Math.sqrt(total / max) * (BARS_HEIGHT - 12)),
-              backgroundColor: total === 0 ? INK : VERMILION,
+              backgroundColor: total === 0 ? INK : ROSE,
             }),
       ),
     ),
@@ -84,7 +84,7 @@ function header(right: string): OgNode {
   return h(
     'div',
     { display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
-    mono(`Git Wrapped · ${REPORTING_YEAR}`, 22, VERMILION),
+    mono(`Git Wrapped · ${REPORTING_YEAR}`, 22),
     mono(right, 22),
   );
 }
@@ -181,7 +181,7 @@ export function renderUserOgPng(model: FinaleCardModel, avatarDataUri: string | 
           h('div', { fontFamily: 'Archivo', fontSize: 40, lineHeight: 1 }, truncate(name, 30)),
           h(
             'div',
-            { fontFamily: 'Archivo', fontSize: 132, lineHeight: 1, marginTop: 6, color: VERMILION },
+            { fontFamily: 'Archivo', fontSize: 132, lineHeight: 1, marginTop: 6, color: INK },
             model.headlineTotal.toLocaleString('en-US'),
           ),
           mono(
@@ -219,7 +219,7 @@ export function renderSiteOgPng(): Promise<Buffer> {
         h('div', { fontFamily: 'Archivo', fontSize: 150, lineHeight: 0.95 }, 'Git Wrapped'),
         h(
           'div',
-          { fontFamily: 'Instrument Serif', fontStyle: 'italic', fontSize: 64, color: VERMILION, marginTop: 8 },
+          { fontFamily: 'Instrument Serif', fontStyle: 'italic', fontSize: 64, color: INK, marginTop: 8 },
           `your ${REPORTING_YEAR} on GitHub, as a story`,
         ),
       ),
