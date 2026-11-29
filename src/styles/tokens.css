@@ -1,26 +1,24 @@
 :root {
-  /* The ink set. Every surface is one flat ground and one ink, like a two-colour print. */
-  --paper: #f3eee2;
-  --black: #141414;
-  --vermilion: #ff4b1f;
-  --vermilion-ink: #160b07;
-  --cobalt: #1b2a9c;
-  --forest: #0e3b2e;
-  --sun: #ffd84a;
-  --pink: #f2b8c6;
-  --burgundy: #5a0f2e;
+  color-scheme: light;
 
-  --ground: var(--paper);
+  /* Two fields and one accent. White and black are the design; blue marks the one thing that matters. */
+  --white: #ffffff;
+  --black: #000000;
+  --blue: #1d3fff;
+  --blue-lit: #7f94ff;
+  --grey: #666666;
+  --grey-lit: #a6a6a6;
+
+  /* The white field is the default. Black fields redefine these five. */
+  --ground: var(--white);
   --ink: var(--black);
-  --accent: var(--vermilion);
+  --accent: var(--blue);
+  --quiet: var(--grey);
 
-  --font-display: 'Archivo Variable', 'Arial Narrow', 'Helvetica Neue', Arial, sans-serif;
-  --font-voice: 'Instrument Serif', 'Iowan Old Style', Georgia, serif;
-  --font-code: 'Martian Mono Variable', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --font-display: 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-swap: cubic-bezier(0.77, 0, 0.18, 1);
-  --ease-settle: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --ease-fade: cubic-bezier(0.4, 0, 0.2, 1);
 
   --tap: 44px;
   --min-text: 11px;
@@ -29,4 +27,13 @@
   --safe-right: env(safe-area-inset-right, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
+}
+
+/* A black field: the same page, inverted. */
+.field-black {
+  color-scheme: dark;
+  --ground: var(--black);
+  --ink: var(--white);
+  --accent: var(--blue-lit);
+  --quiet: var(--grey-lit);
 }
