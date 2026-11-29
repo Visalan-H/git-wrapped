@@ -29,7 +29,7 @@ export function MomentumSlide({ data }: MomentumSlideProps) {
           <p className="voice">
             <Rise i={1}>{isShared ? 'Your loudest months were' : 'Your loudest month was'}</Rise>
           </p>
-          <p className="momentum__month" style={sizeStyle(fitSize(headline, { max: 34, min: 13, emPerChar: 0.5 }))}>
+          <p className="momentum__month" style={sizeStyle(fitSize(headline, { max: 22, min: 8, emPerChar: 0.8 }))}>
             <Rise i={2}>{headline}</Rise>
           </p>
           <p className="label">
@@ -60,7 +60,9 @@ export function MomentumSlide({ data }: MomentumSlideProps) {
                   ? 'slide__month-bar slide__month-bar--future'
                   : isPeak
                     ? 'slide__month-bar slide__month-bar--peak'
-                    : 'slide__month-bar'
+                    : month.count === 0
+                      ? 'slide__month-bar slide__month-bar--zero'
+                      : 'slide__month-bar'
               }
               key={month.month}
               style={{ '--i': month.month, '--share': (isFuture ? 0 : month.count / maxCount).toFixed(4) } as CSSProperties}

@@ -8,6 +8,8 @@
   container: stage / size;
   position: relative;
   overflow: hidden;
+  /* Clip, not hidden: a clipped box can never be scrolled, so a glow that spills over the edge cannot shift the slide. */
+  overflow: clip;
   background: var(--ground);
   color: var(--ink);
 }
@@ -27,48 +29,65 @@
   -webkit-touch-callout: none;
 }
 
-/* Each slide is its own world: one ground, one ink, one accent. */
-[data-slide='opening'],
-[data-slide='finale'] {
-  --ground: var(--vermilion);
-  --ink: var(--vermilion-ink);
-  --accent: var(--paper);
+/*
+ * Each slide is its own room: one ground (violet or blue), one hero light and one spark. Neighbouring
+ * slides swap grounds and lights, so a flick through the story reads as the lights changing.
+ */
+[data-slide='opening'] {
+  --ground: var(--night);
+  --hero: var(--magenta);
+  --spark: var(--cyan);
 }
 
 [data-slide='at-a-glance'] {
-  --ground: var(--paper);
-  --ink: var(--cobalt);
-  --accent: var(--vermilion);
+  --ground: var(--deep);
+  --hero: var(--cyan);
+  --spark: var(--magenta);
 }
 
 [data-slide='momentum'] {
-  --ground: var(--forest);
-  --ink: var(--sun);
-  --accent: var(--paper);
+  --ground: var(--night);
+  --hero: var(--magenta);
+  --spark: var(--cyan);
 }
 
 [data-slide='consistency'] {
-  --ground: var(--pink);
-  --ink: var(--burgundy);
-  --accent: var(--paper);
+  --ground: var(--deep);
+  --hero: var(--cyan);
+  --spark: var(--magenta);
 }
 
 [data-slide='rhythm'] {
-  --ground: var(--cobalt);
-  --ink: var(--paper);
-  --accent: var(--pink);
+  --ground: var(--night);
+  --hero: var(--magenta);
+  --spark: var(--cyan);
 }
 
 [data-slide='code-dna'] {
-  --ground: var(--black);
-  --ink: var(--paper);
-  --accent: var(--sun);
+  --ground: var(--deep);
+  --hero: var(--cyan);
+  --spark: var(--magenta);
 }
 
 [data-slide='projects'] {
-  --ground: var(--sun);
-  --ink: var(--black);
-  --accent: var(--vermilion);
+  --ground: var(--night);
+  --hero: var(--magenta);
+  --spark: var(--cyan);
+}
+
+[data-slide='finale'] {
+  --ground: var(--deep);
+  --hero: var(--cyan);
+  --spark: var(--magenta);
+}
+
+[data-slide] {
+  --accent: var(--hero);
+  /* Two static layers of light round a lit word: written once, scaled with the type. */
+  --halo: 0 0 0.28em color-mix(in srgb, var(--hero) 75%, transparent),
+    0 0 0.9em color-mix(in srgb, var(--hero) 40%, transparent);
+  --halo-spark: 0 0 0.28em color-mix(in srgb, var(--spark) 75%, transparent),
+    0 0 0.9em color-mix(in srgb, var(--spark) 40%, transparent);
 }
 
 .plate,
@@ -143,7 +162,11 @@
   padding: calc(var(--safe-top) + max(var(--tap), 11 * var(--u)) + var(--pad-top, 7 * var(--u)))
     calc(var(--safe-right) + var(--gutter)) calc(var(--safe-bottom) + var(--pad-bottom, 7 * var(--u)))
     calc(var(--safe-left) + var(--gutter));
-  background: var(--ground);
+  /* Two lamps in the corners, painted once. Nothing here animates. */
+  background:
+    radial-gradient(90% 55% at 100% 0%, color-mix(in srgb, var(--spark) 17%, transparent), transparent 70%),
+    radial-gradient(90% 55% at 0% 100%, color-mix(in srgb, var(--hero) 15%, transparent), transparent 70%),
+    var(--ground);
   color: var(--ink);
   /* Taps fall through to the zones underneath. Links and buttons opt back in. */
   pointer-events: none;
@@ -193,28 +216,34 @@
 
 .story__heading {
   display: flex;
-  gap: calc(2.4 * var(--u));
-  align-items: baseline;
+  gap: calc(2.6 * var(--u));
+  align-items: center;
   margin-bottom: var(--heading-gap, calc(5 * var(--u)));
-  font-family: var(--font-code);
-  font-size: var(--small);
-  font-weight: 500;
-  letter-spacing: 0.04em;
+  font-family: var(--font-display);
+  font-size: max(var(--min-text), calc(3.7 * var(--u)));
+  font-stretch: 125%;
+  font-weight: 300;
   line-height: 1.3;
-  text-transform: uppercase;
   outline: none;
 }
 
 .story__heading:focus-visible {
   text-decoration: underline;
-  text-decoration-thickness: 0.14em;
+  text-decoration-thickness: 0.1em;
   text-underline-offset: 0.3em;
 }
 
+/* The track number sits in a thin lit ring, like a channel label on a desk. */
 .story__heading-number {
-  padding: 0.15em 0.5em;
-  background: var(--ink);
-  color: var(--ground);
+  padding: 0.12em 0.6em;
+  border: 1px solid var(--hero);
+  border-radius: 999px;
+  color: var(--hero);
+  font-family: var(--font-code);
+  font-size: 0.82em;
+  font-stretch: 100%;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Tap zones, hints and chrome */
@@ -248,14 +277,14 @@
   width: max(var(--tap), calc(11 * var(--u)));
   height: max(var(--tap), calc(16 * var(--u)));
   padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: var(--ink);
-  color: var(--ground);
+  border: 1px solid var(--hero);
+  background: color-mix(in srgb, var(--ground) 88%, transparent);
+  color: var(--hero);
   cursor: pointer;
   opacity: 0;
   transform: translateY(-50%);
   transition: opacity 160ms linear;
+  touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -264,16 +293,21 @@
   height: calc(5.6 * var(--u));
   fill: none;
   stroke: currentColor;
-  stroke-width: 3;
-  stroke-linecap: square;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .story__step--previous {
   left: 0;
+  border-left: 0;
+  border-radius: 0 999px 999px 0;
 }
 
 .story__step--next {
   right: 0;
+  border-right: 0;
+  border-radius: 999px 0 0 999px;
 }
 
 .story__step:disabled {
@@ -283,7 +317,6 @@
 .story__step:focus-visible {
   opacity: 1;
   outline-offset: -6px;
-  outline-color: var(--ground);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -317,18 +350,20 @@
   flex: 1;
   height: max(3px, calc(0.9 * var(--u)));
   overflow: hidden;
-  background: color-mix(in srgb, var(--ink) 26%, var(--ground));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 22%, transparent);
 }
 
 .story__segment--done,
 .story__segment--current:not(:has(.story__segment-fill)) {
-  background: var(--ink);
+  background: var(--hero);
+  box-shadow: 0 0 calc(2 * var(--u)) color-mix(in srgb, var(--hero) 60%, transparent);
 }
 
 .story__segment-fill {
   position: absolute;
   inset: 0;
-  background: var(--ink);
+  background: var(--hero);
   transform-origin: left center;
   animation: segment-fill 9s linear both;
 }
@@ -358,8 +393,9 @@
 .story__counter {
   font-family: var(--font-code);
   font-size: var(--small);
+  font-variant-numeric: tabular-nums;
   font-weight: 500;
-  letter-spacing: 0.04em;
+  color: color-mix(in srgb, var(--ink) 75%, var(--ground));
 }
 
 .story__controls {
@@ -385,13 +421,14 @@
   border-radius: 0;
   background: none;
   color: inherit;
-  font-family: var(--font-code);
+  font-family: var(--font-display);
   font-size: var(--small);
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-stretch: 125%;
+  font-weight: 400;
   cursor: pointer;
   pointer-events: auto;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .story__control svg {
@@ -403,8 +440,8 @@
 .story__control .story__control-stroke {
   fill: none;
   stroke: currentColor;
-  stroke-width: 2.6;
-  stroke-linecap: square;
+  stroke-width: 2.2;
+  stroke-linecap: round;
 }
 
 /* The speaker body in the sound button is solid; its waves stay as strokes. */
@@ -414,8 +451,10 @@
 }
 
 .story__control--text {
+  color: var(--hero);
   text-decoration: underline;
-  text-underline-offset: 0.3em;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.35em;
   /* "All stats" stays on one line next to the icon buttons. */
   white-space: nowrap;
 }
@@ -431,12 +470,11 @@
 
 @media (hover: hover) {
   .story__control:hover:not(:disabled) {
-    background: var(--ink);
-    color: var(--ground);
+    background: color-mix(in srgb, var(--ink) 14%, transparent);
   }
 }
 
-/* The shared type system */
+/* The shared type system: mono numerals that glow, wide light Archivo for everything said in words. */
 
 .slide {
   position: relative;
@@ -447,55 +485,68 @@
 }
 
 .slide__headline-number,
-.slide__display-name,
-.slide__archetype-name,
 .opening__year,
-.momentum__month,
-.rhythm__weekday,
-.dna__name,
-.projects__name,
 .projects__created-count,
 .projects__rank {
-  font-family: var(--font-display);
+  font-family: var(--font-code);
   font-size: calc(var(--size, 20) * var(--u));
-  font-stretch: 62%;
-  font-weight: 900;
-  letter-spacing: -0.012em;
-  line-height: 0.84;
-  text-transform: uppercase;
+  font-feature-settings: 'zero' 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 1;
 }
 
 .slide__headline-number {
-  font-variant-numeric: tabular-nums;
+  /* The padding gives the glow room inside the animated layer, so the compositor does not cut it to a box. */
+  margin: -1em;
+  padding: 1em;
+  color: var(--hero);
+  text-shadow: var(--halo);
   white-space: nowrap;
+  transform-origin: 1em center;
+  animation: beat var(--beat) ease-out 1400ms infinite;
+}
+
+.slide__display-name,
+.slide__archetype-name,
+.momentum__month,
+.rhythm__weekday,
+.dna__name,
+.projects__name {
+  font-family: var(--font-display);
+  font-size: calc(var(--size, 20) * var(--u));
+  font-stretch: 125%;
+  font-weight: 300;
+  letter-spacing: -0.015em;
+  line-height: 1.04;
 }
 
 .voice {
-  font-family: var(--font-voice);
-  font-size: calc(6.6 * var(--u));
-  font-style: italic;
-  font-weight: 400;
-  letter-spacing: -0.005em;
-  line-height: 1.06;
+  font-family: var(--font-display);
+  font-size: calc(5.4 * var(--u));
+  font-stretch: 125%;
+  font-weight: 300;
+  line-height: 1.22;
 }
 
 .label {
-  font-family: var(--font-code);
+  color: color-mix(in srgb, var(--ink) 78%, var(--ground));
+  font-family: var(--font-display);
   font-size: var(--small);
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  line-height: 1.35;
-  text-transform: uppercase;
+  font-stretch: 125%;
+  font-weight: 300;
+  line-height: 1.4;
 }
 
-/* One motion language: type rises out of a mask, data grows from its origin. */
+/* One motion language: type rises out of a mask, bars grow from their base and then idle on the beat. */
 
 .rise {
   display: block;
   overflow: hidden;
-  /* Room for descenders and italic overhang inside the mask. */
-  margin: -0.06em -0.08em -0.14em;
-  padding: 0.06em 0.08em 0.14em;
+  /* Room for descenders and glow inside the mask. */
+  margin: -0.14em -0.3em -0.2em;
+  padding: 0.14em 0.3em 0.2em;
 }
 
 .rise__inner {
@@ -507,6 +558,28 @@
 @keyframes rise {
   from {
     transform: translateY(112%);
+  }
+}
+
+/* Lit words cannot sit behind a mask, it would cut their glow into a box. They fade up instead. */
+.opening__year .rise,
+.momentum__month .rise,
+.rhythm__weekday .rise,
+.slide__archetype-name .rise {
+  overflow: visible;
+}
+
+.opening__year .rise__inner,
+.momentum__month .rise__inner,
+.rhythm__weekday .rise__inner,
+.slide__archetype-name .rise__inner {
+  animation-name: rise-soft;
+}
+
+@keyframes rise-soft {
+  from {
+    opacity: 0;
+    transform: translateY(30%);
   }
 }
 
@@ -542,13 +615,104 @@
   }
 }
 
+/* A kick on every beat: up fast, then settle. 536 ms is one beat at 112 BPM. */
+@keyframes beat {
+  0% {
+    transform: scale(1);
+  }
+  8% {
+    transform: scale(1.035);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes beat-soft {
+  0% {
+    transform: scale(1);
+  }
+  8% {
+    transform: scale(1.012);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* A bar breathing over two beats. Scale only, so it never touches layout. */
+@keyframes eq {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(0.86);
+  }
+}
+
+@keyframes eq-deep {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(0.3);
+  }
+}
+
+@keyframes beat-fade {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.72;
+  }
+}
+
+/* The little equaliser: four bars, each on its own phase of the bar. */
+.eq {
+  display: inline-flex;
+  gap: 0.16em;
+  align-items: flex-end;
+  height: 1em;
+  vertical-align: -0.1em;
+}
+
+.eq i {
+  width: 0.2em;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--spark);
+  box-shadow: 0 0 0.35em color-mix(in srgb, var(--spark) 60%, transparent);
+  transform-origin: center bottom;
+  animation: eq-deep var(--bar) ease-in-out infinite;
+}
+
+.eq i:nth-child(2) {
+  animation-delay: -268ms;
+  animation-duration: 804ms;
+}
+
+.eq i:nth-child(3) {
+  animation-delay: -536ms;
+}
+
+.eq i:nth-child(4) {
+  animation-delay: -134ms;
+  animation-duration: 804ms;
+}
+
 .avatar {
   flex: none;
   width: calc(22 * var(--u));
   aspect-ratio: 1;
   overflow: hidden;
-  border: calc(0.8 * var(--u)) solid var(--ink);
+  border: calc(0.5 * var(--u)) solid var(--hero);
+  border-radius: 50%;
   background: var(--ground);
+  box-shadow: 0 0 calc(5 * var(--u)) color-mix(in srgb, var(--hero) 40%, transparent);
 }
 
 .avatar img {
@@ -556,35 +720,32 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  /* Printed in the slide's ink: grey values multiply into the ground. */
-  filter: grayscale(1) contrast(1.2);
-  mix-blend-mode: multiply;
 }
 
 .avatar--fallback {
   display: grid;
   place-items: center;
-  background: var(--ink);
-  color: var(--ground);
-  font-size: calc(15 * var(--u));
-  font-stretch: 62%;
-  font-weight: 900;
+  background: color-mix(in srgb, var(--hero) 22%, var(--ground));
+  color: var(--hero);
+  font-family: var(--font-code);
+  font-size: calc(10 * var(--u));
+  font-weight: 700;
   line-height: 1;
 }
 
 .year-skyline {
   display: block;
-  fill: var(--ink);
+  fill: url(#skyline-light);
   shape-rendering: crispEdges;
 }
 
 .year-skyline__future {
   fill: none;
-  stroke: var(--ink);
+  stroke: var(--haze);
   stroke-width: 1;
   stroke-dasharray: 2 2;
   vector-effect: non-scaling-stroke;
-  opacity: 0.55;
+  opacity: 0.8;
 }
 
 .year-grid {
@@ -602,40 +763,41 @@
   animation-delay: calc(350ms + var(--b, 0) * 420ms);
 }
 
+/* A quiet day is a faint cell. A day that has not happened yet is only a dashed outline. */
 .year-grid__cell {
-  fill: color-mix(in srgb, var(--ink) 9%, var(--ground));
+  fill: color-mix(in srgb, var(--ink) 11%, var(--ground));
 }
 
 .year-grid__cell--l1 {
-  fill: color-mix(in srgb, var(--ink) 24%, var(--ground));
+  fill: color-mix(in srgb, var(--hero) 30%, var(--ground));
 }
 
 .year-grid__cell--l2 {
-  fill: color-mix(in srgb, var(--ink) 36%, var(--ground));
+  fill: color-mix(in srgb, var(--hero) 50%, var(--ground));
 }
 
 .year-grid__cell--l3 {
-  fill: color-mix(in srgb, var(--ink) 48%, var(--ground));
+  fill: color-mix(in srgb, var(--hero) 75%, var(--ground));
 }
 
 .year-grid__cell--l4 {
-  fill: color-mix(in srgb, var(--ink) 60%, var(--ground));
+  fill: var(--hero);
 }
 
 .year-grid__cell--future {
   fill: none;
-  stroke: color-mix(in srgb, var(--ink) 55%, var(--ground));
+  stroke: var(--haze);
   stroke-width: 0.7;
   stroke-dasharray: 2 1.6;
 }
 
 .year-grid__cell--run {
-  fill: var(--ink);
+  fill: var(--spark);
   animation: appear 520ms var(--ease-settle) backwards;
   animation-delay: calc(1300ms + var(--w, 0) * 40ms);
 }
 
-/* 01 Opening: the year as a skyline */
+/* 01 Opening: the year, lit, over the year drawn as a skyline */
 
 .slide--opening {
   justify-content: flex-start;
@@ -644,7 +806,7 @@
 .opening__id {
   display: flex;
   gap: calc(3.4 * var(--u));
-  align-items: flex-end;
+  align-items: center;
   animation: appear 500ms linear backwards 200ms;
 }
 
@@ -652,29 +814,40 @@
   display: inline-flex;
   align-items: center;
   min-height: var(--tap);
+  color: var(--hero);
   font-family: var(--font-code);
   font-size: max(var(--min-text), calc(3.6 * var(--u)));
   font-weight: 500;
   overflow-wrap: anywhere;
 }
 
+.opening__eq {
+  margin-left: auto;
+  font-size: calc(7 * var(--u));
+}
+
 .opening__year {
-  --size: 50;
-  margin-top: calc(7 * var(--u));
-  margin-left: calc(-0.8 * var(--u));
+  --size: 29;
+  margin: calc(5 * var(--u) - 1em) -1em -1em calc(-0.6 * var(--u) - 1em);
+  padding: 1em;
+  color: transparent;
+  -webkit-text-stroke: calc(0.45 * var(--u)) var(--hero);
+  text-shadow: var(--halo);
+  transform-origin: 1em center;
+  animation: beat var(--beat) ease-out 1500ms infinite;
 }
 
 .opening__who {
-  margin-top: calc(2 * var(--u));
+  margin-top: calc(3 * var(--u));
 }
 
 .slide--opening .slide__display-name {
-  line-height: 0.88;
   overflow-wrap: anywhere;
 }
 
 .slide--opening .voice {
   margin-top: calc(2.4 * var(--u));
+  color: color-mix(in srgb, var(--ink) 80%, var(--ground));
 }
 
 .opening__skyline {
@@ -692,17 +865,13 @@
 /* 02 At a glance: one number, then where it came from */
 
 .glance__hero .voice {
-  /* Clear of the comma's tail in a four-figure total. */
+  /* Clear of the glow under a four-figure total. */
   margin-top: calc(5 * var(--u));
-}
-
-.slide--at-a-glance .slide__headline-number {
-  margin-left: calc(-0.8 * var(--u));
 }
 
 .glance__ledger {
   display: grid;
-  gap: calc(4.6 * var(--u));
+  gap: calc(4.4 * var(--u));
   margin-top: auto;
   padding-top: calc(6 * var(--u));
 }
@@ -711,51 +880,55 @@
   display: grid;
   grid-template-columns: 1fr auto;
   column-gap: calc(3 * var(--u));
-  align-items: end;
+  align-items: baseline;
   animation: appear 400ms linear backwards;
   animation-delay: calc(300ms + var(--i) * 90ms);
 }
 
 .glance__row dt {
-  font-family: var(--font-code);
-  font-size: var(--small);
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  padding-bottom: calc(1 * var(--u));
+  font-family: var(--font-display);
+  font-size: max(var(--min-text), calc(4 * var(--u)));
+  font-stretch: 125%;
+  font-weight: 300;
 }
 
 .glance__row dd {
-  font-size: calc(15 * var(--u));
-  font-stretch: 62%;
+  font-family: var(--font-code);
+  font-size: calc(8.4 * var(--u));
   font-variant-numeric: tabular-nums;
-  font-weight: 900;
-  line-height: 0.82;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
 }
 
 .glance__bar {
   grid-column: 1 / -1;
-  height: calc(8.5 * var(--u));
-  margin-top: calc(1.4 * var(--u));
-  background: color-mix(in srgb, var(--ink) 12%, var(--ground));
+  height: calc(2 * var(--u));
+  margin-top: calc(1.8 * var(--u));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
 }
 
 .glance__bar::after {
   content: '';
   display: block;
-  width: max(calc(1.2 * var(--u)), calc(var(--share) * 100%));
+  width: max(calc(2 * var(--u)), calc(var(--share) * 100%));
   height: 100%;
-  background: var(--ink);
+  border-radius: 999px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--hero) 55%, var(--ground)), var(--hero));
+  box-shadow: 0 0 calc(3 * var(--u)) color-mix(in srgb, var(--hero) 55%, transparent);
   transform-origin: left center;
-  animation: grow-x 900ms var(--ease-out) backwards;
-  animation-delay: calc(420ms + var(--i) * 90ms);
+  animation:
+    grow-x 900ms var(--ease-out) backwards calc(420ms + var(--i) * 90ms),
+    beat-fade var(--bar) ease-in-out calc(1600ms + var(--i) * 134ms) infinite;
 }
 
 .glance__row:first-child .glance__bar::after {
-  background: var(--accent);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--spark) 55%, var(--ground)), var(--spark));
+  box-shadow: 0 0 calc(3 * var(--u)) color-mix(in srgb, var(--spark) 55%, transparent);
 }
 
-/* 03 Momentum: twelve columns rising off the bottom edge */
+/* 03 Momentum: twelve pillars of light rising off the bottom edge */
 
 .momentum__peak .label {
   margin-top: calc(3 * var(--u));
@@ -763,29 +936,32 @@
 
 .momentum__month {
   margin-top: calc(1.5 * var(--u));
-  margin-left: calc(-0.6 * var(--u));
+  margin-left: calc(-0.4 * var(--u));
+  color: var(--hero);
+  font-weight: 400;
+  text-shadow: var(--halo);
 }
 
 .momentum__day {
   max-width: calc(80 * var(--u));
   margin-top: calc(5 * var(--u));
-  font-family: var(--font-voice);
-  font-size: max(var(--min-text), calc(5 * var(--u)));
-  font-style: italic;
-  line-height: 1.1;
+  font-size: max(var(--min-text), calc(4 * var(--u)));
+  font-stretch: 125%;
+  font-weight: 300;
+  line-height: 1.3;
 }
 
 .slide__month-chart {
   display: grid;
   flex: 1;
   grid-template-columns: repeat(12, 1fr);
-  gap: calc(0.9 * var(--u));
+  gap: calc(1.2 * var(--u));
   width: calc(100% + 2 * var(--gutter) + var(--safe-left) + var(--safe-right));
   min-height: calc(40 * var(--u));
   max-height: calc(100 * var(--u));
   margin: auto calc(-1 * (var(--gutter) + var(--safe-right))) calc(-1 * (var(--pad-bottom, 7 * var(--u)) + var(--safe-bottom)))
     calc(-1 * (var(--gutter) + var(--safe-left)));
-  padding: calc(6 * var(--u)) 0 0;
+  padding: calc(6 * var(--u)) calc(var(--gutter) / 3 + var(--safe-right)) 0 calc(var(--gutter) / 3 + var(--safe-left));
   list-style: none;
 }
 
@@ -800,24 +976,35 @@
 .slide__month-bar-fill {
   display: block;
   height: max(calc(9 * var(--u)), calc(var(--share) * 100%));
-  background: color-mix(in srgb, var(--ink) 34%, var(--ground));
+  border-radius: calc(1.6 * var(--u)) calc(1.6 * var(--u)) 0 0;
+  background: linear-gradient(to top, color-mix(in srgb, var(--spark) 14%, var(--ground)), color-mix(in srgb, var(--spark) 78%, var(--ground)));
   transform-origin: center bottom;
-  animation: grow-y 900ms var(--ease-out) backwards;
-  animation-delay: calc(500ms + var(--i) * 55ms);
+  animation:
+    grow-y 900ms var(--ease-out) backwards calc(500ms + var(--i) * 55ms),
+    eq var(--bar) ease-in-out calc(1700ms + var(--i) * 134ms) infinite;
 }
 
+.slide__month-bar--zero .slide__month-bar-fill {
+  border-radius: calc(1.6 * var(--u));
+  background: color-mix(in srgb, var(--ink) 16%, transparent);
+}
+
+/* A month with no work is a short dim stub. A month that has not happened is an outline, nothing more. */
 .slide__month-bar--future .slide__month-bar-fill {
   height: calc(9 * var(--u));
+  border: 1.5px dashed var(--haze);
+  border-bottom: 0;
   background: none;
-  border: 1.5px dashed color-mix(in srgb, var(--ink) 55%, var(--ground));
+  animation: grow-y 900ms var(--ease-out) backwards calc(500ms + var(--i) * 55ms);
 }
 
 .slide__month-bar--future .slide__month-bar-label {
-  opacity: 0.55;
+  color: var(--haze);
 }
 
 .slide__month-bar--peak .slide__month-bar-fill {
-  background: var(--ink);
+  background: linear-gradient(to top, color-mix(in srgb, var(--hero) 22%, var(--ground)), var(--hero));
+  box-shadow: 0 0 calc(4 * var(--u)) color-mix(in srgb, var(--hero) 50%, transparent);
 }
 
 .slide__month-bar-label {
@@ -825,41 +1012,33 @@
   right: 0;
   bottom: calc(2.2 * var(--u) + var(--safe-bottom));
   left: 0;
-  color: var(--ground);
+  color: var(--ink);
   font-family: var(--font-code);
   font-size: var(--small);
   font-weight: 700;
   text-align: center;
 }
 
-.slide__month-bar:not(.slide__month-bar--peak) .slide__month-bar-label {
-  color: var(--ink);
-}
-
-/* 04 Consistency: the calendar, with the longest run inked solid */
-
-.slide--consistency .slide__headline-number {
-  margin-left: calc(-0.8 * var(--u));
-}
+/* 04 Consistency: the calendar, with the longest run lit in the second colour */
 
 .consistency__hero .voice {
-  margin-top: calc(2 * var(--u));
+  margin-top: calc(2.4 * var(--u));
 }
 
 .consistency__hero .label {
   display: inline-block;
   margin-top: calc(3.4 * var(--u));
-  padding: 0.3em 0.6em;
-  background: var(--ink);
-  color: var(--ground);
+  padding: 0.25em 0.9em;
+  border: 1px solid var(--spark);
+  border-radius: 999px;
+  color: var(--spark);
 }
 
 .consistency__none {
-  font-size: calc(15 * var(--u));
-  font-stretch: 62%;
-  font-weight: 900;
-  line-height: 0.9;
-  text-transform: uppercase;
+  font-size: calc(9 * var(--u));
+  font-stretch: 125%;
+  font-weight: 300;
+  line-height: 1.1;
 }
 
 .consistency__calendar {
@@ -871,12 +1050,14 @@
   margin-top: calc(2.6 * var(--u));
 }
 
-/* 05 Rhythm: seven days, sized by how much landed on each */
+/* 05 Rhythm: seven pillars, tall where the week is busy */
 
 .rhythm__weekday {
   margin-top: calc(1.5 * var(--u));
-  margin-left: calc(-0.6 * var(--u));
-  color: var(--accent);
+  margin-left: calc(-0.4 * var(--u));
+  color: var(--hero);
+  font-weight: 400;
+  text-shadow: var(--halo);
 }
 
 .rhythm__week {
@@ -901,18 +1082,21 @@
 .rhythm__disc {
   flex: none;
   width: calc(9.4 * var(--u));
-  /* A capsule per weekday: a dot on a quiet day, a tall pill on a busy one. */
+  /* A dot on a quiet day, a tall tube on a busy one. */
   height: calc(9.4 * var(--u) + var(--scale) * 20 * var(--u));
-  border: calc(0.7 * var(--u)) solid var(--ink);
+  border: 1px solid color-mix(in srgb, var(--spark) 75%, transparent);
   border-radius: calc(4.7 * var(--u));
+  background: color-mix(in srgb, var(--spark) 16%, transparent);
   transform-origin: center bottom;
-  animation: grow-y 800ms var(--ease-settle) backwards;
-  animation-delay: calc(520ms + var(--i) * 70ms);
+  animation:
+    grow-y 800ms var(--ease-settle) backwards calc(520ms + var(--i) * 70ms),
+    eq var(--bar) ease-in-out calc(1600ms + var(--i) * 134ms) infinite;
 }
 
 .rhythm__dot--peak .rhythm__disc {
-  border-color: var(--accent);
-  background: var(--accent);
+  border-color: var(--hero);
+  background: linear-gradient(to top, color-mix(in srgb, var(--hero) 40%, var(--ground)), var(--hero));
+  box-shadow: 0 0 calc(4 * var(--u)) color-mix(in srgb, var(--hero) 55%, transparent);
 }
 
 .rhythm__initial {
@@ -932,19 +1116,22 @@
 .rhythm__archetype {
   margin-top: auto;
   padding-top: calc(3.6 * var(--u));
-  border-top: calc(0.7 * var(--u)) solid var(--ink);
+  border-top: 1px solid color-mix(in srgb, var(--ink) 28%, transparent);
 }
 
 .rhythm__archetype .slide__archetype-name {
-  margin-top: calc(2.4 * var(--u));
+  margin-top: calc(2 * var(--u));
+  color: var(--spark);
+  font-weight: 400;
+  text-shadow: var(--halo-spark);
 }
 
 .rhythm__archetype .voice {
   margin-top: calc(2.4 * var(--u));
-  font-size: calc(5.4 * var(--u));
+  font-size: calc(4.4 * var(--u));
 }
 
-/* 06 Code DNA: strata, one band per language, thickness by share */
+/* 06 Code DNA: strata, one lit band per language, thickness by share */
 
 .dna__intro .voice {
   margin-top: calc(1.6 * var(--u));
@@ -958,9 +1145,9 @@
   display: flex;
   flex: 1;
   flex-direction: column;
+  gap: calc(0.8 * var(--u));
   min-height: 0;
-  margin: calc(5 * var(--u)) calc(-1 * (var(--gutter) + var(--safe-right))) 0
-    calc(-1 * (var(--gutter) + var(--safe-left)));
+  margin: calc(5 * var(--u)) 0 0;
   padding: 0;
   overflow: hidden;
   list-style: none;
@@ -970,16 +1157,30 @@
   display: flex;
   flex: var(--p) 1 0;
   gap: calc(3 * var(--u));
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  min-height: calc(13.5 * var(--u));
-  padding: calc(2.4 * var(--u)) calc(var(--gutter) + var(--safe-right)) calc(2.6 * var(--u))
-    calc(var(--gutter) + var(--safe-left));
+  min-height: calc(11 * var(--u));
+  padding: calc(1.6 * var(--u)) calc(3.4 * var(--u));
   overflow: hidden;
-  background: var(--band);
-  color: var(--band-ink);
+  border-radius: calc(2.6 * var(--u));
+  /* The language's own colour lights the left edge; the rest of the band is the ground with a wash of it. */
+  background: linear-gradient(90deg, color-mix(in srgb, var(--band) 50%, var(--ground)), color-mix(in srgb, var(--band) 10%, var(--ground)));
+  box-shadow: inset calc(1.1 * var(--u)) 0 0 var(--band);
+  color: var(--ink);
+  isolation: isolate;
+  position: relative;
   animation: slide-right 800ms var(--ease-swap) backwards;
   animation-delay: calc(450ms + var(--i) * 110ms);
+}
+
+/* Cut into lit segments, like the LEDs of a level meter. Painted once, never animated. */
+.dna__band::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: repeating-linear-gradient(90deg, transparent 0, transparent calc(2.4 * var(--u)), var(--ground) calc(2.4 * var(--u)), var(--ground) calc(3 * var(--u)));
+  opacity: 0.7;
 }
 
 .dna__name {
@@ -991,6 +1192,7 @@
   flex: none;
   font-family: var(--font-code);
   font-size: max(var(--min-text), calc(3.6 * var(--u)));
+  font-variant-numeric: tabular-nums;
   font-weight: 500;
 }
 
@@ -1018,29 +1220,29 @@
 
 .projects__owner {
   display: block;
+  color: var(--spark);
   font-family: var(--font-code);
   font-size: var(--small);
   font-weight: 500;
-  letter-spacing: 0.04em;
 }
 
 .projects__name {
   display: block;
   margin-top: calc(1.2 * var(--u));
-  margin-left: calc(-0.5 * var(--u));
-  line-height: 0.88;
-  text-decoration: underline;
-  text-decoration-thickness: 0.07em;
-  text-underline-offset: 0.09em;
-  text-transform: none;
+  margin-left: calc(-0.3 * var(--u));
+  color: var(--hero);
+  font-weight: 400;
+  line-height: 1.02;
+  text-shadow: var(--halo);
 }
 
 .projects__top .label {
   display: inline-block;
   margin-top: calc(3.6 * var(--u));
-  padding: 0.3em 0.6em;
-  background: var(--ink);
-  color: var(--ground);
+  padding: 0.25em 0.9em;
+  border: 1px solid var(--spark);
+  border-radius: 999px;
+  color: var(--spark);
 }
 
 .projects__row {
@@ -1060,16 +1262,18 @@
 }
 
 .projects__rank {
-  --size: 11;
+  --size: 7;
   grid-row: span 2;
+  color: var(--spark);
 }
 
 .projects__row a {
   display: flex;
   align-items: center;
   min-height: var(--tap);
-  font-size: max(var(--min-text), calc(4.5 * var(--u)));
-  font-weight: 700;
+  font-size: max(var(--min-text), calc(4.2 * var(--u)));
+  font-stretch: 125%;
+  font-weight: 400;
   line-height: 1.15;
   overflow-wrap: anywhere;
 }
@@ -1084,19 +1288,21 @@
   right: 0;
   bottom: 0;
   left: 0;
-  height: calc(0.7 * var(--u));
-  background: color-mix(in srgb, var(--ink) 16%, var(--ground));
+  height: calc(0.8 * var(--u));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 14%, transparent);
 }
 
 .projects__bar::after {
   content: '';
   display: block;
-  width: max(calc(1.2 * var(--u)), calc(var(--share) * 100%));
+  width: max(calc(1.6 * var(--u)), calc(var(--share) * 100%));
   height: 100%;
-  background: var(--ink);
+  border-radius: 999px;
+  background: var(--spark);
+  box-shadow: 0 0 calc(2 * var(--u)) color-mix(in srgb, var(--spark) 55%, transparent);
   transform-origin: left center;
-  animation: grow-x 900ms var(--ease-out) backwards;
-  animation-delay: calc(420ms + var(--i) * 90ms);
+  animation: grow-x 900ms var(--ease-out) backwards calc(420ms + var(--i) * 90ms);
 }
 
 .projects__none {
@@ -1110,23 +1316,23 @@
 .projects__created {
   display: flex;
   gap: calc(3.4 * var(--u));
-  align-items: flex-end;
+  align-items: center;
   margin-top: auto;
   padding-top: calc(5 * var(--u));
-  font-family: var(--font-voice);
-  font-size: calc(5.6 * var(--u));
-  font-style: italic;
-  line-height: 1.06;
+  font-size: calc(4.6 * var(--u));
+  font-stretch: 125%;
+  font-weight: 300;
+  line-height: 1.2;
 }
 
 .projects__created-count {
-  --size: 26;
+  --size: 22;
   flex: none;
-  font-style: normal;
-  line-height: 0.78;
+  color: var(--spark);
+  text-shadow: var(--halo-spark);
 }
 
-/* 08 Finale: the poster, and the ways to take it with you */
+/* 08 Finale: the card, and the ways to take it with you */
 
 .slide--finale {
   gap: calc(4 * var(--u));
@@ -1141,14 +1347,29 @@
   min-height: 0;
 }
 
-.finale__sheet {
+.finale__sheet,
+.finale__poster::before {
+  grid-area: 1 / 1;
   width: min(94cqw, 77cqh);
   aspect-ratio: 4 / 5;
-  background: var(--paper);
-  /* A second plate printed slightly off register, not a soft shadow. */
-  box-shadow: 2.4cqmin 2.4cqmin 0 var(--ink);
-  transform: rotate(-1.4deg);
-  animation: sheet-drop 900ms var(--ease-settle) backwards 250ms;
+  border-radius: 3cqmin;
+}
+
+/* The halo is painted on a static plate under the card, so the card's pulse never clips it. */
+.finale__poster::before {
+  content: '';
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--hero) 55%, transparent),
+    0 0 6cqmin color-mix(in srgb, var(--hero) 28%, transparent),
+    0 0 14cqmin color-mix(in srgb, var(--spark) 18%, transparent);
+}
+
+.finale__sheet {
+  overflow: hidden;
+  background: var(--night);
+  animation:
+    sheet-in 800ms var(--ease-settle) backwards 250ms,
+    beat-soft var(--beat) ease-out 1400ms infinite;
 }
 
 .finale__sheet svg {
@@ -1157,27 +1378,26 @@
   height: 100%;
 }
 
-@keyframes sheet-drop {
+@keyframes sheet-in {
   from {
     opacity: 0;
-    transform: translateY(-12cqh) rotate(-7deg) scale(1.04);
+    transform: translateY(6cqh) scale(0.94);
   }
 }
 
 .finale__line {
-  font-size: calc(7.6 * var(--u));
+  font-size: calc(6.6 * var(--u));
+  font-stretch: 125%;
+  font-weight: 300;
+  line-height: 1.1;
   white-space: nowrap;
-  font-stretch: 62%;
-  font-weight: 900;
-  line-height: 0.9;
-  text-transform: uppercase;
 }
 
 .finale__line em {
-  font-family: var(--font-voice);
-  font-stretch: 100%;
-  font-weight: 400;
-  text-transform: none;
+  color: var(--spark);
+  font-style: normal;
+  font-weight: 500;
+  text-shadow: var(--halo-spark);
 }
 
 .slide__share-actions:empty {
@@ -1199,20 +1419,20 @@
   flex: 1 1 auto;
   min-height: max(var(--tap), calc(12 * var(--u)));
   padding: 0 calc(3.4 * var(--u));
-  border-width: max(2px, calc(0.7 * var(--u)));
-  font-size: max(var(--min-text), calc(4 * var(--u)));
+  border-width: max(1.5px, calc(0.5 * var(--u)));
+  font-size: max(var(--min-text), calc(3.8 * var(--u)));
   white-space: nowrap;
 }
 
 .share__note {
   /* The one privacy note at the moment of sharing, so it reads at body size. */
-  font-size: max(var(--min-text), calc(3.8 * var(--u)));
-  font-weight: 500;
-  line-height: 1.3;
+  font-size: max(var(--min-text), calc(3.4 * var(--u)));
+  font-weight: 300;
+  line-height: 1.35;
 }
 
 .share .status {
-  border-width: max(2px, calc(0.7 * var(--u)));
+  border-width: 1px;
   font-size: max(var(--min-text), calc(3.4 * var(--u)));
 }
 
@@ -1236,11 +1456,11 @@
   }
 
   .opening__year {
-    --size: 84;
+    --size: 48;
     grid-column: 2;
     grid-row: 1 / 3;
     justify-self: end;
-    margin-top: calc(-8 * var(--u));
+    margin-top: calc(-4 * var(--u));
   }
 
   .opening__who {
@@ -1265,12 +1485,12 @@
   }
 
   .slide--at-a-glance .slide__headline-number {
-    font-size: calc(var(--size) * 1.9 * var(--u));
+    font-size: calc(var(--size) * 1.5 * var(--u));
   }
 
   .glance__hero .voice,
   .consistency__hero .voice {
-    font-size: calc(9 * var(--u));
+    font-size: calc(6.4 * var(--u));
   }
 
   .glance__hero .voice {
@@ -1278,7 +1498,7 @@
   }
 
   .slide--consistency .slide__headline-number {
-    font-size: calc(var(--size) * 1.12 * var(--u));
+    font-size: calc(var(--size) * 1.1 * var(--u));
   }
 
   .glance__ledger {
@@ -1296,7 +1516,7 @@
   }
 
   .momentum__month {
-    font-size: calc(var(--size) * 1.3 * var(--u));
+    font-size: calc(var(--size) * 1.2 * var(--u));
   }
 
   .momentum__day {
@@ -1337,7 +1557,7 @@
   }
 
   .rhythm__weekday {
-    font-size: calc(var(--size) * 1.3 * var(--u));
+    font-size: calc(var(--size) * 1.2 * var(--u));
   }
 
   .rhythm__dot {
@@ -1362,7 +1582,7 @@
   }
 
   .rhythm__archetype .voice {
-    font-size: calc(7 * var(--u));
+    font-size: calc(5.4 * var(--u));
   }
 
   .slide--code-dna {
@@ -1371,7 +1591,7 @@
   }
 
   .dna__intro .voice {
-    font-size: calc(11 * var(--u));
+    font-size: calc(8 * var(--u));
   }
 
   .dna__strata {
@@ -1423,15 +1643,15 @@
   }
 
   .projects__rank {
-    --size: 19;
+    --size: 11;
   }
 
   .projects__created {
-    font-size: calc(9 * var(--u));
+    font-size: calc(7 * var(--u));
   }
 
   .projects__created-count {
-    --size: 44;
+    --size: 34;
   }
 
   .projects__top + .projects__row {
@@ -1466,21 +1686,13 @@
     white-space: normal;
     grid-column: 2;
     align-self: end;
-    font-size: calc(24 * var(--u));
-    font-stretch: 62%;
-    font-weight: 900;
-    line-height: 0.86;
-    text-transform: uppercase;
+    font-size: calc(13 * var(--u));
+    line-height: 1;
   }
 
   .finale__line em {
     display: block;
     margin-top: calc(2 * var(--u));
-    font-family: var(--font-voice);
-    font-size: calc(22 * var(--u));
-    font-stretch: 100%;
-    font-weight: 400;
-    text-transform: none;
   }
 
   .slide__share-actions {
@@ -1502,7 +1714,6 @@
   right: var(--gutter);
   left: var(--gutter);
   z-index: 3;
-  color: var(--ink);
 }
 
 .story-preview .story__segment {
@@ -1515,14 +1726,15 @@
   top: calc(var(--safe-top, 0px) + 19 * var(--u));
   left: 50%;
   z-index: 4;
-  padding: calc(1.6 * var(--u)) calc(3 * var(--u));
-  background: var(--ink);
-  color: var(--ground);
-  font-family: var(--font-code);
+  padding: calc(1.6 * var(--u)) calc(3.4 * var(--u));
+  border: 1px solid var(--hero);
+  border-radius: 999px;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-display);
   font-size: max(var(--min-text), calc(3.1 * var(--u)));
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-stretch: 125%;
+  font-weight: 400;
   white-space: nowrap;
   transform: translateX(-50%);
 }

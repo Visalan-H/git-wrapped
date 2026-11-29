@@ -18,6 +18,13 @@ export function YearSkyline({ days, className = '' }: YearSkylineProps) {
       preserveAspectRatio="none"
       viewBox={`0 0 ${days.length} 100`}
     >
+      {/* Cyan at the peaks, magenta at the base, the same for every column. */}
+      <defs>
+        <linearGradient gradientUnits="userSpaceOnUse" id="skyline-light" x1="0" x2="0" y1="0" y2="100">
+          <stop offset="0" stopColor="var(--hero)" />
+          <stop offset="1" stopColor="var(--spark)" />
+        </linearGradient>
+      </defs>
       {days.map((day, index) => {
         // A square-root scale keeps quiet days visible next to the busiest one.
         const height = day.count === 0 ? 1.5 : 6 + Math.sqrt(day.count / max) * 94;

@@ -7,7 +7,7 @@ export interface AvatarProps {
   className?: string;
 }
 
-/** A square avatar printed in the slide's ink. Falls back to an initial when the image fails. */
+/** A round avatar ringed in the slide's light. Falls back to an initial when the image fails. */
 export function Avatar({ src, name, alt = '', className = '' }: AvatarProps) {
   const [failed, setFailed] = useState(false);
   const classes = `avatar ${className}`.trim();
@@ -22,7 +22,7 @@ export function Avatar({ src, name, alt = '', className = '' }: AvatarProps) {
 
   return (
     <div className={classes}>
-      <img alt={alt} aria-hidden={alt ? undefined : true} onError={() => setFailed(true)} src={src} />
+      <img alt={alt} aria-hidden={alt ? undefined : true} height={96} onError={() => setFailed(true)} src={src} width={96} />
     </div>
   );
 }

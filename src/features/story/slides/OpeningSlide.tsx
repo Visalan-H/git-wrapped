@@ -26,6 +26,12 @@ export function OpeningSlide({ data }: OpeningSlideProps) {
         <a className="opening__login" href={data.profile.githubUrl} rel="noreferrer" target="_blank">
           @{data.profile.login}
         </a>
+        <span aria-hidden="true" className="eq opening__eq">
+          <i />
+          <i />
+          <i />
+          <i />
+        </span>
       </div>
 
       <p aria-hidden="true" className="opening__year">
@@ -33,7 +39,7 @@ export function OpeningSlide({ data }: OpeningSlideProps) {
       </p>
 
       <div className="opening__who">
-        <p className="slide__display-name" style={sizeStyle(fitSize(longestWord, { max: 17, min: 8, emPerChar: 0.5 }))}>
+        <p className="slide__display-name" style={sizeStyle(fitSize(longestWord, { max: 15, min: 7, emPerChar: 0.78 }))}>
           <Rise i={2}>{displayName}</Rise>
         </p>
         <p className="voice">

@@ -45,8 +45,8 @@ export function CodeDnaSlide({ data }: CodeDnaSlideProps) {
                   '--i': index,
                   '--p': language.percentage.toFixed(2),
                   '--size': Math.min(
-                    fitSize(language.name, { max: 30, min: 7, maxWidth: 62, emPerChar: 0.5 }),
-                    Math.max(8, language.percentage * 0.62),
+                    fitSize(language.name, { max: 16, min: 5, maxWidth: 62, emPerChar: 0.78 }),
+                    Math.max(5.2, language.percentage * 0.45),
                   ).toFixed(2),
                   '--band': ground,
                   '--band-ink': readableInk(ground),

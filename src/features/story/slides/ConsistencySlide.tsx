@@ -41,7 +41,7 @@ export function ConsistencySlide({ data }: ConsistencySlideProps) {
           <>
             <CountUp
               className="slide__headline-number"
-              style={sizeStyle(fitSize(String(longestStreak.days), { max: 96, min: 40, emPerChar: 0.47 }))}
+              style={sizeStyle(fitSize(String(longestStreak.days), { max: 60, min: 20, emPerChar: 0.68 }))}
               value={longestStreak.days}
             />
             <p className="voice">
