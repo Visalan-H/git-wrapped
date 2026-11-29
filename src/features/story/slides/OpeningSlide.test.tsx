@@ -33,14 +33,16 @@ describe('OpeningSlide', () => {
     expect(screen.getByText('Jan 1 to Dec 17, in code')).toBeInTheDocument();
   });
 
-  it('draws every day of the year and sets the unstarted days apart in the skyline', () => {
+  it('rolls every day of the year into cells and sets the unstarted days apart in the field', () => {
     const data = buildWrappedFixture({
       reporting: { ...buildWrappedFixture().reporting, isYearToDate: true, through: '2026-12-17', elapsedDays: 351 },
     });
     const { container } = render(<OpeningSlide data={data} />);
 
-    expect(container.querySelectorAll('.year-skyline rect')).toHaveLength(365);
-    expect(container.querySelectorAll('.year-skyline__future')).toHaveLength(14);
+    // Seven weekday columns of fifteen rolled-up cells; the last row is all unstarted days.
+    expect(container.querySelectorAll('.year-field__cell')).toHaveLength(105);
+    expect(container.querySelectorAll('.year-field__cell--future').length).toBeGreaterThan(0);
+    expect(container.querySelectorAll('.year-field__col')).toHaveLength(7);
   });
 
   it('links to the public GitHub profile safely', () => {

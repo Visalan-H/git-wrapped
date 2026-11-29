@@ -10,7 +10,7 @@ describe('FinaleSlide', () => {
     render(<FinaleSlide data={buildWrappedFixture({ totals: { ...buildWrappedFixture().totals, contributions: 500 } })} />);
 
     expect(screen.getByText('500')).toBeInTheDocument();
-    expect(screen.getByText('The Builder')).toBeInTheDocument();
+    expect(screen.getByText('The Builder', { selector: '.slide__archetype-name' })).toBeInTheDocument();
   });
 
   it('renders correctly with zero badges', () => {
@@ -31,8 +31,8 @@ describe('FinaleSlide', () => {
       />,
     );
 
-    expect(screen.getByText('Ship It')).toBeInTheDocument();
-    expect(screen.getByText('Polyglot')).toBeInTheDocument();
+    expect(screen.getByText('Ship It', { selector: 'li' })).toBeInTheDocument();
+    expect(screen.getByText('Polyglot', { selector: 'li' })).toBeInTheDocument();
   });
 
   it('reserves space for injected share actions', () => {

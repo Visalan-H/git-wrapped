@@ -47,7 +47,7 @@ export function RhythmSlide({ data }: RhythmSlideProps) {
         <p
           aria-hidden="true"
           className="rhythm__weekday"
-          style={sizeStyle(fitSize(headline, { max: 30, min: 12, emPerChar: 0.5 }))}
+          style={sizeStyle(fitSize(headline, { max: 22, min: 9, emPerChar: 0.62, maxWidth: 82 }))}
         >
           <Rise i={2}>{headline}</Rise>
         </p>
@@ -68,7 +68,7 @@ export function RhythmSlide({ data }: RhythmSlideProps) {
             aria-label={`${WEEKDAY_NAMES[weekday]}: ${total} contributions`}
             className={busiestWeekdays.weekdays.includes(weekday) && total > 0 ? 'rhythm__dot rhythm__dot--peak' : 'rhythm__dot'}
             key={WEEKDAY_NAMES[weekday]}
-            style={{ '--i': weekday, '--scale': Math.sqrt(total / largest).toFixed(4) } as CSSProperties}
+            style={{ '--i': weekday, '--scale': Math.sqrt(total / largest).toFixed(4), '--lit': total === 0 ? 0 : Math.max(1, Math.round(Math.sqrt(total / largest) * 5)) } as CSSProperties}
           >
             <span aria-hidden="true" className="rhythm__disc" />
             <span aria-hidden="true" className="rhythm__initial">
@@ -86,7 +86,7 @@ export function RhythmSlide({ data }: RhythmSlideProps) {
         </p>
         <p
           className="slide__archetype-name"
-          style={sizeStyle(fitSize(longestWord(archetype.displayName), { max: 22, min: 9, emPerChar: 0.5 }))}
+          style={sizeStyle(fitSize(longestWord(archetype.displayName), { max: 15, min: 8, emPerChar: 0.62, maxWidth: 82 }))}
         >
           <Rise i={10}>{archetype.displayName}</Rise>
         </p>

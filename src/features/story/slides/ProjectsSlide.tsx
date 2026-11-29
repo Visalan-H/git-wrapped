@@ -55,7 +55,7 @@ export function ProjectsSlide({ data }: ProjectsSlideProps) {
               className="projects__top-link"
               href={first.githubUrl}
               rel="noreferrer"
-              style={sizeStyle(fitSize(longestPart, { max: 30, min: 11, emPerChar: 0.52, maxWidth: 86 }))}
+              style={sizeStyle(fitSize(longestPart, { max: 20, min: 7, emPerChar: 0.66, maxWidth: 84 }))}
               target="_blank"
             >
               <span className="projects__owner">{first.owner}/</span>
@@ -68,7 +68,7 @@ export function ProjectsSlide({ data }: ProjectsSlideProps) {
               className="projects__row"
               key={`${repository.owner}/${repository.name}`}
               style={
-                { ...order(index + 3), '--share': (repository.commitContributions / largest).toFixed(4) } as CSSProperties
+                { ...order(index + 3), '--lit': Math.max(1, Math.ceil((repository.commitContributions / largest) * 7)) } as CSSProperties
               }
             >
               <span aria-hidden="true" className="projects__rank">
@@ -78,7 +78,7 @@ export function ProjectsSlide({ data }: ProjectsSlideProps) {
                 {repository.owner}/{repository.name}
               </a>
               <span className="label">{commits(repository.commitContributions)}</span>
-              <span aria-hidden="true" className="projects__bar" />
+              <span aria-hidden="true" className="projects__bar cellbar" />
             </li>
           ))}
         </ol>

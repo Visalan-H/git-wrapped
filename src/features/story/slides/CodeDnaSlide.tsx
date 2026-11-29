@@ -1,10 +1,14 @@
 import type { CSSProperties } from 'react';
 
 import type { WrappedResponseV1 } from '../../../../shared/contracts';
-import { languageColor, readableInk } from '../../../../shared/yearShape';
+import { readableInk } from '../../../../shared/yearShape';
 import { fitSize } from '../art/fit';
 import { Rise } from '../art/type';
 import { foldSlivers, formatShare } from '../format';
+
+/** The one ramp, loudest first: the top language is lime, then teal fading toward the empty cell. */
+const RAMP = ['#bdf03a', '#1f9c8d', '#52c3b0', '#a6dcd5', '#cddae3'] as const;
+const INK = '#0a2631';
 
 export interface CodeDnaSlideProps {
   data: WrappedResponseV1;
@@ -35,7 +39,7 @@ export function CodeDnaSlide({ data }: CodeDnaSlideProps) {
 
       <ul aria-label="Languages in your public repos" className="dna__strata">
         {bands.map((language, index) => {
-          const ground = languageColor(language.color, index);
+          const ground = RAMP[index % RAMP.length];
           return (
             <li
               className="dna__band"
@@ -45,11 +49,11 @@ export function CodeDnaSlide({ data }: CodeDnaSlideProps) {
                   '--i': index,
                   '--p': language.percentage.toFixed(2),
                   '--size': Math.min(
-                    fitSize(language.name, { max: 30, min: 7, maxWidth: 62, emPerChar: 0.5 }),
-                    Math.max(8, language.percentage * 0.62),
+                    fitSize(language.name, { max: 22, min: 6, maxWidth: 62, emPerChar: 0.62 }),
+                    Math.max(7, language.percentage * 0.5),
                   ).toFixed(2),
                   '--band': ground,
-                  '--band-ink': readableInk(ground),
+                  '--band-ink': readableInk(ground, INK, '#ffffff'),
                 } as CSSProperties
               }
             >

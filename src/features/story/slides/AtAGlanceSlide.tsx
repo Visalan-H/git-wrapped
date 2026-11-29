@@ -1,8 +1,10 @@
-import type { CSSProperties } from 'react';
+import { useMemo, type CSSProperties } from 'react';
 
 import type { WrappedResponseV1 } from '../../../../shared/contracts';
+import { fillYear } from '../../../../shared/yearShape';
 import { fitSize, order, sizeStyle } from '../art/fit';
 import { CountUp, Rise } from '../art/type';
+import { rollYear, YearField } from '../art/YearArt';
 
 export interface AtAGlanceSlideProps {
   data: WrappedResponseV1;
@@ -16,6 +18,8 @@ const CONTRIBUTION_TYPES = [
 ] as const;
 
 export function AtAGlanceSlide({ data }: AtAGlanceSlideProps) {
+  const days = useMemo(() => fillYear(data.calendar, data.reporting.year, data.reporting.through), [data.calendar, data.reporting.year, data.reporting.through]);
+  const columns = useMemo(() => rollYear(days, 8), [days]);
   const total = data.totals.contributions;
   const privateCount = data.totals.privateContributions ?? 0;
   const rows = CONTRIBUTION_TYPES.flatMap(({ key, label }) => {
@@ -27,10 +31,11 @@ export function AtAGlanceSlide({ data }: AtAGlanceSlideProps) {
 
   return (
     <div className="slide slide--at-a-glance">
+      <YearField className="glance__field" columns={columns} />
       <div className="glance__hero">
         <CountUp
           className="slide__headline-number"
-          style={sizeStyle(fitSize(total.toLocaleString('en-US'), { max: 64, min: 30, emPerChar: 0.43 }))}
+          style={sizeStyle(fitSize(total.toLocaleString('en-US'), { max: 34, min: 14, emPerChar: 0.6, maxWidth: 82 }))}
           value={total}
         />
         <p className="voice">
@@ -48,11 +53,11 @@ export function AtAGlanceSlide({ data }: AtAGlanceSlideProps) {
           <div
             className="glance__row"
             key={row.key}
-            style={{ ...order(index + 3), '--share': (row.count / largest).toFixed(4) } as CSSProperties}
+            style={{ ...order(index + 3), '--lit': row.count === 0 ? 0 : Math.max(1, Math.ceil((row.count / largest) * 7)) } as CSSProperties}
           >
             <dt>{row.label}</dt>
             <dd>{row.count.toLocaleString('en-US')}</dd>
-            <span aria-hidden="true" className="glance__bar" />
+            <span aria-hidden="true" className="glance__bar cellbar" />
           </div>
         ))}
       </dl>

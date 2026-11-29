@@ -10,7 +10,8 @@ const PHASES = [
 ] as const;
 
 const PHASE_INTERVAL_MS = 1800;
-const COLUMNS = 18;
+const COLUMNS = 9;
+const LEVELS = [0, 1, 0, 2, 1, 3, 0, 4] as const;
 const ROWS = 7;
 
 /** A stable scatter, so the grid fills in an uneven order without any randomness at render time. */
@@ -43,20 +44,21 @@ export function LoadingState({ username }: LoadingStateProps) {
       </p>
 
       <svg aria-hidden="true" className="loading__grid" viewBox={`0 0 ${COLUMNS * 10} ${ROWS * 10}`}>
-        {Array.from({ length: COLUMNS * ROWS }, (_, cell) => {
-          const column = Math.floor(cell / ROWS);
-          const row = cell % ROWS;
-          return (
-            <rect
-              height="8"
-              key={cell}
-              style={{ '--d': (column * 0.09 + scatter(column, row) * 0.9).toFixed(2) } as CSSProperties}
-              width="8"
-              x={column * 10 + 1}
-              y={row * 10 + 1}
-            />
-          );
-        })}
+        {Array.from({ length: COLUMNS }, (_, column) => (
+          // One animated group per column, so the whole grid fills in sweeps instead of cell by cell.
+          <g className="loading__col" key={column} style={{ '--d': (column * 0.22).toFixed(2) } as CSSProperties}>
+            {Array.from({ length: ROWS }, (_, row) => (
+              <rect
+                className={`year-field__cell year-field__cell--l${LEVELS[Math.floor(scatter(column, row) * LEVELS.length)]}`}
+                height="9"
+                key={row}
+                width="9"
+                x={column * 10 + 0.5}
+                y={row * 10 + 0.5}
+              />
+            ))}
+          </g>
+        ))}
       </svg>
 
       <div className="state__copy">

@@ -41,7 +41,7 @@ export function ConsistencySlide({ data }: ConsistencySlideProps) {
           <>
             <CountUp
               className="slide__headline-number"
-              style={sizeStyle(fitSize(String(longestStreak.days), { max: 96, min: 40, emPerChar: 0.47 }))}
+              style={sizeStyle(fitSize(String(longestStreak.days), { max: 30, min: 16, emPerChar: 0.6, maxWidth: 70 }))}
               value={longestStreak.days}
             />
             <p className="voice">
@@ -57,7 +57,7 @@ export function ConsistencySlide({ data }: ConsistencySlideProps) {
       </div>
 
       <div className="consistency__calendar" ref={calendar}>
-        <YearGrid className="consistency__grid" days={days} highlight={run} weeksPerBlock={landscape ? 54 : 27} />
+        <YearGrid className="consistency__grid" days={days} highlight={run} weeksPerBlock={landscape ? 54 : 18} />
         <p className="label">
           {activeDays} active day{activeDays === 1 ? '' : 's'} on the calendar
         </p>
