@@ -7,6 +7,7 @@
 }
 
 html {
+  color-scheme: light;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
@@ -34,6 +35,12 @@ dd {
   margin: 0;
 }
 
+a,
+button,
+input {
+  touch-action: manipulation;
+}
+
 a {
   color: inherit;
   text-underline-offset: 0.18em;
@@ -41,7 +48,7 @@ a {
 }
 
 :focus-visible {
-  outline: 3px solid currentColor;
+  outline: 3px solid var(--ink);
   outline-offset: 3px;
 }
 
@@ -58,16 +65,16 @@ a {
   border: 0;
 }
 
-/* Buttons are flat slabs of ink. The press moves the slab, it does not glow. */
+/* Buttons are square blocks of ink. The press nudges the block, it does not glow. */
 .button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-height: 48px;
   padding: 0 1.2rem;
-  border: 3px solid var(--ink);
+  border: 2px solid var(--ink);
   border-radius: 0;
-  background: transparent;
+  background: var(--ground);
   color: var(--ink);
   font: inherit;
   font-family: var(--font-display);
@@ -76,7 +83,8 @@ a {
   line-height: 1.1;
   text-decoration: none;
   cursor: pointer;
-  transition: transform 140ms var(--ease-out);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .button--primary {
@@ -90,17 +98,13 @@ a {
 }
 
 .button:hover:not(:disabled) {
-  transform: translate(-2px, -2px);
-  box-shadow: 4px 4px 0 var(--ink);
-}
-
-.button--primary:hover:not(:disabled) {
-  box-shadow: 4px 4px 0 color-mix(in srgb, var(--ink) 45%, var(--ground));
+  background: var(--accent);
+  border-color: var(--ink);
+  color: var(--ink);
 }
 
 .button:active:not(:disabled) {
-  transform: translate(1px, 1px);
-  box-shadow: none;
+  transform: translateY(2px);
 }
 
 .button:disabled {
@@ -110,7 +114,8 @@ a {
 
 .status {
   padding: 0.7rem 0.9rem;
-  border: 3px solid var(--ink);
+  border: 2px solid var(--ink);
+  background: var(--ground);
   font-size: 0.95rem;
   font-weight: 600;
   line-height: 1.3;
