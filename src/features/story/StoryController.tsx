@@ -93,7 +93,7 @@ export function StoryController({ onExit, onReviewAllStats, slides, autoPlay = t
 
     if (focusHeading.current) {
       focusHeading.current = false;
-      headingRef.current?.focus();
+      headingRef.current?.focus({ preventScroll: true });
     }
   }, [index, lastIndex]);
 
