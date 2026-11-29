@@ -155,6 +155,8 @@ test('every slide fits a 320px-wide screen without sideways scrolling', async ({
   await expect(page.getByText('Slide 1 of 8')).toBeVisible();
 
   for (let step = 1; step <= 8; step += 1) {
+    // The new slide pushes in from the side and its text animates in; measure once it has settled.
+    await page.waitForTimeout(1500);
     const overflow = await page.evaluate(() => {
       const plate = document.querySelector('.plate:not(.plate--leaving)')!;
       return [...plate.querySelectorAll<HTMLElement>('p, a, dt, dd, h2, h3, .dna__name, .finale__sheet')]
