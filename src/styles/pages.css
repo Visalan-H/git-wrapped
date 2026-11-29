@@ -1,17 +1,19 @@
-/* Landing, the generation states and the plain summary. Same inks and type as the story. */
+/* Landing, the generation states and the plain summary. Same two fields and one accent as the story. */
 
 .landing__brand,
 .state__brand {
   display: flex;
   gap: 1rem;
   justify-content: space-between;
-  padding-bottom: 0.7rem;
-  border-bottom: 3px solid var(--ink);
-  font-family: var(--font-code);
-  font-size: 0.75rem;
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  color: var(--quiet);
+  font-size: 0.875rem;
+  font-weight: 450;
+}
+
+.landing__brand span:first-child,
+.state__brand span:first-child {
+  color: var(--ink);
+  font-weight: 600;
 }
 
 .landing__brand span,
@@ -26,103 +28,100 @@
   white-space: nowrap;
 }
 
-/* Landing */
+/* Landing: a white field above, a black field below, and the story between them */
 
 .landing {
-  --ground: var(--paper);
-  --ink: var(--black);
   display: grid;
   grid-template-rows: auto minmax(11rem, 1fr);
   height: 100dvh;
-  min-height: 34rem;
+  min-height: 36rem;
   overflow: hidden;
   background: var(--ground);
   color: var(--ink);
 }
 
 .landing__pitch {
-  padding: calc(var(--safe-top) + 1rem) calc(var(--safe-right) + 1.25rem) 0 calc(var(--safe-left) + 1.25rem);
+  padding: calc(var(--safe-top) + 1.25rem) calc(var(--safe-right) + 1.5rem) 1.5rem calc(var(--safe-left) + 1.5rem);
 }
 
 .landing__title {
-  margin-top: clamp(1rem, 3.4dvh, 2rem);
-  font-size: clamp(3.4rem, min(19.5vw, 11.5dvh), 7.4rem);
-  font-stretch: 62%;
-  font-weight: 900;
-  letter-spacing: -0.012em;
-  line-height: 0.84;
-  text-transform: uppercase;
+  margin-top: clamp(1.4rem, 5dvh, 3rem);
+  margin-left: -0.04em;
+  font-size: clamp(2.6rem, min(14.5vw, 8.4dvh), 6.4rem);
+  font-stretch: 125%;
+  font-weight: 200;
+  letter-spacing: -0.035em;
+  line-height: 0.92;
 }
 
 .landing__title em {
-  display: inline-block;
-  margin-top: 0.08em;
-  padding: 0 0.16em 0.1em 0.1em;
-  background: var(--vermilion);
-  color: var(--vermilion-ink);
-  font-family: var(--font-voice);
-  font-stretch: 100%;
-  font-weight: 400;
-  letter-spacing: -0.01em;
-  line-height: 0.92;
-  text-transform: none;
+  color: var(--accent);
+  font-style: normal;
 }
 
 .landing__form {
-  margin-top: clamp(1.1rem, 3.4dvh, 2.2rem);
+  margin-top: clamp(1.4rem, 4.4dvh, 2.6rem);
 }
 
 .landing__label {
   display: block;
-  margin-bottom: 0.45rem;
-  font-family: var(--font-code);
-  font-size: 0.75rem;
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  margin-bottom: 0.2rem;
+  color: var(--quiet);
+  font-size: 0.875rem;
+  font-weight: 450;
 }
 
 .landing__field {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  border: 3px solid var(--ink);
-  background: var(--ground);
 }
 
-.landing__field:focus-within {
-  box-shadow: 6px 6px 0 var(--ink);
+/* The underline sits under the name, not under the button. */
+.landing__at {
+  border-bottom: 2px solid var(--ink);
 }
 
-.landing__field--invalid {
-  box-shadow: 6px 6px 0 var(--vermilion);
+.landing__field:focus-within .landing__at,
+.landing__field:focus-within .landing__input,
+.landing__field--invalid .landing__at,
+.landing__field--invalid .landing__input {
+  border-bottom-color: var(--accent);
 }
 
 .landing__at {
-  padding-left: 0.8rem;
+  color: var(--quiet);
   font-size: 1.7rem;
-  font-stretch: 62%;
-  font-weight: 900;
-  line-height: 1;
+  font-stretch: 125%;
+  font-weight: 200;
+  line-height: 3.5rem;
 }
 
 .landing__input {
   width: 100%;
   min-width: 0;
   height: 3.5rem;
-  padding: 0 0.8rem 0 0.2rem;
+  padding: 0 0 0 0.3rem;
   border: 0;
+  border-bottom: 2px solid var(--ink);
   border-radius: 0;
   background: transparent;
   color: var(--ink);
   font-family: var(--font-display);
-  font-size: 1.45rem;
-  font-weight: 700;
+  font-size: 1.6rem;
+  font-stretch: 125%;
+  font-weight: 300;
+  letter-spacing: -0.02em;
+  /* Focus is shown by a heavier blue underline. */
   outline: none;
 }
 
+.landing__input:focus-visible {
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
 .landing__input::placeholder {
-  color: color-mix(in srgb, var(--ink) 58%, var(--ground));
+  color: color-mix(in srgb, var(--ink) 38%, var(--ground));
   opacity: 1;
 }
 
@@ -133,31 +132,37 @@
   align-items: center;
   justify-content: space-between;
   min-height: 3.5rem;
-  padding: 0 1rem;
+  margin-top: 1rem;
+  padding: 0 1.1rem;
   border: 0;
-  border-top: 3px solid var(--ink);
   border-radius: 0;
+  background: var(--accent);
+  color: var(--white);
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 500;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.landing__submit:hover {
   background: var(--ink);
   color: var(--ground);
-  font-family: var(--font-display);
-  font-size: 1.1rem;
-  font-weight: 800;
-  cursor: pointer;
 }
 
 .landing__submit:focus-visible {
-  outline: 3px solid var(--vermilion);
-  outline-offset: -6px;
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
 }
 
 .landing__submit svg {
-  width: 1.6rem;
-  height: 1.6rem;
+  width: 1.5rem;
+  height: 1.5rem;
   fill: none;
   stroke: currentColor;
-  stroke-width: 2.6;
+  stroke-width: 2;
   stroke-linecap: square;
-  transition: transform 200ms var(--ease-out);
+  transition: transform 300ms var(--ease-fade);
 }
 
 .landing__submit:hover svg {
@@ -166,72 +171,71 @@
 
 .landing__error {
   margin-top: 0.9rem;
-  padding: 0.55rem 0.75rem;
-  background: var(--ink);
-  color: var(--ground);
-  font-size: 0.9rem;
-  font-weight: 600;
-  line-height: 1.3;
+  color: var(--accent);
+  font-size: 0.95rem;
+  font-weight: 500;
+  line-height: 1.35;
 }
 
 .landing__hint {
   max-width: 34rem;
   margin-top: 0.8rem;
-  font-size: 0.8rem;
-  font-weight: 500;
-  line-height: 1.35;
+  color: var(--quiet);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.landing__hint a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
 }
 
 .landing__preview {
   position: relative;
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: flex-start;
   min-height: 0;
-  margin-top: 1.4rem;
+  padding: 1.1rem calc(var(--safe-right) + 1.5rem) 0 calc(var(--safe-left) + 1.5rem);
   overflow: hidden;
-  background: var(--ink);
+  /* The black field. The story hangs in it from the left edge of the grid, cut off by the bottom of the screen. */
+  background: var(--black);
 }
 
 .story-preview {
   flex: none;
+  align-self: flex-start;
   width: min(62vw, 17rem);
   aspect-ratio: 9 / 17;
-  margin-top: 1.4rem;
-  box-shadow: 0 0 0 3px var(--paper);
-  transform: rotate(-2.5deg);
-  transform-origin: top center;
+  margin-top: 0.9rem;
+  /* An outline, so a black slide still has an edge against the black field. */
+  box-shadow: 0 0 0 1px #3a3a3a;
 }
 
 .landing__preview-note {
-  position: absolute;
-  bottom: calc(var(--safe-bottom) + 0.6rem);
-  left: 50%;
-  padding: 0.3rem 0.6rem;
-  background: var(--paper);
-  color: var(--black);
-  font-family: var(--font-code);
-  font-size: 0.6875rem;
-  font-weight: 500;
-  letter-spacing: 0.03em;
-  white-space: nowrap;
-  transform: translateX(-50%);
+  order: -1;
+  color: var(--grey-lit);
+  font-size: 0.75rem;
+  font-weight: 450;
 }
 
 @media (min-width: 56rem) and (min-aspect-ratio: 1/1) {
   .landing {
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
     grid-template-rows: 1fr;
   }
 
   .landing__pitch {
     display: flex;
     flex-direction: column;
-    padding: 2rem clamp(2rem, 4vw, 4rem) 2.4rem;
+    padding: 2rem clamp(2rem, 5vw, 5rem) 2.4rem;
   }
 
   .landing__title {
     margin-top: auto;
-    font-size: clamp(5rem, min(11.5vw, 23dvh), 13rem);
+    font-size: clamp(4rem, min(9vw, 18dvh), 11rem);
   }
 
   .landing__form {
@@ -245,38 +249,37 @@
 
   .landing__input {
     height: 4.25rem;
-    font-size: 1.75rem;
+    font-size: 1.9rem;
   }
 
   .landing__at {
-    padding-left: 1.1rem;
     font-size: 2.1rem;
   }
 
   .landing__submit {
     grid-column: auto;
-    align-self: stretch;
-    min-height: 0;
-    padding: 0 1.4rem;
-    border-top: 0;
-    border-left: 3px solid var(--ink);
+    align-self: center;
+    min-height: 3.25rem;
+    margin-top: 0;
+    padding: 0 1.3rem;
   }
 
   .landing__preview {
     align-items: center;
-    margin-top: 0;
+    justify-content: center;
+    padding: 2rem clamp(2rem, 4vw, 4rem);
+  }
+
+  .landing__preview-note {
+    order: 0;
+    margin-top: 1rem;
   }
 
   .story-preview {
     width: auto;
-    height: min(76dvh, 44rem);
+    height: min(72dvh, 44rem);
+    align-self: center;
     margin-top: 0;
-    transform: rotate(3deg);
-    transform-origin: center;
-  }
-
-  .landing__preview-note {
-    bottom: 1.4rem;
   }
 }
 
@@ -289,59 +292,48 @@
   grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 1.5rem;
   min-height: 100dvh;
-  padding: calc(var(--safe-top) + 1rem) calc(var(--safe-right) + 1.25rem) calc(var(--safe-bottom) + 1.5rem)
-    calc(var(--safe-left) + 1.25rem);
+  padding: calc(var(--safe-top) + 1.25rem) calc(var(--safe-right) + 1.5rem) calc(var(--safe-bottom) + 1.5rem)
+    calc(var(--safe-left) + 1.5rem);
   overflow: hidden;
   background: var(--ground);
   color: var(--ink);
 }
 
 .state--loading {
-  --ground: var(--cobalt);
-  --ink: var(--paper);
-  --accent: var(--pink);
+  color-scheme: dark;
+  --ground: var(--black);
+  --ink: var(--white);
+  --accent: var(--blue-lit);
+  --quiet: var(--grey-lit);
   grid-template-rows: auto minmax(0, 1fr) auto auto;
 }
 
-.state--quiet {
-  --ground: var(--paper);
-  --ink: var(--cobalt);
-}
-
-.state--missing {
-  --ground: var(--black);
-  --ink: var(--paper);
-  --accent: var(--vermilion);
-}
-
 .state--limited {
-  --ground: var(--sun);
-  --ink: var(--black);
-}
-
-.state--down {
-  --ground: var(--pink);
-  --ink: var(--burgundy);
+  color-scheme: dark;
+  --ground: var(--black);
+  --ink: var(--white);
+  --accent: var(--blue-lit);
+  --quiet: var(--grey-lit);
 }
 
 .state__title {
   max-width: 12em;
-  font-size: clamp(2.7rem, min(13.5vw, 9dvh), 6.4rem);
-  font-stretch: 62%;
-  font-weight: 900;
-  letter-spacing: -0.012em;
-  line-height: 0.86;
-  text-transform: uppercase;
+  margin-left: -0.03em;
+  font-size: clamp(2.2rem, min(10vw, 7dvh), 4.6rem);
+  font-stretch: 125%;
+  font-weight: 200;
+  letter-spacing: -0.035em;
+  line-height: 0.98;
   text-wrap: balance;
 }
 
 .state__voice {
-  max-width: 26em;
+  max-width: 28em;
   margin-top: 0.9rem;
-  font-family: var(--font-voice);
-  font-size: clamp(1.35rem, 5.4vw, 2rem);
-  font-style: italic;
-  line-height: 1.1;
+  color: var(--quiet);
+  font-size: clamp(1.05rem, 4.2vw, 1.4rem);
+  font-weight: 300;
+  line-height: 1.3;
 }
 
 .state__actions {
@@ -357,26 +349,26 @@
 }
 
 .state__foot {
-  font-size: 0.8rem;
-  font-weight: 500;
+  color: var(--quiet);
+  font-size: 0.8125rem;
+  font-weight: 400;
 }
 
 .loading__grid {
   align-self: center;
-  width: calc(100% + 2.5rem);
+  width: 100%;
   max-height: 100%;
-  margin: 0 -1.25rem;
   overflow: visible;
 }
 
 .loading__grid rect {
   fill: var(--ink);
   opacity: 0.1;
-  animation: cell-fill 2.8s steps(6, end) infinite;
+  animation: cell-fill 3.6s var(--ease-fade) infinite;
   animation-delay: calc(var(--d) * 1s);
 }
 
-.loading__grid rect:nth-child(5n + 2) {
+.loading__grid rect:nth-child(23n + 2) {
   fill: var(--accent);
 }
 
@@ -384,11 +376,11 @@
   0% {
     opacity: 0.1;
   }
-  35% {
+  40% {
     opacity: 1;
   }
-  70% {
-    opacity: 0.45;
+  75% {
+    opacity: 0.4;
   }
   100% {
     opacity: 0.1;
@@ -396,7 +388,7 @@
 }
 
 .state--loading .state__voice {
-  animation: appear 300ms linear backwards;
+  animation: appear 600ms linear backwards;
 }
 
 .loading__steps {
@@ -409,12 +401,12 @@
 
 .loading__step {
   flex: 1;
-  height: 0.5rem;
-  background: color-mix(in srgb, var(--ink) 24%, var(--ground));
+  height: 0.3rem;
+  background: color-mix(in srgb, var(--ink) 22%, var(--ground));
 }
 
 .loading__step--on {
-  background: var(--ink);
+  background: var(--accent);
 }
 
 .quiet__art {
@@ -425,12 +417,11 @@
 }
 
 .quiet__art .avatar {
-  width: 5.5rem;
-  border-width: 3px;
+  width: 4.5rem;
 }
 
 .quiet__art .avatar--fallback {
-  font-size: 3.6rem;
+  font-size: 2.6rem;
 }
 
 .quiet__art .year-grid {
@@ -438,17 +429,15 @@
 }
 
 .quiet__art .year-grid__cell {
-  fill: none;
-  stroke: color-mix(in srgb, var(--ink) 55%, var(--ground));
-  stroke-width: 0.7;
+  fill: color-mix(in srgb, var(--ink) 9%, var(--ground));
+  stroke: none;
   animation: none;
 }
 
 /* The first empty cell waits for its commit. */
 .quiet__art svg:first-child .year-grid__cell:first-child {
-  fill: var(--ink);
-  stroke: var(--ink);
-  animation: blink 1.2s steps(2, jump-none) infinite;
+  fill: var(--accent);
+  animation: blink 2.4s var(--ease-fade) infinite alternate;
 }
 
 @keyframes blink {
@@ -466,45 +455,46 @@
 .error__handle {
   width: fit-content;
   max-width: 100%;
-  font-size: clamp(3.4rem, min(21vw, 22dvh), 15rem);
-  font-stretch: 62%;
-  font-weight: 900;
-  letter-spacing: -0.012em;
-  line-height: 0.86;
+  margin-left: -0.04em;
+  font-size: clamp(3rem, min(15vw, 16dvh), 11rem);
+  font-stretch: 125%;
+  font-weight: 200;
+  letter-spacing: -0.035em;
+  line-height: 0.95;
   overflow-wrap: anywhere;
-  /* Struck through in the accent ink: the account that is not there. */
-  text-decoration: line-through var(--accent) 0.09em;
+  /* Struck through in the accent: the account that is not there. */
+  text-decoration: line-through var(--accent) 0.04em;
 }
 
 .error__handle--plain {
   text-decoration: none;
-  text-transform: uppercase;
 }
 
 .error__count {
   display: flex;
   gap: 0.12em;
   align-items: baseline;
-  font-size: clamp(9rem, min(58vw, 40dvh), 26rem);
-  font-stretch: 62%;
+  margin-left: -0.04em;
+  font-size: clamp(7rem, min(40vw, 34dvh), 22rem);
+  font-stretch: 125%;
   font-variant-numeric: tabular-nums;
-  font-weight: 900;
-  line-height: 0.8;
+  font-weight: 200;
+  letter-spacing: -0.035em;
+  line-height: 0.85;
 }
 
 .error__count span {
-  font-family: var(--font-code);
-  font-size: 0.75rem;
+  color: var(--quiet);
+  font-size: 1rem;
   font-stretch: 100%;
-  font-weight: 500;
-  letter-spacing: 0.06em;
+  font-weight: 450;
+  letter-spacing: 0;
   line-height: 1;
-  text-transform: uppercase;
 }
 
 @media (min-width: 56rem) and (min-aspect-ratio: 1/1) {
   .state {
-    padding: 2rem clamp(2rem, 4vw, 4rem) 2.4rem;
+    padding: 2rem clamp(2rem, 5vw, 5rem) 2.4rem;
   }
 
   .state--quiet,
@@ -532,45 +522,34 @@
   .quiet__art {
     --u: 0.5vw;
   }
-
-  .loading__grid {
-    width: 100%;
-    margin: 0;
-  }
 }
 
 /* The summary: every figure as plain, static text */
 
 .summary {
-  --ground: var(--paper);
-  --ink: var(--black);
   max-width: 46rem;
   min-height: 100dvh;
   margin: 0 auto;
-  padding: calc(var(--safe-top) + 1.25rem) 1.25rem 4rem;
+  padding: calc(var(--safe-top) + 1.25rem) 1.5rem 4rem;
   font-size: 1.05rem;
-  font-weight: 450;
+  font-weight: 400;
 }
 
 .summary h1 {
-  margin-top: 2rem;
-  font-size: clamp(2.6rem, 11vw, 4.6rem);
-  font-stretch: 62%;
-  font-weight: 900;
-  letter-spacing: -0.012em;
-  line-height: 0.88;
-  text-transform: uppercase;
+  margin-top: 2.4rem;
+  margin-left: -0.03em;
+  font-size: clamp(2.2rem, 9vw, 3.8rem);
+  font-stretch: 125%;
+  font-weight: 200;
+  letter-spacing: -0.035em;
+  line-height: 0.98;
 }
 
 .summary h2 {
-  margin: 2.6rem 0 0.9rem;
-  padding-top: 0.7rem;
-  border-top: 3px solid var(--ink);
-  font-family: var(--font-code);
-  font-size: 0.8rem;
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  margin: 3rem 0 0.5rem;
+  color: var(--accent);
+  font-size: 1.05rem;
+  font-weight: 600;
 }
 
 .summary p,
@@ -589,7 +568,7 @@
 .summary a {
   display: inline-block;
   padding: 0.5rem 0;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .summary table {
@@ -601,17 +580,14 @@
 .summary th,
 .summary td {
   padding: 0.5rem 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--ink) 30%, var(--ground));
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 18%, var(--ground));
   text-align: left;
 }
 
 .summary thead th {
-  border-bottom: 3px solid var(--ink);
-  font-family: var(--font-code);
-  font-size: 0.75rem;
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  color: var(--quiet);
+  font-size: 0.875rem;
+  font-weight: 450;
 }
 
 .summary td,
@@ -620,11 +596,5 @@
 }
 
 .summary tbody th {
-  font-weight: 600;
-}
-
-.landing__hint a {
-  color: inherit;
-  text-decoration: underline;
-  text-underline-offset: 0.15em;
+  font-weight: 500;
 }
