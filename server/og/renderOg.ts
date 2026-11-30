@@ -9,9 +9,9 @@ import type { FinaleCardModel } from '../../shared/finaleCardModel.js';
 export const OG_WIDTH = 1200;
 export const OG_HEIGHT = 630;
 
-const INK = '#0b0b10';
-const PAPER = '#ffd21f';
-const VERMILION = '#e3201b';
+const INK = '#111114';
+const PAPER = '#ffffff';
+const VERMILION = '#2f5bea';
 const PAD_X = 64;
 const PAD_TOP = 52;
 const PAD_BOTTOM = 48;
@@ -48,7 +48,7 @@ const mono = (text: string, size: number, color = INK) =>
   h('div', { fontFamily: 'Martian Mono', fontSize: size, letterSpacing: size * 0.06, color }, text.toUpperCase());
 
 const MONTH_INITIALS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
-const FUTURE_INK = '#7a6710';
+const FUTURE_INK = '#6b6d75';
 
 /** The year as weekly bars, drawn the same way as the share card. */
 function yearBars(weeks: readonly number[], futureWeeks: readonly boolean[], futureMonths: readonly boolean[]): OgNode {

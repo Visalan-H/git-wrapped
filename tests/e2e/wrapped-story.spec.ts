@@ -186,12 +186,11 @@ test('controls and links on the story are at least 44px tall and wide', async ({
   }
 });
 
-test('the landing page fits one screen and previews the story', async ({ page }) => {
+test('the landing page fits one screen', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
 
-  await expect(page.getByRole('heading', { level: 1, name: /your 2026 in code, wrapped/i })).toBeVisible();
-  await expect(page.locator('.story-preview .plate')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: /your 2026 in code/i })).toBeVisible();
   const scroll = await page.evaluate(() => ({
     x: document.documentElement.scrollWidth - window.innerWidth,
     y: document.documentElement.scrollHeight - window.innerHeight,

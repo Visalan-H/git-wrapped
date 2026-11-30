@@ -1,5 +1,3 @@
-import type { CSSProperties } from 'react';
-
 import type { WrappedResponseV1 } from '../../../../shared/contracts';
 import { fitSize, order, sizeStyle } from '../art/fit';
 import { CountUp, Rise } from '../art/type';
@@ -22,7 +20,6 @@ export function AtAGlanceSlide({ data }: AtAGlanceSlideProps) {
     const entry = data.totals[key];
     return entry.available ? [{ key, label, count: entry.count }] : [];
   });
-  const largest = Math.max(1, ...rows.map((row) => row.count));
   const period = data.reporting.isYearToDate ? `from ${data.reporting.displayLabel}` : `in ${data.reporting.year}`;
 
   return (
@@ -48,11 +45,10 @@ export function AtAGlanceSlide({ data }: AtAGlanceSlideProps) {
           <div
             className="glance__row"
             key={row.key}
-            style={{ ...order(index + 3), '--share': (row.count / largest).toFixed(4) } as CSSProperties}
+            style={order(index + 3)}
           >
             <dt>{row.label}</dt>
             <dd>{row.count.toLocaleString('en-US')}</dd>
-            <span aria-hidden="true" className="glance__bar" />
           </div>
         ))}
       </dl>

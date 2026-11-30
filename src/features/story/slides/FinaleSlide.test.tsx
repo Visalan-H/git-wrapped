@@ -10,7 +10,8 @@ describe('FinaleSlide', () => {
     render(<FinaleSlide data={buildWrappedFixture({ totals: { ...buildWrappedFixture().totals, contributions: 500 } })} />);
 
     expect(screen.getByText('500')).toBeInTheDocument();
-    expect(screen.getByText('The Builder')).toBeInTheDocument();
+    // The card carries the name too, but it is hidden from assistive tech; the readable copy is the one that counts.
+    expect(screen.getByText('The Builder', { selector: '.slide__archetype-name' })).toBeInTheDocument();
   });
 
   it('renders correctly with zero badges', () => {

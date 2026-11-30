@@ -42,8 +42,8 @@ describe('RhythmSlide', () => {
     expect(screen.getByText('The Builder')).toBeInTheDocument();
   });
 
-  it('names the busiest weekday and sizes each day from the calendar', () => {
-    const { container } = render(
+  it('names the busiest weekday from the calendar', () => {
+    render(
       <RhythmSlide
         data={buildWrappedFixture({
           calendar: [
@@ -56,11 +56,7 @@ describe('RhythmSlide', () => {
     );
 
     expect(screen.getByText('Tuesday is your busiest day of the week.')).toBeInTheDocument();
-    expect(screen.getByRole('listitem', { name: 'Tuesday: 16 contributions' })).toHaveClass('rhythm__dot--peak');
-    const scales = [...container.querySelectorAll<HTMLElement>('.rhythm__dot')].map((dot) =>
-      Number(dot.style.getPropertyValue('--scale')),
-    );
-    expect(scales).toEqual([0, 0, 1, 0.5, 0, 0, 0]);
+    expect(screen.getByText(/16 contributions, 80% of/)).toBeInTheDocument();
   });
 
   it('uses neutral tied copy for multiple busiest weekdays', () => {

@@ -1,5 +1,3 @@
-import type { CSSProperties } from 'react';
-
 import type { WrappedResponseV1 } from '../../../../shared/contracts';
 import { fitSize, order, sizeStyle } from '../art/fit';
 import { Rise } from '../art/type';
@@ -26,7 +24,6 @@ export function ProjectsSlide({ data }: ProjectsSlideProps) {
   const { repositories, repositoriesCreated } = data;
   const ranked = repositories.available ? repositories.values : [];
   const [first, ...rest] = ranked;
-  const largest = Math.max(1, ...ranked.map((repository) => repository.commitContributions));
   const longestPart = first ? first.name.split(/[-_.]/).reduce((a, b) => (b.length > a.length ? b : a), '') : '';
   const noneMessage = repositories.available
     ? 'No public repository commits to rank this year.'
@@ -67,9 +64,7 @@ export function ProjectsSlide({ data }: ProjectsSlideProps) {
             <li
               className="projects__row"
               key={`${repository.owner}/${repository.name}`}
-              style={
-                { ...order(index + 3), '--share': (repository.commitContributions / largest).toFixed(4) } as CSSProperties
-              }
+              style={order(index + 3)}
             >
               <span aria-hidden="true" className="projects__rank">
                 {repository.rank}
@@ -78,7 +73,6 @@ export function ProjectsSlide({ data }: ProjectsSlideProps) {
                 {repository.owner}/{repository.name}
               </a>
               <span className="label">{commits(repository.commitContributions)}</span>
-              <span aria-hidden="true" className="projects__bar" />
             </li>
           ))}
         </ol>

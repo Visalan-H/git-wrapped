@@ -1,5 +1,3 @@
-import type { CSSProperties } from 'react';
-
 import type { WrappedResponseV1 } from '../../../../shared/contracts';
 import { weekdayTotals } from '../../../../shared/yearShape';
 import { describeActivityTime } from '../activityTime';
@@ -25,7 +23,6 @@ function longestWord(text: string): string {
 export function RhythmSlide({ data }: RhythmSlideProps) {
   const { activityTime, archetype, busiestWeekdays } = data;
   const totals = weekdayTotals(data.calendar);
-  const largest = Math.max(1, ...totals);
   const single = !busiestWeekdays.isTie && busiestWeekdays.weekdays.length === 1;
   const headline = single
     ? `${WEEKDAY_NAMES[busiestWeekdays.weekdays[0]]}s`
@@ -60,25 +57,8 @@ export function RhythmSlide({ data }: RhythmSlideProps) {
             </Rise>
           </p>
         ) : null}
+        {activityTime.available ? <p className="label rhythm__hour">{describeActivityTime(activityTime.value)}</p> : null}
       </div>
-
-      <ol aria-label="Contributions by weekday" className="rhythm__week">
-        {totals.map((total, weekday) => (
-          <li
-            aria-label={`${WEEKDAY_NAMES[weekday]}: ${total} contributions`}
-            className={busiestWeekdays.weekdays.includes(weekday) && total > 0 ? 'rhythm__dot rhythm__dot--peak' : 'rhythm__dot'}
-            key={WEEKDAY_NAMES[weekday]}
-            style={{ '--i': weekday, '--scale': Math.sqrt(total / largest).toFixed(4) } as CSSProperties}
-          >
-            <span aria-hidden="true" className="rhythm__disc" />
-            <span aria-hidden="true" className="rhythm__initial">
-              {WEEKDAY_NAMES[weekday].slice(0, 1)}
-            </span>
-          </li>
-        ))}
-      </ol>
-
-      {activityTime.available ? <p className="label rhythm__hour">{describeActivityTime(activityTime.value)}</p> : null}
 
       <div className="rhythm__archetype">
         <p className="label">

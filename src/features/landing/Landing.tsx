@@ -4,8 +4,6 @@ import { useNavigate } from 'react-router-dom';
 import { isGitHubUsername } from '../../../shared/contracts';
 import { productConfig } from '../../config/product';
 import { analytics } from '../../lib/analytics';
-import { StoryPreview } from '../story/StoryPreview';
-import { sampleReport } from './sampleReport';
 
 /** Accepts "octocat", "@octocat" or a pasted profile link such as "https://github.com/octocat/". */
 function normalizeUsername(rawInput: string): string {
@@ -44,14 +42,9 @@ export function Landing() {
   return (
     <main className="landing">
       <div className="landing__pitch">
-        <p className="landing__brand">
-          <span>{productConfig.name}</span>
-          <span>{productConfig.reportingYear}</span>
-        </p>
+        <p className="landing__brand">{productConfig.name}</p>
 
-        <h1 className="landing__title">
-          Your {productConfig.reportingYear} in code, <em>wrapped.</em>
-        </h1>
+        <h1 className="landing__title">Your {productConfig.reportingYear} in code.</h1>
 
         <form className="landing__form" noValidate onSubmit={handleSubmit}>
           <label className="landing__label" htmlFor={inputId}>
@@ -88,24 +81,14 @@ export function Landing() {
             </p>
           ) : null}
           <p className="landing__hint" id={hintId}>
-            {productConfig.publicDataDisclaimer} The story lives at a public URL that anyone with the link can
-            open.
-          </p>
-          <p className="landing__hint">
-            Want private work counted? Turn on{' '}
+            {productConfig.publicDataDisclaimer} Anyone with the link can open your story. To count private work, turn
+            on{' '}
             <a href="https://github.com/settings/profile" rel="noreferrer" target="_blank">
               Include private contributions on my profile
-            </a>{' '}
-            in your GitHub settings. Your totals and streaks then include it, with no repository names.
+            </a>
+            .
           </p>
         </form>
-      </div>
-
-      <div className="landing__preview">
-        <StoryPreview data={sampleReport} />
-        <p aria-hidden="true" className="landing__preview-note">
-          Sample story. Yours is drawn from your own year.
-        </p>
       </div>
     </main>
   );

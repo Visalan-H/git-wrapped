@@ -3,7 +3,7 @@ import type { CSSProperties } from 'react';
 import type { WrappedResponseV1 } from '../../../../shared/contracts';
 import { fitSize, sizeStyle } from '../art/fit';
 import { Rise } from '../art/type';
-import { formatLongDate, isFutureMonth } from '../format';
+import { isFutureMonth } from '../format';
 
 export interface MomentumSlideProps {
   data: WrappedResponseV1;
@@ -39,13 +39,6 @@ export function MomentumSlide({ data }: MomentumSlideProps) {
           </p>
         </div>
       ) : null}
-
-      <p className="momentum__day">
-        <Rise i={4}>
-          {data.biggestDays.isTie ? 'One of your biggest days: ' : 'Your biggest day: '}
-          {formatLongDate(data.biggestDays.dates[0])}, with {data.biggestDays.count} contributions.
-        </Rise>
-      </p>
 
       <h3 className="visually-hidden">Monthly contribution activity</h3>
       <ul aria-label="Monthly contribution activity" className="slide__month-chart">

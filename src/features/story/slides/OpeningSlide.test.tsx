@@ -33,16 +33,6 @@ describe('OpeningSlide', () => {
     expect(screen.getByText('Jan 1 to Dec 17, in code')).toBeInTheDocument();
   });
 
-  it('draws every day of the year and sets the unstarted days apart in the skyline', () => {
-    const data = buildWrappedFixture({
-      reporting: { ...buildWrappedFixture().reporting, isYearToDate: true, through: '2026-12-17', elapsedDays: 351 },
-    });
-    const { container } = render(<OpeningSlide data={data} />);
-
-    expect(container.querySelectorAll('.year-skyline rect')).toHaveLength(365);
-    expect(container.querySelectorAll('.year-skyline__future')).toHaveLength(14);
-  });
-
   it('links to the public GitHub profile safely', () => {
     render(<OpeningSlide data={buildWrappedFixture()} />);
 

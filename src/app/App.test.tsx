@@ -17,7 +17,7 @@ describe('App routing', () => {
   it('renders the landing page at the root route', () => {
     renderAppAt('/');
 
-    expect(screen.getByRole('heading', { name: /your 2026 in code, wrapped/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /your 2026 in code/i })).toBeInTheDocument();
     expect(screen.getByText(/private repository names never appear/i)).toBeInTheDocument();
   });
 

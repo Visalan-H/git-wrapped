@@ -1,25 +1,29 @@
 :root {
   color-scheme: light;
 
-  /* Five flat colours. Every slide is one block of one of them, with one ink. */
-  --red: #e3201b;
-  --sun: #ffd21f;
-  --blue: #1226a8;
-  --white: #fffdf8;
-  --black: #0b0b10;
+  /* One quiet palette: white ground, near-black ink, one grey, one accent. */
+  --white: #ffffff;
+  --black: #111114;
+  --grey: #6b6d75;
+  --line: #e6e7ea;
+  --blue: #2f5bea;
+  /* Kept so older rules still resolve; they all point at the same few colours. */
+  --red: var(--blue);
+  --sun: var(--white);
 
   --ground: var(--white);
   --ink: var(--black);
-  --accent: var(--red);
+  --soft: var(--grey);
+  --accent: var(--blue);
 
-  --font-display: 'Archivo Variable', 'Arial Narrow', 'Helvetica Neue', Arial, sans-serif;
+  --font-display: 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;
   --font-voice: var(--font-display);
   --font-code: var(--font-display);
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-swap: cubic-bezier(0.77, 0, 0.18, 1);
-  --ease-slam: cubic-bezier(0.2, 0.9, 0.2, 1);
-  --ease-settle: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --ease-swap: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-slam: var(--ease-out);
+  --ease-settle: var(--ease-out);
 
   --tap: 44px;
   --min-text: 11px;

@@ -1,11 +1,7 @@
-import { useMemo } from 'react';
-
 import type { WrappedResponseV1 } from '../../../../shared/contracts';
-import { fillYear } from '../../../../shared/yearShape';
 import { Avatar } from '../art/Avatar';
 import { fitSize, sizeStyle } from '../art/fit';
 import { Rise } from '../art/type';
-import { YearSkyline } from '../art/YearArt';
 
 export interface OpeningSlideProps {
   data: WrappedResponseV1;
@@ -13,7 +9,6 @@ export interface OpeningSlideProps {
 
 export function OpeningSlide({ data }: OpeningSlideProps) {
   const displayName = data.profile.displayName ?? data.profile.login;
-  const days = useMemo(() => fillYear(data.calendar, data.reporting.year, data.reporting.through), [data.calendar, data.reporting.year, data.reporting.through]);
   const yearCopy = data.reporting.isYearToDate
     ? `${data.reporting.displayLabel}, in code`
     : `${data.reporting.year} in code`;
@@ -28,10 +23,6 @@ export function OpeningSlide({ data }: OpeningSlideProps) {
         </a>
       </div>
 
-      <p aria-hidden="true" className="opening__year">
-        <Rise i={1}>{data.reporting.year}</Rise>
-      </p>
-
       <div className="opening__who">
         <p className="slide__display-name" style={sizeStyle(fitSize(longestWord, { max: 17, min: 8, emPerChar: 0.5 }))}>
           <Rise i={2}>{displayName}</Rise>
@@ -40,8 +31,6 @@ export function OpeningSlide({ data }: OpeningSlideProps) {
           <Rise i={3}>{yearCopy}</Rise>
         </p>
       </div>
-
-      <YearSkyline className="opening__skyline" days={days} />
     </div>
   );
 }
