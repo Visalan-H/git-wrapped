@@ -17,7 +17,7 @@ describe('renderFinaleCardSvg', () => {
 
     expect(svg).toContain('>42<');
     expect(svg).toContain('THE BUILDER');
-    expect(svg).toContain('ATLAS CODER');
+    expect(svg).toContain('Atlas Coder');
     expect(svg).toContain('public contributions in 2026');
   });
 
@@ -43,7 +43,7 @@ describe('renderFinaleCardSvg', () => {
     const svg = renderFinaleCardSvg(model);
 
     expect(model.weeklyContributions.length).toBeGreaterThanOrEqual(53);
-    expect(svg.match(/fill="#ff4b1f"/g)).toHaveLength(model.weeklyContributions.filter((week) => week > 0).length);
+    expect(svg.match(/fill="#7fe6f2"/g)).toHaveLength(model.weeklyContributions.filter((week) => week > 0).length);
   });
 
   it('pins display lines to a measure so a fallback font cannot overflow the card', () => {

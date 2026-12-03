@@ -1,19 +1,24 @@
+import { contourRings } from './contourRings.js';
 import type { FinaleCardModel } from './finaleCardModel.js';
 import { readableInk } from './yearShape.js';
 
 export const CARD_WIDTH = 1080;
 export const CARD_HEIGHT = 1350;
 
-const INK = '#141414';
-const PAPER = '#f3eee2';
-const VERMILION = '#ff4b1f';
+/** The finale slide's palette: a near-black ground, white type and the glow's colours as accents. */
+const GROUND = '#0d0b1a';
+const WHITE = '#ffffff';
+const MUTED = '#a7a3b8';
+const LILAC = '#b9a8ff';
+const ICE = '#7fe6f2';
+const LIME = '#c8f53c';
 const MARGIN = 64;
 const INNER = CARD_WIDTH - MARGIN * 2;
+const CENTRE = CARD_WIDTH / 2;
 
 /** Font stacks match the story. The fallbacks keep a standalone file legible. */
-const DISPLAY = "'Archivo Variable', Archivo, 'Arial Narrow', 'Helvetica Neue', Arial, sans-serif";
+const DISPLAY = "'Archivo Variable', Archivo, 'Helvetica Neue', Arial, sans-serif";
 const MONO = "'Martian Mono Variable', 'Martian Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace";
-const VOICE = "'Instrument Serif', 'Iowan Old Style', Georgia, 'Times New Roman', serif";
 
 /** Escapes text for safe interpolation into SVG/XML content and attributes. */
 export function escapeXml(value: string): string {
@@ -31,37 +36,57 @@ export function escapeXml(value: string): string {
  */
 function displayText(options: {
   text: string;
-  x: number;
   y: number;
   size: number;
   maxWidth: number;
   emPerChar: number;
   fill?: string;
-  anchor?: 'start' | 'end';
 }): string {
-  const { text, x, y, size, maxWidth, emPerChar, fill = INK, anchor = 'start' } = options;
+  const { text, y, size, maxWidth, emPerChar, fill = WHITE } = options;
   const natural = text.length * size * emPerChar;
   const width = Math.round(Math.min(natural, maxWidth));
-  return `<text x="${x}" y="${y}" font-family="${DISPLAY}" font-size="${size}" font-weight="900" font-stretch="62%" style="font-stretch:62%" text-anchor="${anchor}" fill="${fill}" textLength="${width}" lengthAdjust="spacingAndGlyphs">${escapeXml(text)}</text>`;
+  return `<text x="${CENTRE}" y="${y}" font-family="${DISPLAY}" font-size="${size}" font-weight="800" font-stretch="118%" style="font-stretch:118%" letter-spacing="${(-size * 0.03).toFixed(1)}" text-anchor="middle" fill="${fill}" textLength="${width}" lengthAdjust="spacingAndGlyphs">${escapeXml(text)}</text>`;
 }
 
-function mono(text: string, x: number, y: number, size: number, options: { fill?: string; anchor?: 'start' | 'end' } = {}): string {
-  const { fill = INK, anchor = 'start' } = options;
+function mono(text: string, x: number, y: number, size: number, options: { fill?: string; anchor?: 'start' | 'middle' | 'end' } = {}): string {
+  const { fill = MUTED, anchor = 'start' } = options;
   return `<text x="${x}" y="${y}" font-family="${MONO}" font-size="${size}" font-weight="500" letter-spacing="${(size * 0.06).toFixed(1)}" text-anchor="${anchor}" fill="${fill}">${escapeXml(text.toUpperCase())}</text>`;
 }
 
-function avatarMarkup(model: FinaleCardModel, x: number, y: number, size: number): string {
+/**
+ * The same contour rings as the finale slide, as a glow across the top of the card. Each ring is three strokes, wide
+ * and faint under narrow and bright. That reads as a blur without an SVG filter, which some renderers drop.
+ */
+function glowMarkup(): string {
+  const passes = [
+    { width: 13, opacity: 0.18 },
+    { width: 8.5, opacity: 0.35 },
+    { width: 4.5, opacity: 0.85 },
+  ];
+  const rings = contourRings('finale')
+    .map((ring) =>
+      passes
+        .map((pass) => `<path d="${ring.d}" stroke="${ring.color}" stroke-width="${pass.width}" stroke-opacity="${pass.opacity}" />`)
+        .join(''),
+    )
+    .join('');
+  return `<g fill="none" transform="translate(${CENTRE} -170) scale(3.3)">${rings}</g>
+    <rect width="${CARD_WIDTH}" height="${CARD_HEIGHT}" fill="url(#card-pool)" />`;
+}
+
+function avatarMarkup(model: FinaleCardModel, cx: number, cy: number, r: number): string {
   const initial = escapeXml(model.displayName.slice(0, 1).toUpperCase());
-  // The initial sits under the photo, so a missing or blocked image still leaves a finished tile.
-  const tile = `
-    <rect x="${x}" y="${y}" width="${size}" height="${size}" fill="${INK}" />
-    <text x="${x + size / 2}" y="${y + size / 2}" font-family="${DISPLAY}" font-size="${Math.round(size * 0.62)}" font-weight="900" font-stretch="62%" style="font-stretch:62%" text-anchor="middle" dominant-baseline="central" fill="${PAPER}">${initial}</text>`;
+  // The initial sits under the photo, so a missing or blocked image still leaves a finished disc.
+  const disc = `
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="#2a2540" />
+    <text x="${cx}" y="${cy}" font-family="${DISPLAY}" font-size="${Math.round(r * 1.1)}" font-weight="800" text-anchor="middle" dominant-baseline="central" fill="${LILAC}">${initial}</text>`;
+  const ring = `<circle cx="${cx}" cy="${cy}" r="${r + 5}" fill="none" stroke="${LILAC}" stroke-width="6" />`;
 
-  if (!model.avatarUrl) return tile;
+  if (!model.avatarUrl) return disc + ring;
 
-  return `${tile}
-    <image href="${escapeXml(model.avatarUrl)}" x="${x}" y="${y}" width="${size}" height="${size}" preserveAspectRatio="xMidYMid slice" filter="url(#card-ink)" />
-    <rect x="${x}" y="${y}" width="${size}" height="${size}" fill="none" stroke="${INK}" stroke-width="6" />`;
+  return `${disc}
+    <image href="${escapeXml(model.avatarUrl)}" x="${cx - r}" y="${cy - r}" width="${r * 2}" height="${r * 2}" preserveAspectRatio="xMidYMid slice" clip-path="url(#card-avatar)" />
+    ${ring}`;
 }
 
 const MONTH_INITIALS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
@@ -69,36 +94,42 @@ const MONTH_INITIALS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', '
 function yearMarkup(weeks: readonly number[], top: number, height: number): string {
   const count = Math.max(1, weeks.length);
   const pitch = INNER / count;
-  const barWidth = Math.max(2, Math.floor(pitch * 0.72));
+  const barWidth = Math.max(4, Math.floor(pitch * 0.62));
   const max = Math.max(1, ...weeks);
   const baseline = top + height;
 
   const bars = weeks
     .map((total, index) => {
-      const barHeight = total === 0 ? 6 : Math.round(14 + Math.sqrt(total / max) * (height - 14));
+      const barHeight = total === 0 ? barWidth : Math.round(barWidth + Math.sqrt(total / max) * (height - barWidth));
       const x = (MARGIN + index * pitch).toFixed(1);
-      return `<rect x="${x}" y="${baseline - barHeight}" width="${barWidth}" height="${barHeight}" fill="${total === 0 ? INK : VERMILION}" />`;
+      const fill = total === 0 ? 'fill="#ffffff" fill-opacity="0.14"' : `fill="${ICE}"`;
+      return `<rect x="${x}" y="${baseline - barHeight}" width="${barWidth}" height="${barHeight}" rx="${barWidth / 2}" ${fill} />`;
     })
     .join('');
 
   const months = MONTH_INITIALS.map((initial, index) =>
-    mono(initial, Math.round(MARGIN + (index + 0.5) * (INNER / 12)), baseline + 38, 20),
+    mono(initial, Math.round(MARGIN + (index + 0.5) * (INNER / 12)), baseline + 36, 18, { anchor: 'middle' }),
   ).join('');
 
-  return `${bars}
-    <rect x="${MARGIN}" y="${baseline}" width="${INNER}" height="6" fill="${INK}" />
-    ${months}`;
+  return bars + months;
 }
 
 function tagsMarkup(labels: readonly string[], y: number): string {
-  let x = MARGIN;
-  return labels
-    .map((label) => {
-      const text = label.toUpperCase();
-      const width = Math.round(text.length * 17.5 + 44);
-      if (x + width > CARD_WIDTH - MARGIN) return '';
-      const tag = `<rect x="${x + 2}" y="${y + 2}" width="${width - 4}" height="52" fill="none" stroke="${INK}" stroke-width="4" />${mono(label, x + 22, y + 37, 22)}`;
-      x += width + 14;
+  const gap = 14;
+  const widths = labels.map((label) => Math.round(label.length * 15.5 + 48));
+  const kept: number[] = [];
+  let total = 0;
+  for (const width of widths) {
+    if (total + width + (kept.length > 0 ? gap : 0) > INNER) break;
+    total += width + (kept.length > 0 ? gap : 0);
+    kept.push(width);
+  }
+
+  let x = CENTRE - total / 2;
+  return kept
+    .map((width, index) => {
+      const tag = `<rect x="${x}" y="${y}" width="${width}" height="48" rx="24" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-opacity="0.3" stroke-width="2" />${mono(labels[index], x + width / 2, y + 31, 19, { fill: WHITE, anchor: 'middle' })}`;
+      x += width + gap;
       return tag;
     })
     .join('');
@@ -106,7 +137,7 @@ function tagsMarkup(labels: readonly string[], y: number): string {
 
 function languageEdge(model: FinaleCardModel, y: number, height: number): string {
   const total = model.languages.reduce((sum, language) => sum + language.percentage, 0);
-  if (total <= 0) return `<rect x="0" y="${y}" width="${CARD_WIDTH}" height="${height}" fill="${INK}" />`;
+  if (total <= 0) return '';
 
   let x = 0;
   return model.languages
@@ -133,43 +164,40 @@ export function renderFinaleCardSvg(model: FinaleCardModel): string {
   const period = model.isYearToDate ? `${model.year} so far` : String(model.year);
   const streak = model.longestStreakDays > 0 ? [`${model.longestStreakDays}-day streak`] : [];
   const tags = [...streak, ...model.badgeLabels.slice(0, 2)];
-  const name = model.displayName.toUpperCase();
   const totalLine =
     model.privateContributions > 0
       ? `contributions in ${period}, ${model.privateContributions.toLocaleString('en-US')} private`
       : `public contributions in ${period}`;
-  // The serif runs about 0.42em per character; a long line is squeezed to fit instead of overflowing.
+  // The line runs about 0.55em per character in the wide face. A long one is squeezed to fit instead of overflowing.
   const totalLineFit =
-    totalLine.length * 56 * 0.42 > INNER ? ` textLength="${INNER}" lengthAdjust="spacingAndGlyphs"` : '';
+    totalLine.length * 40 * 0.55 > INNER ? ` textLength="${INNER}" lengthAdjust="spacingAndGlyphs"` : '';
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${CARD_WIDTH}" height="${CARD_HEIGHT}" viewBox="0 0 ${CARD_WIDTH} ${CARD_HEIGHT}" font-family="${DISPLAY}">
     <defs>
-      <filter id="card-ink" color-interpolation-filters="sRGB">
-        <feColorMatrix type="saturate" values="0" />
-        <feComponentTransfer><feFuncR type="linear" slope="1.15" intercept="-0.04" /><feFuncG type="linear" slope="1.15" intercept="-0.04" /><feFuncB type="linear" slope="1.15" intercept="-0.04" /></feComponentTransfer>
-      </filter>
+      <radialGradient id="card-pool" cx="50%" cy="64%" r="52%"><stop offset="0" stop-color="${GROUND}" stop-opacity="0.85" /><stop offset="1" stop-color="${GROUND}" stop-opacity="0" /></radialGradient>
+      <clipPath id="card-avatar"><circle cx="${CENTRE}" cy="300" r="92" /></clipPath>
     </defs>
-    <rect width="${CARD_WIDTH}" height="${CARD_HEIGHT}" fill="${PAPER}" />
+    <rect width="${CARD_WIDTH}" height="${CARD_HEIGHT}" fill="${GROUND}" />
+    ${glowMarkup()}
 
-    ${mono(model.productName, MARGIN, 98, 26)}
-    ${mono(period, CARD_WIDTH - MARGIN, 98, 26, { anchor: 'end' })}
-    <rect x="${MARGIN}" y="124" width="${INNER}" height="6" fill="${INK}" />
+    ${mono(model.productName, MARGIN, 84, 24, { fill: WHITE })}
+    ${mono(period, CARD_WIDTH - MARGIN, 84, 24, { fill: WHITE, anchor: 'end' })}
 
-    ${avatarMarkup(model, MARGIN, 166, 150)}
-    ${displayText({ text: name, x: MARGIN + 178, y: 262, size: 104, maxWidth: INNER - 178, emPerChar: 0.47 })}
-    ${mono(`@${model.login}`, MARGIN + 180, 306, 24)}
+    ${avatarMarkup(model, CENTRE, 300, 92)}
+    ${displayText({ text: model.displayName, y: 480, size: 80, maxWidth: INNER, emPerChar: 0.66 })}
+    ${mono(`@${model.login}`, CENTRE, 528, 22, { anchor: 'middle' })}
 
-    ${displayText({ text: total, x: MARGIN - 8, y: 688, size: 440, maxWidth: INNER + 8, emPerChar: 0.44 })}
-    <text x="${MARGIN}" y="852" font-family="${VOICE}" font-style="italic" font-size="56" fill="${INK}"${totalLineFit}>${escapeXml(totalLine)}</text>
+    ${displayText({ text: total, y: 790, size: 270, maxWidth: INNER + 8, emPerChar: 0.68, fill: LILAC })}
+    <text x="${CENTRE}" y="866" font-family="${DISPLAY}" font-size="40" font-weight="700" text-anchor="middle" fill="${WHITE}"${totalLineFit}>${escapeXml(totalLine)}</text>
 
-    ${yearMarkup(model.weeklyContributions, 888, 108)}
+    ${yearMarkup(model.weeklyContributions, 920, 96)}
 
-    <rect x="${MARGIN}" y="1062" width="${INNER}" height="132" fill="${INK}" />
-    ${mono('Archetype', CARD_WIDTH - MARGIN - 24, 1100, 18, { fill: PAPER, anchor: 'end' })}
-    ${displayText({ text: model.archetypeDisplayName.toUpperCase(), x: MARGIN + 26, y: 1166, size: 104, maxWidth: INNER - 220, emPerChar: 0.47, fill: PAPER })}
+    <rect x="${MARGIN}" y="1090" width="${INNER}" height="132" rx="32" fill="#ffffff" fill-opacity="0.07" />
+    ${mono('Archetype', CENTRE, 1128, 18, { anchor: 'middle' })}
+    ${displayText({ text: model.archetypeDisplayName.toUpperCase(), y: 1190, size: 60, maxWidth: INNER - 80, emPerChar: 0.7, fill: LIME })}
 
-    ${tagsMarkup(tags, 1216)}
+    ${tagsMarkup(tags, 1240)}
 
-    ${languageEdge(model, 1298, 52)}
+    ${languageEdge(model, 1310, 40)}
   </svg>`;
 }
