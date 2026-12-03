@@ -187,7 +187,25 @@ describe('StoryController', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Next slide' }));
 
-    expect(screen.getByText('Heading b')).toHaveFocus();
+    expect(screen.getByText('Heading b').closest('h2')).toHaveFocus();
+  });
+
+  it('opens on the slide it is given and reports each move', () => {
+    const onIndexChange = vi.fn();
+    render(<StoryController initialIndex={1} onExit={vi.fn()} onIndexChange={onIndexChange} slides={['a', 'b', 'c'].map(slide)} />);
+
+    expect(screen.getByText('Slide 2 of 3')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Next slide' }));
+
+    expect(onIndexChange).toHaveBeenLastCalledWith(2);
+  });
+
+  it('puts the exit and sound controls before the slide in the tab order', () => {
+    renderController();
+    const exit = screen.getByRole('button', { name: 'Exit story' });
+    const body = screen.getByRole('button', { name: 'Body a' });
+
+    expect(exit.compareDocumentPosition(body) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('opens on a start screen and holds the story still until it is tapped', () => {

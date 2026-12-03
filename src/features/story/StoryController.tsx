@@ -45,6 +45,10 @@ export interface StoryControllerProps {
   slides: StorySlideDefinition[];
   /** A first screen to tap. The tap starts the story, and lets the music play on phones, which need a tap for sound. */
   intro?: StoryIntro;
+  /** The slide to open on, so a visitor who left mid-story comes back to the same place. */
+  initialIndex?: number;
+  /** Told each time the story moves to another slide. */
+  onIndexChange?: (index: number) => void;
 }
 
 /** A finger must travel this far before the story treats it as a drag and not a tap. */
@@ -60,8 +64,8 @@ const WHEEL_STEP = 40;
 const WHEEL_LOCK_MS = 650;
 /** How long a first Escape waits for a second one before the story carries on. */
 const EXIT_CONFIRM_MS = 3000;
-/** A soft spring: it carries the finger's speed into the glide, then eases in slowly without a bounce. */
-const GLIDE = { type: 'spring', stiffness: 95, damping: 21, mass: 1, restDelta: 0.0005 } as const;
+/** A soft spring: it carries the finger's speed into the glide, then settles without a bounce. */
+const GLIDE = { type: 'spring', stiffness: 120, damping: 23, mass: 1, restDelta: 0.0005 } as const;
 /** The words ride a second, softer spring behind the slide, so they drift in a beat after it. */
 const WORDS_TRAIL = { stiffness: 120, damping: 22, restDelta: 0.0005 } as const;
 
@@ -82,15 +86,14 @@ interface LayerProps {
   position: StoryPosition;
 }
 
-/** A slide's glow. It drifts and fades as its slide comes and goes, so the light blends from one slide to the next. */
+/** A slide's glow. It travels with its slide, a little slower, and dims as it leaves, so the light blends between slides. */
 const GlowLayer = memo(function GlowLayer({ slide, position }: LayerProps) {
   const distance = useDistance(position);
-  const opacity = useTransform(distance, (d) => clamp(1 - Math.abs(d), 0, 1));
-  const y = useTransform(distance, (d) => `${clamp(d, -1, 1) * 30}%`);
-  const scale = useTransform(distance, (d) => 1 + Math.min(1, Math.abs(d)) * 0.18);
+  const opacity = useTransform(distance, (d) => clamp(1 - Math.abs(d) * 0.6, 0, 1));
+  const y = useTransform(distance, (d) => `${clamp(d, -1, 1) * 80}%`);
 
   return (
-    <motion.div aria-hidden="true" className="glow-layer" data-slide={slide.id} style={{ opacity, y, scale }}>
+    <motion.div aria-hidden="true" className="glow-layer" data-slide={slide.id} style={{ opacity, y }}>
       <ContourGlow seed={slide.id} />
     </motion.div>
   );
@@ -106,9 +109,10 @@ const Plate = memo(function Plate({ slide, position, current, headingRef }: Plat
   const distance = useDistance(position);
   const trailing = useSpring(position.progress, WORDS_TRAIL);
   const words = useMemo(() => ({ progress: trailing, at: position.at }), [trailing, position.at]);
-  const opacity = useTransform(distance, (d) => clamp(1 - Math.abs(d) * 1.7, 0, 1));
-  const y = useTransform(distance, (d) => `${clamp(d, -1, 1) * 16}%`);
-  const visibility = useTransform(distance, (d) => (Math.abs(d) >= 0.99 ? 'hidden' : 'visible'));
+  // The slide travels a full screen with the finger, like a feed, and dims only a little as it goes.
+  const opacity = useTransform(distance, (d) => clamp(1 - Math.abs(d) * 0.45, 0, 1));
+  const y = useTransform(distance, (d) => `${clamp(d, -1, 1) * 100}%`);
+  const offScreen = useTransform(distance, (d) => (Math.abs(d) >= 0.99 ? 'hidden' : 'visible'));
 
   return (
     <motion.div
@@ -118,10 +122,10 @@ const Plate = memo(function Plate({ slide, position, current, headingRef }: Plat
       data-slide={slide.id}
       inert={!current}
       role={current ? 'group' : undefined}
-      style={{ ...themeStyle(slide.id), opacity, y, visibility }}
+      style={{ ...themeStyle(slide.id), opacity, y, visibility: current ? 'visible' : offScreen }}
     >
       <h2 className="story__heading" ref={headingRef} tabIndex={-1}>
-        {slide.heading}
+        <span className="story__heading-text">{slide.heading}</span>
       </h2>
       <StoryPositionContext.Provider value={words}>
         {slide.render()}
@@ -154,19 +158,27 @@ function useGround(progress: MotionValue<number>, slides: StorySlideDefinition[]
   return useTransform(progress, stops, grounds.length > 1 ? grounds : [grounds[0], grounds[0]]);
 }
 
-export function StoryController({ onExit, onReviewAllStats, slides, intro }: StoryControllerProps) {
-  const [index, setIndex] = useState(0);
+export function StoryController({
+  onExit,
+  onReviewAllStats,
+  slides,
+  intro,
+  initialIndex = 0,
+  onIndexChange,
+}: StoryControllerProps) {
+  const openAt = clamp(Math.round(initialIndex), 0, slides.length - 1);
+  const [index, setIndex] = useState(openAt);
   const [started, setStarted] = useState(!intro);
   const startedRef = useRef(started);
   startedRef.current = started;
   // The slide the story last came to rest on. Neighbours mount around it, never during a glide.
-  const [settled, setSettled] = useState(0);
+  const [settled, setSettled] = useState(openAt);
   const [dragging, setDragging] = useState(false);
   // Until the visitor first moves the story, a hint shows them how: swipe up.
   const [moved, setMoved] = useState(false);
   const reducedMotion = usePrefersReducedMotion();
 
-  const progress = useMotionValue(0);
+  const progress = useMotionValue(openAt);
   const ground = useGround(progress, slides);
   const glide = useRef<AnimationPlaybackControls | null>(null);
   const stageRef = useRef<HTMLElement>(null);
@@ -211,7 +223,11 @@ export function StoryController({ onExit, onReviewAllStats, slides, intro }: Sto
   useEffect(() => () => glide.current?.stop(), []);
   useEffect(() => () => window.clearTimeout(exitTimer.current), []);
 
+  const onIndexChangeRef = useRef(onIndexChange);
+  onIndexChangeRef.current = onIndexChange;
+
   useEffect(() => {
+    onIndexChangeRef.current?.(index);
     analytics.track({ name: 'slide_completed', payload: { slide: index + 1 } });
     if (index === lastIndex) analytics.track({ name: 'finale_reached', payload: {} });
 
@@ -373,26 +389,10 @@ export function StoryController({ onExit, onReviewAllStats, slides, intro }: Sto
       ref={stageRef}
       style={themeStyle(current.id)}
     >
-      <motion.div aria-hidden="true" className="story__ground" style={{ backgroundColor: ground }}>
-        {mounted.map((slideIndex) => (
-          <GlowLayer key={slides[slideIndex].id} position={positions[slideIndex]} slide={slides[slideIndex]} />
-        ))}
-      </motion.div>
-
-      {mounted.map((slideIndex) => (
-        <Plate
-          current={slideIndex === index}
-          headingRef={slideIndex === index ? headingRef : undefined}
-          key={slides[slideIndex].id}
-          position={positions[slideIndex]}
-          slide={slides[slideIndex]}
-        />
-      ))}
-
       <div className="story__top">
         <button aria-label="Exit story" className="story__icon" onClick={onExit} type="button">
           <svg aria-hidden="true" viewBox="0 0 24 24">
-            <path d="M15 5 8 12l7 7" />
+            <path d="M6 6l12 12M18 6 6 18" />
           </svg>
         </button>
         <div className="story__progress visually-hidden" role="status">
@@ -414,7 +414,23 @@ export function StoryController({ onExit, onReviewAllStats, slides, intro }: Sto
         ) : null}
       </div>
 
-      {started && !moved ? (
+      <motion.div aria-hidden="true" className="story__ground" style={{ backgroundColor: ground }}>
+        {mounted.map((slideIndex) => (
+          <GlowLayer key={slides[slideIndex].id} position={positions[slideIndex]} slide={slides[slideIndex]} />
+        ))}
+      </motion.div>
+
+      {mounted.map((slideIndex) => (
+        <Plate
+          current={slideIndex === index}
+          headingRef={slideIndex === index ? headingRef : undefined}
+          key={slides[slideIndex].id}
+          position={positions[slideIndex]}
+          slide={slides[slideIndex]}
+        />
+      ))}
+
+      {started && !moved && index === 0 ? (
         <div aria-hidden="true" className="story__swipe-hint">
           <span className="story__swipe-arrows">
             <svg viewBox="0 0 24 24">
@@ -479,9 +495,10 @@ export function StoryController({ onExit, onReviewAllStats, slides, intro }: Sto
       <AnimatePresence>
         {started ? null : intro ? (
           <motion.button
+            aria-label={`${intro.title}, ${intro.subtitle}. Tap to start`}
             autoFocus
             className="story__intro"
-            exit={{ opacity: 0, scale: 1.06 }}
+            exit={{ opacity: 0, scale: 1.06, pointerEvents: 'none' }}
             key="intro"
             onClick={() => setStarted(true)}
             transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}

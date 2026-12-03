@@ -36,7 +36,8 @@ function TimedCount({ value, delayMs }: { value: number; delayMs?: number }) {
 function SwipeCount({ value, position }: { value: number; position: StoryPosition }) {
   const distance = useDistance(position);
   const shown = useTransform(distance, (d) => {
-    const arrived = 1 - Math.min(1, Math.abs(d) * 1.4);
+    // Only a slide coming up from below counts. One that leaves, or comes back from above, keeps its value.
+    const arrived = 1 - Math.min(1, Math.max(0, d) * 1.4);
     // Eased, so the count rushes early and slows into its value, like a counter settling.
     return Math.round(value * (1 - (1 - arrived) ** 3)).toLocaleString('en-US');
   });
@@ -50,9 +51,8 @@ interface RiseProps {
 }
 
 /**
- * One line of type behind a mask. In the story it rides the swipe: it rises into view as its slide comes up and
- * leaves upward as the slide goes, and later lines lag a little, so a swipe fans the words out. Elsewhere it rises
- * once on its own, in reveal order `i`.
+ * One line of type. In the story it rides its slide, and as the slide comes up from below, later lines trail a
+ * little further behind, so a swipe fans the words out. Elsewhere it rises once out of a mask, in reveal order `i`.
  */
 export function Rise({ children, i = 0, className = '' }: RiseProps) {
   const position = useStoryPosition();
@@ -73,9 +73,9 @@ export function Rise({ children, i = 0, className = '' }: RiseProps) {
 
 function SwipeRise({ children, i, className, position }: Required<RiseProps> & { position: StoryPosition }) {
   const distance = useDistance(position);
-  // Each later line travels further for the same swipe, so it arrives a beat after the one above it.
-  const lag = 1 + i * 0.28;
-  const y = useTransform(distance, (d) => `${Math.max(-1.15, Math.min(1.15, d * lag)) * 115}%`);
+  // Each later line sits further below while its slide comes up, so it lands a beat after the one above it.
+  const trail = Math.min(3, i * 0.4);
+  const y = useTransform(distance, (d) => `${Math.min(1, Math.max(0, d)) * trail}em`);
 
   return (
     <span className={`rise ${className}`.trim()}>

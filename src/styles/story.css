@@ -121,7 +121,7 @@
 .plate {
   /* Like Spotify's cards, the words take the slide's accent, a little lighter, instead of plain white. */
   --ink: color-mix(in srgb, var(--accent) 80%, #fff);
-  --muted: color-mix(in srgb, var(--accent) 70%, transparent);
+  --muted: color-mix(in srgb, var(--accent) 85%, transparent);
 
   position: absolute;
   inset: 0;
@@ -130,7 +130,7 @@
   flex-direction: column;
   align-items: center;
   padding: calc(var(--safe-top) + 4 * var(--u) + var(--bar) + var(--pad-top, 3 * var(--u)))
-    calc(var(--safe-right) + var(--gutter)) calc(var(--safe-bottom) + 8 * var(--u) + var(--bar) + var(--pad-bottom, 5 * var(--u)))
+    calc(var(--safe-right) + var(--gutter)) calc(var(--safe-bottom) + 11 * var(--u) + var(--bar) + var(--pad-bottom, 5 * var(--u)))
     calc(var(--safe-left) + var(--gutter));
   overflow: hidden;
   color: var(--ink);
@@ -197,15 +197,23 @@
   max-width: calc(100cqw - 2 * var(--gutter) - 2 * var(--bar) - 6 * var(--u));
   height: var(--bar);
   margin: 0;
+  padding: 0 calc(3.4 * var(--u));
+  border-radius: 999px;
+  /* A dark backing, so the name stays readable where the glow is brightest. */
+  background: color-mix(in srgb, var(--ground) 62%, transparent);
   font-family: var(--font-display);
   font-size: var(--small);
   font-weight: 700;
   line-height: 1.2;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
   outline: none;
   transform: translateX(-50%);
+}
+
+.story__heading-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .story__heading::before {
@@ -248,7 +256,7 @@
   bottom: calc(var(--safe-bottom) + 5 * var(--u));
   display: grid;
   grid-template-columns: 1fr auto 1fr;
-  gap: calc(2 * var(--u));
+  gap: calc(3 * var(--u));
   padding: 0 calc(var(--safe-right) + var(--gutter)) 0 calc(var(--safe-left) + var(--gutter));
 }
 
@@ -324,7 +332,7 @@
   font-family: var(--font-display);
   font-size: max(var(--min-text), calc(2.8 * var(--u)));
   font-weight: 600;
-  color: var(--muted);
+  color: var(--ink);
   transform: translateX(-50%);
 }
 
@@ -346,7 +354,7 @@
 
 .story__pill {
   min-height: var(--bar);
-  padding: 0 calc(5.4 * var(--u));
+  padding: 0 calc(4.4 * var(--u));
   border: 0;
   border-radius: 999px;
   background: #fff;
@@ -423,6 +431,11 @@
   flex-shrink: 0;
 }
 
+/* Lines break evenly, so no line ends with one word on its own. */
+.slide :is(p, h3, li) {
+  text-wrap: balance;
+}
+
 .slide__headline-number,
 .slide__display-name,
 .slide__archetype-name,
@@ -475,7 +488,14 @@
   display: block;
 }
 
-/* In the story each line moves on every frame of a swipe. Its own layer means the phone moves it, never redraws it. */
+/*
+ * In the story each line moves on every frame of a swipe. Its own layer means the phone moves it, never redraws it.
+ * No mask there: a mask edge would slice the line in half mid-swipe.
+ */
+.story .rise {
+  overflow: visible;
+}
+
 .story .rise__inner {
   will-change: transform;
 }
@@ -616,7 +636,7 @@
 }
 
 .opening__year {
-  --size: 56;
+  --size: 48;
   margin-top: calc(4 * var(--u));
 }
 
@@ -757,6 +777,15 @@
   box-shadow: 0 0 calc(5 * var(--u)) color-mix(in srgb, var(--accent) 60%, transparent);
 }
 
+.slide__month-bar-value {
+  align-self: center;
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-size: var(--small);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 .slide__month-bar-label {
   color: var(--muted);
   font-family: var(--font-display);
@@ -806,6 +835,30 @@
   display: none;
 }
 
+.consistency__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(1.4 * var(--u)) calc(4 * var(--u));
+  justify-content: center;
+}
+
+.consistency__key {
+  display: inline-flex;
+  gap: calc(1.4 * var(--u));
+  align-items: center;
+}
+
+.consistency__swatch {
+  width: calc(2.6 * var(--u));
+  height: calc(2.6 * var(--u));
+  border-radius: calc(0.6 * var(--u));
+  background: var(--accent);
+}
+
+.consistency__swatch--run {
+  background: #fff;
+}
+
 /* 05 Rhythm: seven days, sized by how much landed on each */
 
 .rhythm__day .voice {
@@ -837,13 +890,12 @@
   gap: calc(1.6 * var(--u));
   align-items: center;
   justify-content: flex-end;
-  height: calc(24 * var(--u));
 }
 
 .rhythm__disc {
   flex: none;
   width: calc(8 * var(--u));
-  height: calc(8 * var(--u) + var(--scale) * 18 * var(--u));
+  height: calc(8 * var(--u) + var(--scale) * var(--reach, 18) * var(--u));
   border-radius: 999px;
   background: rgb(255 255 255 / 0.16);
   transform-origin: center bottom;
@@ -948,6 +1000,8 @@
   margin-right: 0.35em;
   border-radius: 50%;
   background: var(--band);
+  /* A thin ring, so a pale or dark language colour still shows on the ground. */
+  box-shadow: 0 0 0 0.07em rgb(255 255 255 / 0.55);
   vertical-align: 0.08em;
 }
 
@@ -1213,8 +1267,8 @@
     display: none;
   }
 
-  .rhythm__dot {
-    height: calc(22 * var(--u));
+  .rhythm__week {
+    --reach: 12;
   }
 
   .slide__month-chart {

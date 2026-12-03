@@ -8,6 +8,7 @@ import { WrappedRoute } from './WrappedRoute';
 
 afterEach(() => {
   vi.restoreAllMocks();
+  window.sessionStorage.clear();
 });
 
 function renderWrappedRoute(username: string) {
@@ -82,18 +83,36 @@ describe('WrappedRoute', () => {
     expect(get).toHaveBeenCalledTimes(2);
   });
 
-  it('shows the accessible summary from the story and can return to it', async () => {
+  it('shows the accessible summary from the story and returns to the same slide', async () => {
     vi.spyOn(appApiClient, 'get').mockResolvedValue({ data: typicalActiveUserFixture } as never);
 
     renderWrappedRoute(typicalActiveUserFixture.profile.login);
 
     await waitFor(() => expect(screen.getByText('Slide 1 of 8')).toBeInTheDocument());
+    fireEvent.click(screen.getByRole('button', { name: /tap to start/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next slide' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next slide' }));
     fireEvent.click(screen.getByRole('button', { name: 'Review all stats' }));
 
     expect(screen.getByRole('heading', { level: 2, name: 'Totals' })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /back to the story/i }));
 
-    expect(screen.getByText('Slide 1 of 8')).toBeInTheDocument();
+    expect(screen.getByText('Slide 3 of 8')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /tap to start/i })).not.toBeInTheDocument();
+  });
+
+  it('opens a reloaded story on the slide the visitor last saw, behind the start screen', async () => {
+    vi.spyOn(appApiClient, 'get').mockResolvedValue({ data: typicalActiveUserFixture } as never);
+    const first = renderWrappedRoute(typicalActiveUserFixture.profile.login);
+    await waitFor(() => expect(screen.getByText('Slide 1 of 8')).toBeInTheDocument());
+    fireEvent.click(screen.getByRole('button', { name: /tap to start/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next slide' }));
+    first.unmount();
+
+    renderWrappedRoute(typicalActiveUserFixture.profile.login);
+
+    await waitFor(() => expect(screen.getByText('Slide 2 of 8')).toBeInTheDocument());
+    expect(screen.getByRole('button', { name: /tap to start/i })).toBeInTheDocument();
   });
 });
