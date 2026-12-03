@@ -89,11 +89,13 @@ interface LayerProps {
 /** A slide's glow. It travels with its slide, a little slower, and dims as it leaves, so the light blends between slides. */
 const GlowLayer = memo(function GlowLayer({ slide, position }: LayerProps) {
   const distance = useDistance(position);
-  const opacity = useTransform(distance, (d) => clamp(1 - Math.abs(d) * 0.6, 0, 1));
+  // Fully faded one slide away, so a neighbour's glow never shows on a slide at rest.
+  const opacity = useTransform(distance, (d) => clamp(1 - Math.abs(d), 0, 1) ** 0.6);
   const y = useTransform(distance, (d) => `${clamp(d, -1, 1) * 80}%`);
+  const visibility = useTransform(distance, (d) => (Math.abs(d) >= 0.99 ? 'hidden' : 'visible'));
 
   return (
-    <motion.div aria-hidden="true" className="glow-layer" data-slide={slide.id} style={{ opacity, y }}>
+    <motion.div aria-hidden="true" className="glow-layer" data-slide={slide.id} style={{ opacity, y, visibility }}>
       <ContourGlow seed={slide.id} />
     </motion.div>
   );
