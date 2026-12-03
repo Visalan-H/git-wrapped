@@ -38,7 +38,7 @@ export interface SoundtrackControls {
 /**
  * Plays the story's soundtrack. Sound is on by default and the music renders in the background while the story
  * loads. It starts on the visitor's first tap or key press, and keeps trying on later ones until the browser lets
- * it run. It follows the current slide, quietens while paused, pauses while the tab is hidden and stops on exit.
+ * it run. It follows the current slide, quietens while a finger drags, pauses while the tab is hidden and stops on exit.
  */
 export function useSoundtrack(slide: number, paused: boolean): SoundtrackControls {
   const [supported] = useState(isSoundtrackSupported);

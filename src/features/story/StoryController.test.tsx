@@ -1,14 +1,28 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, vi } from 'vitest';
+import { vi } from 'vitest';
 
 import { StoryController, type StorySlideDefinition } from './StoryController';
 
 function slide(id: string): StorySlideDefinition {
-  return { id, heading: `Heading ${id}`, render: () => <p>Body {id}</p> };
+  return { id, heading: `Heading ${id}`, render: () => <button type="button">Body {id}</button> };
 }
 
 function renderController(slideIds = ['a', 'b', 'c'], onExit = vi.fn()) {
   return { onExit, ...render(<StoryController onExit={onExit} slides={slideIds.map(slide)} />) };
+}
+
+const story = () => document.querySelector<HTMLElement>('.story')!;
+
+/** Drags a finger from one height to another. The clock lets a test choose a slow drag or a quick flick. */
+function drag(fromY: number, toY: number, durationMs = 400) {
+  const clock = vi.spyOn(performance, 'now');
+  clock.mockReturnValue(1000);
+  fireEvent.pointerDown(story(), { button: 0, clientY: fromY, pointerId: 1 });
+  fireEvent.pointerMove(story(), { clientY: (fromY + toY) / 2, pointerId: 1 });
+  clock.mockReturnValue(1000 + durationMs);
+  fireEvent.pointerMove(story(), { clientY: toY, pointerId: 1 });
+  fireEvent.pointerUp(story(), { clientY: toY, pointerId: 1 });
+  clock.mockRestore();
 }
 
 describe('StoryController', () => {
@@ -29,7 +43,7 @@ describe('StoryController', () => {
     expect(screen.getByText('Heading a')).toBeInTheDocument();
   });
 
-  it('disables Previous on the first slide and Next on the last slide', () => {
+  it('disables Previous on the first slide and swaps Next for Restart on the last', () => {
     renderController();
 
     expect(screen.getByRole('button', { name: 'Previous slide' })).toBeDisabled();
@@ -37,26 +51,35 @@ describe('StoryController', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Next slide' }));
     fireEvent.click(screen.getByRole('button', { name: 'Next slide' }));
 
-    expect(screen.getByRole('button', { name: 'Next slide' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Next slide' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Restart story' }));
+    expect(screen.getByText('Slide 1 of 3')).toBeInTheDocument();
   });
 
-  it('navigates with the right and left arrow keys', () => {
+  it('navigates with the up, down, left and right arrow keys', () => {
     renderController();
-    const region = screen.getByRole('group').closest('section')!;
 
-    fireEvent.keyDown(region, { key: 'ArrowRight' });
-    expect(screen.getByText('Heading b')).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'ArrowDown' });
+    expect(screen.getByText('Slide 2 of 3')).toBeInTheDocument();
 
-    fireEvent.keyDown(region, { key: 'ArrowLeft' });
-    expect(screen.getByText('Heading a')).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    expect(screen.getByText('Slide 3 of 3')).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: 'ArrowUp' });
+    expect(screen.getByText('Slide 2 of 3')).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: 'ArrowLeft' });
+    expect(screen.getByText('Slide 1 of 3')).toBeInTheDocument();
   });
 
-  it('advances with the space key', () => {
+  it('advances with the space key, but leaves it to a focused control', () => {
     renderController();
-    const region = screen.getByRole('group').closest('section')!;
 
-    fireEvent.keyDown(region, { key: ' ' });
-    expect(screen.getByText('Heading b')).toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Exit story' }), { key: ' ' });
+    expect(screen.getByText('Slide 1 of 3')).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: ' ' });
+    expect(screen.getByText('Slide 2 of 3')).toBeInTheDocument();
   });
 
   it('ignores arrow keys fired from an editable control', () => {
@@ -70,16 +93,7 @@ describe('StoryController', () => {
       />,
     );
 
-    fireEvent.keyDown(screen.getByLabelText('note'), { key: 'ArrowRight' });
-    expect(screen.getByText('Heading a')).toBeInTheDocument();
-  });
-
-  it('restarts to the first slide', () => {
-    renderController();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Next slide' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Restart story' }));
-
+    fireEvent.keyDown(screen.getByLabelText('note'), { key: 'ArrowDown' });
     expect(screen.getByText('Heading a')).toBeInTheDocument();
   });
 
@@ -105,30 +119,68 @@ describe('StoryController', () => {
     expect(screen.queryByRole('button', { name: 'Review all stats' })).not.toBeInTheDocument();
   });
 
-  it('advances on a leftward swipe and retreats on a rightward swipe', () => {
+  it('jumps to the last slide from "Share this story", and hides it there', () => {
     renderController();
-    const region = screen.getByRole('group').closest('section')!;
 
-    fireEvent.touchStart(region, { touches: [{ clientX: 300, clientY: 100 }] });
-    fireEvent.touchEnd(region, { changedTouches: [{ clientX: 200, clientY: 100 }] });
-    expect(screen.getByText('Heading b')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Share this story' }));
 
-    fireEvent.touchStart(region, { touches: [{ clientX: 200, clientY: 100 }] });
-    fireEvent.touchEnd(region, { changedTouches: [{ clientX: 300, clientY: 100 }] });
-    expect(screen.getByText('Heading a')).toBeInTheDocument();
+    expect(screen.getByText('Slide 3 of 3')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Share this story' })).not.toBeInTheDocument();
   });
 
-  it('ignores a short swipe and a mostly-vertical swipe', () => {
+  it('advances on a swipe up and retreats on a swipe down', () => {
     renderController();
-    const region = screen.getByRole('group').closest('section')!;
 
-    fireEvent.touchStart(region, { touches: [{ clientX: 300, clientY: 100 }] });
-    fireEvent.touchEnd(region, { changedTouches: [{ clientX: 290, clientY: 100 }] });
-    expect(screen.getByText('Heading a')).toBeInTheDocument();
+    drag(600, 300);
+    expect(screen.getByText('Slide 2 of 3')).toBeInTheDocument();
 
-    fireEvent.touchStart(region, { touches: [{ clientX: 300, clientY: 100 }] });
-    fireEvent.touchEnd(region, { changedTouches: [{ clientX: 200, clientY: 220 }] });
-    expect(screen.getByText('Heading a')).toBeInTheDocument();
+    drag(300, 600);
+    expect(screen.getByText('Slide 1 of 3')).toBeInTheDocument();
+  });
+
+  it('turns the page on a short, quick flick', () => {
+    renderController();
+
+    drag(500, 440, 60);
+
+    expect(screen.getByText('Slide 2 of 3')).toBeInTheDocument();
+  });
+
+  it('springs back from a short, slow drag and ignores a tiny one', () => {
+    renderController();
+
+    drag(500, 440, 600);
+    drag(500, 505, 60);
+
+    expect(screen.getByText('Slide 1 of 3')).toBeInTheDocument();
+    expect(story()).toHaveAttribute('data-dragging', 'false');
+  });
+
+  it('does not press the button a drag started on', () => {
+    renderController();
+    const body = screen.getByRole('button', { name: 'Body a' });
+    const onClick = vi.fn();
+    body.addEventListener('click', onClick);
+
+    fireEvent.pointerDown(body, { button: 0, clientY: 500, pointerId: 1 });
+    fireEvent.pointerMove(body, { clientY: 470, pointerId: 1 });
+    fireEvent.pointerUp(body, { clientY: 470, pointerId: 1 });
+    fireEvent.click(body);
+    expect(onClick).not.toHaveBeenCalled();
+
+    fireEvent.click(body);
+    expect(onClick).toHaveBeenCalledOnce();
+  });
+
+  it('turns one page per wheel gesture', () => {
+    renderController();
+
+    fireEvent.wheel(story(), { deltaY: 30 });
+    expect(screen.getByText('Slide 1 of 3')).toBeInTheDocument();
+
+    fireEvent.wheel(story(), { deltaY: 30 });
+    fireEvent.wheel(story(), { deltaY: 120 });
+    expect(screen.getByText('Slide 2 of 3')).toBeInTheDocument();
   });
 
   it('moves focus to the new slide heading on navigation', () => {
@@ -137,109 +189,6 @@ describe('StoryController', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Next slide' }));
 
     expect(screen.getByText('Heading b')).toHaveFocus();
-  });
-});
-
-describe('StoryController autoplay', () => {
-  function allowMotion() {
-    vi.stubGlobal('matchMedia', (query: string) => ({
-      matches: false,
-      media: query,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-    }));
-  }
-
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
-  const fill = () => document.querySelector('.story__segment-fill');
-  const story = () => document.querySelector('.story')!;
-
-  it('stays still and offers no pause control when motion is reduced', () => {
-    renderController();
-
-    expect(fill()).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Pause story' })).not.toBeInTheDocument();
-    expect(story()).toHaveAttribute('data-playing', 'false');
-  });
-
-  it('advances when the progress segment finishes, without stealing focus', () => {
-    allowMotion();
-    renderController();
-    expect(story()).toHaveAttribute('data-playing', 'true');
-
-    fireEvent.animationEnd(fill()!);
-
-    expect(screen.getByText('Slide 2 of 3')).toBeInTheDocument();
-    expect(screen.getByText('Heading b')).not.toHaveFocus();
-  });
-
-  it('stops on the last slide', () => {
-    allowMotion();
-    renderController(['a', 'b']);
-
-    fireEvent.animationEnd(fill()!);
-
-    expect(screen.getByText('Slide 2 of 2')).toBeInTheDocument();
-    expect(fill()).not.toBeInTheDocument();
-    expect(story()).toHaveAttribute('data-playing', 'false');
-  });
-
-  it('pauses and resumes from the pause control', () => {
-    allowMotion();
-    renderController();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Pause story' }));
-    expect(story()).toHaveAttribute('data-playing', 'false');
-
-    fireEvent.click(screen.getByRole('button', { name: 'Play story' }));
-    expect(story()).toHaveAttribute('data-playing', 'true');
-  });
-
-  it('pauses while a tap zone is held, and a long hold does not turn the page', () => {
-    allowMotion();
-    renderController();
-    const next = screen.getByRole('button', { name: 'Next slide' });
-    const clock = vi.spyOn(performance, 'now');
-
-    clock.mockReturnValue(1000);
-    fireEvent.pointerDown(next);
-    expect(story()).toHaveAttribute('data-playing', 'false');
-
-    clock.mockReturnValue(1900);
-    fireEvent.pointerUp(next);
-    fireEvent.click(next);
-
-    expect(story()).toHaveAttribute('data-playing', 'true');
-    expect(screen.getByText('Slide 1 of 3')).toBeInTheDocument();
-
-    clock.mockReturnValue(2000);
-    fireEvent.pointerDown(next);
-    clock.mockReturnValue(2080);
-    fireEvent.pointerUp(next);
-    fireEvent.click(next);
-    expect(screen.getByText('Slide 2 of 3')).toBeInTheDocument();
-    clock.mockRestore();
-  });
-
-  it('hands control to the keyboard: arrow keys pause the timer', () => {
-    allowMotion();
-    renderController();
-
-    fireEvent.keyDown(window, { key: 'ArrowRight' });
-
-    expect(screen.getByText('Slide 2 of 3')).toBeInTheDocument();
-    expect(story()).toHaveAttribute('data-playing', 'false');
-  });
-
-  it('leaves the space key to a focused control', () => {
-    renderController();
-
-    fireEvent.keyDown(screen.getByRole('button', { name: 'Exit story' }), { key: ' ' });
-
-    expect(screen.getByText('Slide 1 of 3')).toBeInTheDocument();
   });
 
   it('asks on the first Escape and exits on the second', () => {
@@ -270,17 +219,5 @@ describe('StoryController autoplay', () => {
     } finally {
       vi.useRealTimers();
     }
-  });
-
-  it('marks finished, current and upcoming segments', () => {
-    renderController();
-    fireEvent.click(screen.getByRole('button', { name: 'Next slide' }));
-
-    const segments = [...document.querySelectorAll('.story__segment')].map((segment) => segment.className);
-    expect(segments).toEqual([
-      'story__segment story__segment--done',
-      'story__segment story__segment--current',
-      'story__segment',
-    ]);
   });
 });

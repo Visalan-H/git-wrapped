@@ -46,13 +46,15 @@ describe('StoryController sound', () => {
     expect(track.section).toHaveBeenLastCalledWith(1);
   });
 
-  it('quietens the music while a finger holds the story', () => {
+  it('quietens the music while a finger drags the story', () => {
     const { container } = render(<StoryController onExit={vi.fn()} slides={slides} />);
+    const story = container.querySelector('.story')!;
 
-    fireEvent.pointerDown(container.querySelector('.story__zone--next')!);
+    fireEvent.pointerDown(story, { button: 0, clientY: 500, pointerId: 1 });
+    fireEvent.pointerMove(story, { clientY: 450, pointerId: 1 });
     expect(track.setDucked).toHaveBeenLastCalledWith(true);
 
-    fireEvent.pointerUp(window);
+    fireEvent.pointerUp(story, { clientY: 450, pointerId: 1 });
     expect(track.setDucked).toHaveBeenLastCalledWith(false);
   });
 });
