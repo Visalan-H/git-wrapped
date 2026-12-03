@@ -7,11 +7,10 @@ export const CARD_HEIGHT = 1350;
 
 /** The finale slide's palette: a near-black ground, white type and the glow's colours as accents. */
 const GROUND = '#0d0b1a';
-const WHITE = '#ffffff';
-const MUTED = '#a7a3b8';
+/** Like Spotify's cards, every word takes one accent: lilac, with a softer lilac for small print and bars. */
 const LILAC = '#b9a8ff';
-const ICE = '#7fe6f2';
-const LIME = '#c8f53c';
+const SOFT = '#8f86c9';
+const BAR = '#8f7dff';
 const MARGIN = 64;
 const INNER = CARD_WIDTH - MARGIN * 2;
 const CENTRE = CARD_WIDTH / 2;
@@ -42,35 +41,26 @@ function displayText(options: {
   emPerChar: number;
   fill?: string;
 }): string {
-  const { text, y, size, maxWidth, emPerChar, fill = WHITE } = options;
+  const { text, y, size, maxWidth, emPerChar, fill = LILAC } = options;
   const natural = text.length * size * emPerChar;
   const width = Math.round(Math.min(natural, maxWidth));
   return `<text x="${CENTRE}" y="${y}" font-family="${DISPLAY}" font-size="${size}" font-weight="800" font-stretch="118%" style="font-stretch:118%" letter-spacing="${(-size * 0.03).toFixed(1)}" text-anchor="middle" fill="${fill}" textLength="${width}" lengthAdjust="spacingAndGlyphs">${escapeXml(text)}</text>`;
 }
 
 function mono(text: string, x: number, y: number, size: number, options: { fill?: string; anchor?: 'start' | 'middle' | 'end' } = {}): string {
-  const { fill = MUTED, anchor = 'start' } = options;
+  const { fill = SOFT, anchor = 'start' } = options;
   return `<text x="${x}" y="${y}" font-family="${MONO}" font-size="${size}" font-weight="500" letter-spacing="${(size * 0.06).toFixed(1)}" text-anchor="${anchor}" fill="${fill}">${escapeXml(text.toUpperCase())}</text>`;
 }
 
 /**
- * The same contour rings as the finale slide, as a glow across the top of the card. Each ring is three strokes, wide
- * and faint under narrow and bright. That reads as a blur without an SVG filter, which some renderers drop.
+ * The finale slide's heat-map glow across the top of the card. Each band is filled, then edged with a wide faint
+ * stroke of its own colour, which softens the steps like a blur without an SVG filter that some renderers drop.
  */
 function glowMarkup(): string {
-  const passes = [
-    { width: 13, opacity: 0.18 },
-    { width: 8.5, opacity: 0.35 },
-    { width: 4.5, opacity: 0.85 },
-  ];
-  const rings = contourRings('finale')
-    .map((ring) =>
-      passes
-        .map((pass) => `<path d="${ring.d}" stroke="${ring.color}" stroke-width="${pass.width}" stroke-opacity="${pass.opacity}" />`)
-        .join(''),
-    )
+  const bands = contourRings('finale', 9)
+    .map((band) => `<path d="${band.d}" fill="${band.color}" stroke="${band.color}" stroke-width="12" stroke-opacity="0.45" />`)
     .join('');
-  return `<g fill="none" transform="translate(${CENTRE} -170) scale(3.3)">${rings}</g>
+  return `<g transform="translate(${CENTRE} 30) scale(3.4)">${bands}</g>
     <rect width="${CARD_WIDTH}" height="${CARD_HEIGHT}" fill="url(#card-pool)" />`;
 }
 
@@ -102,7 +92,7 @@ function yearMarkup(weeks: readonly number[], top: number, height: number): stri
     .map((total, index) => {
       const barHeight = total === 0 ? barWidth : Math.round(barWidth + Math.sqrt(total / max) * (height - barWidth));
       const x = (MARGIN + index * pitch).toFixed(1);
-      const fill = total === 0 ? 'fill="#ffffff" fill-opacity="0.14"' : `fill="${ICE}"`;
+      const fill = total === 0 ? 'fill="#ffffff" fill-opacity="0.14"' : `fill="${BAR}"`;
       return `<rect x="${x}" y="${baseline - barHeight}" width="${barWidth}" height="${barHeight}" rx="${barWidth / 2}" ${fill} />`;
     })
     .join('');
@@ -128,7 +118,7 @@ function tagsMarkup(labels: readonly string[], y: number): string {
   let x = CENTRE - total / 2;
   return kept
     .map((width, index) => {
-      const tag = `<rect x="${x}" y="${y}" width="${width}" height="48" rx="24" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-opacity="0.3" stroke-width="2" />${mono(labels[index], x + width / 2, y + 31, 19, { fill: WHITE, anchor: 'middle' })}`;
+      const tag = `<rect x="${x}" y="${y}" width="${width}" height="48" rx="24" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-opacity="0.3" stroke-width="2" />${mono(labels[index], x + width / 2, y + 31, 19, { fill: LILAC, anchor: 'middle' })}`;
       x += width + gap;
       return tag;
     })
@@ -174,27 +164,27 @@ export function renderFinaleCardSvg(model: FinaleCardModel): string {
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${CARD_WIDTH}" height="${CARD_HEIGHT}" viewBox="0 0 ${CARD_WIDTH} ${CARD_HEIGHT}" font-family="${DISPLAY}">
     <defs>
-      <radialGradient id="card-pool" cx="50%" cy="64%" r="52%"><stop offset="0" stop-color="${GROUND}" stop-opacity="0.85" /><stop offset="1" stop-color="${GROUND}" stop-opacity="0" /></radialGradient>
+      <radialGradient id="card-pool" cx="50%" cy="64%" r="52%"><stop offset="0" stop-color="${GROUND}" stop-opacity="0.9" /><stop offset="1" stop-color="${GROUND}" stop-opacity="0" /></radialGradient>
       <clipPath id="card-avatar"><circle cx="${CENTRE}" cy="300" r="92" /></clipPath>
     </defs>
     <rect width="${CARD_WIDTH}" height="${CARD_HEIGHT}" fill="${GROUND}" />
     ${glowMarkup()}
 
-    ${mono(model.productName, MARGIN, 84, 24, { fill: WHITE })}
-    ${mono(period, CARD_WIDTH - MARGIN, 84, 24, { fill: WHITE, anchor: 'end' })}
+    ${mono(model.productName, MARGIN, 84, 24, { fill: LILAC })}
+    ${mono(period, CARD_WIDTH - MARGIN, 84, 24, { fill: LILAC, anchor: 'end' })}
 
     ${avatarMarkup(model, CENTRE, 300, 92)}
     ${displayText({ text: model.displayName, y: 480, size: 80, maxWidth: INNER, emPerChar: 0.66 })}
     ${mono(`@${model.login}`, CENTRE, 528, 22, { anchor: 'middle' })}
 
-    ${displayText({ text: total, y: 790, size: 270, maxWidth: INNER + 8, emPerChar: 0.68, fill: LILAC })}
-    <text x="${CENTRE}" y="866" font-family="${DISPLAY}" font-size="40" font-weight="700" text-anchor="middle" fill="${WHITE}"${totalLineFit}>${escapeXml(totalLine)}</text>
+    ${displayText({ text: total, y: 790, size: 270, maxWidth: INNER + 8, emPerChar: 0.68 })}
+    <text x="${CENTRE}" y="866" font-family="${DISPLAY}" font-size="40" font-weight="500" text-anchor="middle" fill="${LILAC}"${totalLineFit}>${escapeXml(totalLine)}</text>
 
     ${yearMarkup(model.weeklyContributions, 920, 96)}
 
     <rect x="${MARGIN}" y="1090" width="${INNER}" height="132" rx="32" fill="#ffffff" fill-opacity="0.07" />
     ${mono('Archetype', CENTRE, 1128, 18, { anchor: 'middle' })}
-    ${displayText({ text: model.archetypeDisplayName.toUpperCase(), y: 1190, size: 60, maxWidth: INNER - 80, emPerChar: 0.7, fill: LIME })}
+    ${displayText({ text: model.archetypeDisplayName.toUpperCase(), y: 1190, size: 60, maxWidth: INNER - 80, emPerChar: 0.7 })}
 
     ${tagsMarkup(tags, 1240)}
 

@@ -42,7 +42,7 @@
   z-index: 2;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   /* A plain overlay. A blend mode here would be redrawn on every frame of a swipe. */
-  opacity: 0.07;
+  opacity: 0.13;
   pointer-events: none;
 }
 
@@ -57,8 +57,8 @@
 .glow-layer,
 .plate {
   --glow-x: 50%;
-  --glow-y: -24%;
-  --glow-size: max(calc(175 * var(--u)), 60cqw);
+  --glow-y: -9%;
+  --glow-size: max(calc(150 * var(--u)), 60cqw);
 }
 
 .glow-layer[data-slide='at-a-glance'],
@@ -67,7 +67,7 @@
 .story-preview[data-slide='at-a-glance'] .plate,
 .story-preview[data-slide='consistency'] .plate,
 .story-preview[data-slide='code-dna'] .plate {
-  --glow-y: 124%;
+  --glow-y: 103%;
 }
 
 .glow-layer[data-slide='finale'],
@@ -116,6 +116,10 @@
 }
 
 .plate {
+  /* Like Spotify's cards, the words take the slide's accent, a little lighter, instead of plain white. */
+  --ink: color-mix(in srgb, var(--accent) 80%, #fff);
+  --muted: color-mix(in srgb, var(--accent) 70%, transparent);
+
   position: absolute;
   inset: 0;
   z-index: 1;
@@ -160,10 +164,8 @@
   width: var(--glow-size);
   aspect-ratio: 1;
   overflow: visible;
-  fill: none;
-  stroke-width: 6.5;
-  /* The blur is drawn once. Only the layers around it move, so the glow costs little per frame. */
-  filter: blur(clamp(4px, 2cqmin, 18px)) saturate(1.15);
+  /* A heavy blur melts the bands into a heat map. It is drawn once; only the layers around it move. */
+  filter: blur(clamp(4px, 1.3cqmin, 14px));
   transform: translate(-50%, -50%);
 }
 
@@ -433,6 +435,8 @@
   letter-spacing: -0.035em;
   line-height: 0.92;
   color: var(--accent);
+  /* A soft halo, so the big type glows like the light behind it. */
+  text-shadow: 0 0 calc(9 * var(--u)) color-mix(in srgb, var(--accent) 55%, transparent);
 }
 
 .slide__headline-number {
@@ -443,7 +447,7 @@
 .voice {
   font-family: var(--font-display);
   font-size: calc(4.6 * var(--u));
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: -0.01em;
   line-height: 1.2;
   color: var(--ink);
@@ -1268,5 +1272,88 @@
   50% {
     opacity: 0.45;
     transform: scale(0.88);
+  }
+}
+
+/* The first screen: one tap starts the story and, on phones, the music. */
+.story__intro {
+  --ground: #0d0b1a;
+  --accent: #b9a8ff;
+  --u: min(1cqw, 0.48cqh);
+
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: calc(3 * var(--u));
+  align-items: center;
+  justify-content: center;
+  padding: calc(var(--safe-top) + 10 * var(--u)) calc(var(--safe-right) + 8 * var(--u)) calc(var(--safe-bottom) + 10 * var(--u))
+    calc(var(--safe-left) + 8 * var(--u));
+  overflow: hidden;
+  border: 0;
+  background: var(--ground);
+  color: var(--accent);
+  font-family: var(--font-display);
+  text-align: center;
+  cursor: pointer;
+}
+
+.story__intro > :not(.glow-layer) {
+  position: relative;
+}
+
+.story__intro-kicker {
+  font-family: var(--font-code);
+  font-size: max(var(--min-text), calc(3 * var(--u)));
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+
+.story__intro-title {
+  max-width: calc(88 * var(--u));
+  font-size: calc(11 * var(--u));
+  font-stretch: 118%;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 0.95;
+  text-shadow: 0 0 calc(9 * var(--u)) color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+.story__intro-subtitle {
+  font-size: calc(4.4 * var(--u));
+  font-weight: 500;
+  opacity: 0.8;
+}
+
+.story__intro-cta {
+  margin-top: calc(8 * var(--u));
+  padding: calc(3.4 * var(--u)) calc(7 * var(--u));
+  border-radius: 999px;
+  background: #fff;
+  color: #111;
+  font-size: max(var(--min-text), calc(3.8 * var(--u)));
+  font-weight: 700;
+  animation: intro-cta 2.4s ease-in-out infinite;
+}
+
+@keyframes intro-cta {
+  50% {
+    transform: scale(1.05);
+    box-shadow: 0 0 calc(10 * var(--u)) rgb(255 255 255 / 0.35);
+  }
+}
+
+.story__intro:focus-visible .story__intro-cta {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story__intro-cta {
+    animation: none;
   }
 }
