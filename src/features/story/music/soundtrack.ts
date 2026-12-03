@@ -105,6 +105,26 @@ export function renderOrder(current: number, slideCount = SLIDE_COUNT): RenderKe
 }
 
 /**
+ * Picks the music to play for `desired`. Its own loop when it is ready. Otherwise whatever already plays carries on,
+ * and if nothing plays yet, the nearest slide whose loop is ready starts, so a quick swiper never meets silence.
+ */
+export function playableSlide(
+  desired: number,
+  isReady: (slide: number) => boolean,
+  playingSlide: number | null,
+  slideCount = SLIDE_COUNT,
+): number | null {
+  if (isReady(desired)) return desired;
+  if (playingSlide !== null) return playingSlide;
+  for (let distance = 1; distance < slideCount; distance++) {
+    for (const slide of [desired - distance, desired + distance]) {
+      if (slide >= 0 && slide < slideCount && isReady(slide)) return slide;
+    }
+  }
+  return null;
+}
+
+/**
  * Turns a render of one loop plus its ringing tail into a loop that repeats without a gap: the tail is added onto
  * the start, where it would have rung over the next time round.
  */
@@ -601,9 +621,10 @@ export function createSoundtrack(): Soundtrack {
     return beatZero + beats * SPB;
   }
 
-  function play(slide: number) {
-    if (!ctx || !duck || ctx.state !== 'running' || !ready(slide)) return;
-    if (playing?.slide === slide) return;
+  function play(wanted: number) {
+    if (!ctx || !duck || ctx.state !== 'running') return;
+    const slide = playableSlide(wanted, ready, playing?.slide ?? null);
+    if (slide === null || playing?.slide === slide) return;
 
     const at = playing ? nextBeat(ctx) : ctx.currentTime + 0.05;
     if (!playing) beatZero = at;
@@ -650,7 +671,7 @@ export function createSoundtrack(): Soundtrack {
       } catch {
         failed.add(key);
       }
-      if (!disposed && ready(desired)) play(desired);
+      if (!disposed) play(desired);
     }
     rendering = false;
   }

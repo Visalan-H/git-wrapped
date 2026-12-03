@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { foldLoopTail, renderOrder } from './soundtrack';
+import { foldLoopTail, playableSlide, renderOrder } from './soundtrack';
 
 describe('renderOrder', () => {
   it('renders the slide the visitor is on first, then the ones ahead, then the ones behind', () => {
@@ -39,5 +39,26 @@ describe('foldLoopTail', () => {
     foldLoopTail(rendered, 2);
 
     expect(Array.from(rendered)).toEqual([1, 2, 3]);
+  });
+});
+
+describe('playableSlide', () => {
+  const readyOnly = (...slides: number[]) => (slide: number) => slides.includes(slide);
+
+  it("plays the slide's own loop once it is ready", () => {
+    expect(playableSlide(3, readyOnly(0, 3), 0)).toBe(3);
+  });
+
+  it('keeps the current music going while the new loop renders', () => {
+    expect(playableSlide(3, readyOnly(0, 1), 1)).toBe(1);
+  });
+
+  it('starts the nearest ready loop when nothing plays yet', () => {
+    expect(playableSlide(1, readyOnly(0, 4), null)).toBe(0);
+    expect(playableSlide(5, readyOnly(0, 6), null)).toBe(6);
+  });
+
+  it('waits when no loop is ready at all', () => {
+    expect(playableSlide(2, readyOnly(), null)).toBeNull();
   });
 });
