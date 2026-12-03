@@ -11,6 +11,7 @@ import {
   type RefObject,
 } from 'react';
 import {
+  AnimatePresence,
   animate,
   motion,
   useMotionValue,
@@ -33,10 +34,17 @@ export interface StorySlideDefinition {
   render: () => ReactNode;
 }
 
+export interface StoryIntro {
+  title: string;
+  subtitle: string;
+}
+
 export interface StoryControllerProps {
   onExit: () => void;
   onReviewAllStats?: () => void;
   slides: StorySlideDefinition[];
+  /** A first screen to tap. The tap starts the story, and lets the music play on phones, which need a tap for sound. */
+  intro?: StoryIntro;
 }
 
 /** A finger must travel this far before the story treats it as a drag and not a tap. */
@@ -146,8 +154,11 @@ function useGround(progress: MotionValue<number>, slides: StorySlideDefinition[]
   return useTransform(progress, stops, grounds.length > 1 ? grounds : [grounds[0], grounds[0]]);
 }
 
-export function StoryController({ onExit, onReviewAllStats, slides }: StoryControllerProps) {
+export function StoryController({ onExit, onReviewAllStats, slides, intro }: StoryControllerProps) {
   const [index, setIndex] = useState(0);
+  const [started, setStarted] = useState(!intro);
+  const startedRef = useRef(started);
+  startedRef.current = started;
   // The slide the story last came to rest on. Neighbours mount around it, never during a glide.
   const [settled, setSettled] = useState(0);
   const [dragging, setDragging] = useState(false);
@@ -212,6 +223,11 @@ export function StoryController({ onExit, onReviewAllStats, slides }: StoryContr
     function handleKeyDown(event: KeyboardEvent) {
       if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
       if (isEditableTarget(event.target)) return;
+      if (!startedRef.current) {
+        // The intro's own button answers Enter and Space. An arrow key starts the story too.
+        if (['ArrowDown', 'ArrowRight', 'PageDown'].includes(event.key)) setStarted(true);
+        return;
+      }
 
       const forward = ['ArrowDown', 'ArrowRight', 'PageDown'].includes(event.key);
       const back = ['ArrowUp', 'ArrowLeft', 'PageUp'].includes(event.key);
@@ -269,7 +285,7 @@ export function StoryController({ onExit, onReviewAllStats, slides }: StoryContr
   }
 
   function handlePointerDown(event: PointerEvent<HTMLElement>) {
-    if (event.button !== 0 || drag.current) return;
+    if (event.button !== 0 || drag.current || !startedRef.current) return;
     drag.current = {
       pointerId: event.pointerId,
       startY: event.clientY,
@@ -339,7 +355,6 @@ export function StoryController({ onExit, onReviewAllStats, slides }: StoryContr
     .filter((slideIndex) => slideIndex >= 0 && slideIndex <= lastIndex)
     .sort((a, b) => a - b);
   const isLast = index === lastIndex;
-  const waitingForTap = index === 0 && sound.supported && sound.soundOn && !sound.started;
 
   return (
     <section
@@ -429,12 +444,7 @@ export function StoryController({ onExit, onReviewAllStats, slides }: StoryContr
           )}
         </div>
 
-        {/* Phones only let sound start on a tap, never on a swipe. So the story opens on a tap, like Spotify's. */}
-        {waitingForTap ? (
-          <button className="story__pill" onClick={next} type="button">
-            Let&apos;s go
-          </button>
-        ) : isLast ? null : (
+        {isLast ? null : (
           <button className="story__pill" onClick={() => goTo(lastIndex)} type="button">
             Share this story
           </button>
@@ -447,6 +457,28 @@ export function StoryController({ onExit, onReviewAllStats, slides }: StoryContr
           </button>
         ) : null}
       </div>
+
+      <AnimatePresence>
+        {started ? null : intro ? (
+          <motion.button
+            autoFocus
+            className="story__intro"
+            exit={{ opacity: 0, scale: 1.06 }}
+            key="intro"
+            onClick={() => setStarted(true)}
+            transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+            type="button"
+          >
+            <span aria-hidden="true" className="glow-layer" data-slide="intro">
+              <ContourGlow seed="finale" />
+            </span>
+            <span className="story__intro-kicker">Git Wrapped</span>
+            <span className="story__intro-title">{intro.title}</span>
+            <span className="story__intro-subtitle">{intro.subtitle}</span>
+            <span className="story__intro-cta">Tap to start</span>
+          </motion.button>
+        ) : null}
+      </AnimatePresence>
 
       {exitHint ? (
         <p className="story__hint" role="status">

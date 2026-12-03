@@ -190,6 +190,30 @@ describe('StoryController', () => {
     expect(screen.getByText('Heading b')).toHaveFocus();
   });
 
+  it('opens on a start screen and holds the story still until it is tapped', () => {
+    render(<StoryController intro={{ title: 'Your 2026 Git Wrapped', subtitle: '@ada' }} onExit={vi.fn()} slides={['a', 'b'].map(slide)} />);
+    const start = screen.getByRole('button', { name: /Tap to start/ });
+    expect(start).toHaveTextContent('Your 2026 Git Wrapped');
+
+    drag(600, 300);
+    fireEvent.keyDown(window, { key: ' ' });
+    expect(screen.getByText('Slide 1 of 2')).toBeInTheDocument();
+
+    fireEvent.click(start);
+    fireEvent.click(screen.getByRole('button', { name: 'Next slide' }));
+    expect(screen.getByText('Slide 2 of 2')).toBeInTheDocument();
+  });
+
+  it('lets an arrow key clear the start screen without also turning the page', () => {
+    render(<StoryController intro={{ title: 'Your 2026 Git Wrapped', subtitle: '@ada' }} onExit={vi.fn()} slides={['a', 'b'].map(slide)} />);
+
+    fireEvent.keyDown(window, { key: 'ArrowDown' });
+
+    expect(screen.getByText('Slide 1 of 2')).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'ArrowDown' });
+    expect(screen.getByText('Slide 2 of 2')).toBeInTheDocument();
+  });
+
   it('asks on the first Escape and exits on the second', () => {
     const { onExit } = renderController();
 

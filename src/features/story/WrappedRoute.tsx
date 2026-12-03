@@ -45,6 +45,12 @@ export function WrappedRoute() {
 
   return (
     <StoryController
+      intro={{
+        title: state.data.reporting.isYearToDate
+          ? `Your ${state.data.reporting.year} so far`
+          : `Your ${state.data.reporting.year} Git Wrapped`,
+        subtitle: `@${state.data.profile.login}`,
+      }}
       onExit={() => navigate('/')}
       onReviewAllStats={() => setShowSummary(true)}
       slides={buildStorySlides(state.data, shareActions)}

@@ -38,14 +38,12 @@ describe('StoryController sound', () => {
     expect(track.setMuted).toHaveBeenLastCalledWith(true);
   });
 
-  it('opens on a "Let\'s go" tap that starts the music and the story', async () => {
-    render(<StoryController onExit={vi.fn()} slides={slides} />);
+  it('starts the music on the tap that opens the story', () => {
+    render(<StoryController intro={{ title: 'Your 2026 Git Wrapped', subtitle: '@ada' }} onExit={vi.fn()} slides={slides} />);
 
-    fireEvent.click(screen.getByRole('button', { name: "Let's go" }));
+    fireEvent.click(screen.getByRole('button', { name: /Tap to start/ }));
 
     expect(track.start).toHaveBeenCalled();
-    expect(screen.getByText('Slide 2 of 3')).toBeInTheDocument();
-    expect(await screen.findByRole('button', { name: 'Share this story' })).toBeInTheDocument();
   });
 
   it('moves the music along with the slides', () => {
