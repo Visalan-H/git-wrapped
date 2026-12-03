@@ -2,31 +2,6 @@ import type { CSSProperties } from 'react';
 
 import { intensityLevel, type YearDay } from '../../../../shared/yearShape';
 
-export interface YearSkylineProps {
-  days: readonly YearDay[];
-  className?: string;
-}
-
-/** The whole year as one silhouette: one column per day, height from that day's count. */
-export function YearSkyline({ days, className = '' }: YearSkylineProps) {
-  const max = Math.max(1, ...days.map((day) => day.count));
-
-  return (
-    <svg
-      aria-hidden="true"
-      className={`year-skyline ${className}`.trim()}
-      preserveAspectRatio="none"
-      viewBox={`0 0 ${days.length} 100`}
-    >
-      {days.map((day, index) => {
-        // A square-root scale keeps quiet days visible next to the busiest one.
-        const height = day.count === 0 ? 1.5 : 6 + Math.sqrt(day.count / max) * 94;
-        return <rect height={height} key={day.date} width={1.02} x={index} y={100 - height} />;
-      })}
-    </svg>
-  );
-}
-
 export interface YearGridProps {
   days: readonly YearDay[];
   /** Inclusive ISO dates of the run to highlight. */

@@ -1,11 +1,7 @@
-import { useMemo } from 'react';
-
 import type { WrappedResponseV1 } from '../../../../shared/contracts';
-import { fillYear } from '../../../../shared/yearShape';
 import { Avatar } from '../art/Avatar';
 import { fitSize, sizeStyle } from '../art/fit';
 import { Rise } from '../art/type';
-import { YearSkyline } from '../art/YearArt';
 
 export interface OpeningSlideProps {
   data: WrappedResponseV1;
@@ -13,7 +9,6 @@ export interface OpeningSlideProps {
 
 export function OpeningSlide({ data }: OpeningSlideProps) {
   const displayName = data.profile.displayName ?? data.profile.login;
-  const days = useMemo(() => fillYear(data.calendar, data.reporting.year), [data.calendar, data.reporting.year]);
   const yearCopy = data.reporting.isYearToDate
     ? `${data.reporting.year} so far, in code`
     : `${data.reporting.year} in code`;
@@ -40,8 +35,6 @@ export function OpeningSlide({ data }: OpeningSlideProps) {
           <Rise i={3}>{yearCopy}</Rise>
         </p>
       </div>
-
-      <YearSkyline className="opening__skyline" days={days} />
     </div>
   );
 }

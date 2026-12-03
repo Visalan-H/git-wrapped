@@ -544,12 +544,6 @@
   line-height: 1;
 }
 
-.year-skyline {
-  display: block;
-  fill: var(--accent);
-  shape-rendering: crispEdges;
-}
-
 .year-grid {
   display: grid;
   gap: calc(2.2 * var(--u));
@@ -638,16 +632,6 @@
 .slide--opening .voice {
   margin-top: calc(2.4 * var(--u));
   color: var(--accent);
-}
-
-.opening__skyline {
-  flex: none;
-  width: 100%;
-  height: calc(18 * var(--u));
-  margin-top: calc(4 * var(--u));
-  opacity: 0.75;
-  mask-image: linear-gradient(to top, #000 40%, transparent);
-  animation: appear 900ms var(--ease-out) backwards 700ms;
 }
 
 /* 02 At a glance: one number, then where it came from */
@@ -1225,7 +1209,6 @@
     display: none;
   }
 
-  .opening__skyline,
   .rhythm__archetype .voice {
     display: none;
   }
@@ -1363,11 +1346,11 @@
   }
 }
 
-/* Until the first move, a hint says how the story works: swipe up. It sits above the opening's year chart. */
+/* Until the first move, a hint says how the story works: swipe up. */
 .story__swipe-hint {
   position: absolute;
   right: 0;
-  bottom: calc(var(--safe-bottom) + var(--bar) + 36 * var(--u));
+  bottom: calc(var(--safe-bottom) + var(--bar) + 14 * var(--u));
   left: 0;
   z-index: 3;
   display: flex;
