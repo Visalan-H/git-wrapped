@@ -2,20 +2,22 @@ import {
   memo,
   useCallback,
   useEffect,
-  useLayoutEffect,
+  useMemo,
   useRef,
   useState,
-  type CSSProperties,
   type MouseEvent,
   type PointerEvent,
   type ReactNode,
   type RefObject,
 } from 'react';
+import { animate, motion, useMotionValue, useTransform, type AnimationPlaybackControls, type MotionValue } from 'motion/react';
 
 import { analytics } from '../../lib/analytics';
 import { ContourGlow } from './art/ContourGlow';
-import { SlideActiveContext } from './art/motion';
+import { usePrefersReducedMotion } from './art/motion';
+import { StoryPositionContext, useDistance, type StoryPosition } from './art/storyMotion';
 import { useSoundtrack } from './music/useSoundtrack';
+import { slideTheme, themeStyle } from './storyTheme';
 
 export interface StorySlideDefinition {
   id: string;
@@ -31,16 +33,19 @@ export interface StoryControllerProps {
 
 /** A finger must travel this far before the story treats it as a drag and not a tap. */
 const DRAG_START_PX = 10;
-/** Share of the screen height a drag must cover to turn the page. */
-const DRAG_COMMIT_SHARE = 0.16;
-/** A quick flick turns the page even when it is short. In px per ms. */
-const FLICK_SPEED = 0.45;
+/** How far, in slides, a release must be headed to turn the page. Finger speed counts towards it. */
+const TURN_SHARE = 0.16;
+/** How many seconds of the finger's speed a release carries forward when it decides where to land. */
+const FLING_S = 0.18;
+/** Past the first or last slide, the story follows the finger at this share, so the edge is felt. */
+const EDGE_GIVE = 0.3;
 /** Wheel travel that turns one page, and the pause before the wheel can turn another. */
 const WHEEL_STEP = 40;
 const WHEEL_LOCK_MS = 650;
-const PLATE_SWAP_MS = 700;
 /** How long a first Escape waits for a second one before the story carries on. */
 const EXIT_CONFIRM_MS = 3000;
+/** A soft spring: it carries the finger's speed into the glide, then settles without a bounce. */
+const GLIDE = { type: 'spring', stiffness: 190, damping: 30, mass: 1, restDelta: 0.0005 } as const;
 
 function isEditableTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -52,56 +57,100 @@ function isActivatableTarget(target: EventTarget | null): boolean {
   return target instanceof HTMLElement && (target.tagName === 'BUTTON' || target.tagName === 'A');
 }
 
-interface PlateProps {
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+
+interface LayerProps {
   slide: StorySlideDefinition;
-  at: number;
+  position: StoryPosition;
+}
+
+/** A slide's glow. It drifts and fades as its slide comes and goes, so the light blends from one slide to the next. */
+const GlowLayer = memo(function GlowLayer({ slide, position }: LayerProps) {
+  const distance = useDistance(position);
+  const opacity = useTransform(distance, (d) => clamp(1 - Math.abs(d), 0, 1));
+  const y = useTransform(distance, (d) => `${clamp(d, -1, 1) * 30}%`);
+  const scale = useTransform(distance, (d) => 1 + Math.min(1, Math.abs(d)) * 0.18);
+
+  return (
+    <motion.div aria-hidden="true" className="glow-layer" data-slide={slide.id} style={{ opacity, y, scale }}>
+      <ContourGlow seed={slide.id} />
+    </motion.div>
+  );
+});
+
+interface PlateProps extends LayerProps {
   current: boolean;
   headingRef?: RefObject<HTMLHeadingElement | null>;
 }
 
-/** One slide on the track. Memoised, so a drag or a sound toggle never re-renders the slides' charts. */
-const Plate = memo(function Plate({ slide, at, current, headingRef }: PlateProps) {
+/** A slide's words and charts. Memoised, so a drag or a sound toggle never re-renders the charts. */
+const Plate = memo(function Plate({ slide, position, current, headingRef }: PlateProps) {
+  const distance = useDistance(position);
+  const opacity = useTransform(distance, (d) => clamp(1 - Math.abs(d) * 1.7, 0, 1));
+  const y = useTransform(distance, (d) => `${clamp(d, -1, 1) * 16}%`);
+  const visibility = useTransform(distance, (d) => (Math.abs(d) >= 0.99 ? 'hidden' : 'visible'));
+
   return (
-    <div
+    <motion.div
       aria-hidden={current ? undefined : true}
       aria-live="off"
       className={current ? 'plate plate--current' : 'plate'}
       data-slide={slide.id}
       inert={!current}
       role={current ? 'group' : undefined}
-      style={{ '--at': at } as CSSProperties}
+      style={{ ...themeStyle(slide.id), opacity, y, visibility }}
     >
-      <ContourGlow seed={slide.id} />
       <h2 className="story__heading" ref={headingRef} tabIndex={-1}>
         {slide.heading}
       </h2>
-      <SlideActiveContext.Provider value={current}>{slide.render()}</SlideActiveContext.Provider>
-    </div>
+      <StoryPositionContext.Provider value={position}>
+        {slide.render()}
+      </StoryPositionContext.Provider>
+    </motion.div>
   );
 });
 
 interface Drag {
   pointerId: number;
   startY: number;
-  startAt: number;
+  startProgress: number;
+  startIndex: number;
+  samples: { y: number; at: number }[];
   moving: boolean;
+}
+
+/** The finger's speed over its last tenth of a second, in px per ms. Negative is upward. */
+function fingerSpeed(samples: Drag['samples']): number {
+  const last = samples[samples.length - 1];
+  const first = samples.find((sample) => last.at - sample.at <= 100) ?? last;
+  const elapsed = last.at - first.at;
+  return elapsed > 0 ? (last.y - first.y) / elapsed : 0;
+}
+
+function useGround(progress: MotionValue<number>, slides: StorySlideDefinition[]): MotionValue<string> {
+  const grounds = slides.map((slide) => slideTheme(slide.id).ground);
+  // Motion needs two stops to blend between. A one-slide story simply holds its ground.
+  const stops = grounds.length > 1 ? grounds.map((_, index) => index) : [0, 1];
+  return useTransform(progress, stops, grounds.length > 1 ? grounds : [grounds[0], grounds[0]]);
 }
 
 export function StoryController({ onExit, onReviewAllStats, slides }: StoryControllerProps) {
   const [index, setIndex] = useState(0);
-  // The slide the track last came to rest on. Neighbours mount around it, never during a glide.
+  // The slide the story last came to rest on. Neighbours mount around it, never during a glide.
   const [settled, setSettled] = useState(0);
   const [dragging, setDragging] = useState(false);
+  const reducedMotion = usePrefersReducedMotion();
 
+  const progress = useMotionValue(0);
+  const ground = useGround(progress, slides);
+  const glide = useRef<AnimationPlaybackControls | null>(null);
   const stageRef = useRef<HTMLElement>(null);
-  const trackRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const drag = useRef<Drag | null>(null);
   const swallowClick = useRef(false);
   const wheelTravel = useRef(0);
   const wheelLockedUntil = useRef(0);
   const focusHeading = useRef(false);
-  const swapTimer = useRef<number | undefined>(undefined);
   const exitArmed = useRef(false);
   const exitTimer = useRef<number | undefined>(undefined);
   const [exitHint, setExitHint] = useState(false);
@@ -111,25 +160,29 @@ export function StoryController({ onExit, onReviewAllStats, slides }: StoryContr
   const lastIndex = slides.length - 1;
   const current = slides[index];
   const sound = useSoundtrack(index, dragging);
+  const positions = useMemo(() => slides.map((_, at) => ({ progress, at })), [progress, slides]);
 
+  /** Glides to a slide. `velocity`, in slides per second, carries a fling's speed into the glide. */
   const goTo = useCallback(
-    (nextIndex: number) => {
-      const from = indexRef.current;
-      const target = Math.min(Math.max(nextIndex, 0), lastIndex);
-      if (target === from) return;
-
-      focusHeading.current = true;
-      setIndex(target);
-      window.clearTimeout(swapTimer.current);
-      swapTimer.current = window.setTimeout(() => setSettled(target), PLATE_SWAP_MS);
+    (nextIndex: number, velocity = 0) => {
+      const target = clamp(nextIndex, 0, lastIndex);
+      if (target !== indexRef.current) {
+        focusHeading.current = true;
+        setIndex(target);
+      }
+      glide.current?.stop();
+      glide.current = animate(progress, target, {
+        ...(reducedMotion ? { duration: 0 } : { ...GLIDE, velocity }),
+        onComplete: () => setSettled(target),
+      });
     },
-    [lastIndex],
+    [lastIndex, progress, reducedMotion],
   );
   const next = useCallback(() => goTo(indexRef.current + 1), [goTo]);
   const previous = useCallback(() => goTo(indexRef.current - 1), [goTo]);
   const restart = useCallback(() => goTo(0), [goTo]);
 
-  useEffect(() => () => window.clearTimeout(swapTimer.current), []);
+  useEffect(() => () => glide.current?.stop(), []);
   useEffect(() => () => window.clearTimeout(exitTimer.current), []);
 
   useEffect(() => {
@@ -199,21 +252,20 @@ export function StoryController({ onExit, onReviewAllStats, slides }: StoryContr
     return () => stage.removeEventListener('wheel', handleWheel);
   }, [next, previous]);
 
-  /**
-   * Places the track on the current slide, plus a finger's offset. It writes the transform straight to the element:
-   * going through React or a CSS variable would restyle every slide on every finger move.
-   */
-  const place = useCallback((offset: number) => {
-    const track = trackRef.current;
-    if (track) track.style.transform = `translate3d(0, calc(${indexRef.current * -100}% + ${offset.toFixed(1)}px), 0)`;
-  }, []);
-
-  useLayoutEffect(() => place(0), [index, place]);
+  function stageHeight() {
+    return stageRef.current?.clientHeight || window.innerHeight;
+  }
 
   function handlePointerDown(event: PointerEvent<HTMLElement>) {
     if (event.button !== 0 || drag.current) return;
-    const now = performance.now();
-    drag.current = { pointerId: event.pointerId, startY: event.clientY, startAt: now, moving: false };
+    drag.current = {
+      pointerId: event.pointerId,
+      startY: event.clientY,
+      startProgress: progress.get(),
+      startIndex: indexRef.current,
+      samples: [{ y: event.clientY, at: performance.now() }],
+      moving: false,
+    };
   }
 
   function handlePointerMove(event: PointerEvent<HTMLElement>) {
@@ -224,14 +276,21 @@ export function StoryController({ onExit, onReviewAllStats, slides }: StoryContr
     if (!active.moving) {
       if (Math.abs(offset) < DRAG_START_PX) return;
       active.moving = true;
+      // A finger that lands mid-glide catches the story where it is.
+      glide.current?.stop();
+      active.startProgress = progress.get();
+      active.startY = event.clientY;
       setDragging(true);
-      if (trackRef.current) trackRef.current.style.transition = 'none';
       stageRef.current?.setPointerCapture?.(event.pointerId);
     }
 
-    // Pulling past the first or last slide meets resistance, so the edge is felt.
-    const atEdge = (offset > 0 && indexRef.current === 0) || (offset < 0 && indexRef.current === lastIndex);
-    place(atEdge ? offset * 0.25 : offset);
+    const now = performance.now();
+    active.samples.push({ y: event.clientY, at: now });
+    if (active.samples.length > 8) active.samples.shift();
+
+    const raw = active.startProgress - (event.clientY - active.startY) / stageHeight();
+    const given = raw < 0 ? raw * EDGE_GIVE : raw > lastIndex ? lastIndex + (raw - lastIndex) * EDGE_GIVE : raw;
+    progress.set(given);
   }
 
   function endDrag(event: PointerEvent<HTMLElement>, cancelled: boolean) {
@@ -242,18 +301,17 @@ export function StoryController({ onExit, onReviewAllStats, slides }: StoryContr
 
     swallowClick.current = true;
     setDragging(false);
-    // Hand the track back to its CSS transition, so it glides from where the finger let go.
-    if (trackRef.current) trackRef.current.style.transition = '';
-    place(0);
-    if (cancelled) return;
+    if (cancelled) {
+      goTo(active.startIndex);
+      return;
+    }
 
-    const offset = event.clientY - active.startY;
-    const elapsed = Math.max(1, performance.now() - active.startAt);
-    const height = stageRef.current?.clientHeight || window.innerHeight;
-    const turns = Math.abs(offset) > height * DRAG_COMMIT_SHARE || Math.abs(offset) / elapsed > FLICK_SPEED;
-    if (!turns) return;
-    if (offset < 0) next();
-    else previous();
+    active.samples.push({ y: event.clientY, at: performance.now() });
+    // Slides per second. A finger moving up carries the story forward.
+    const velocity = (-fingerSpeed(active.samples) * 1000) / stageHeight();
+    const headed = progress.get() + velocity * FLING_S - active.startIndex;
+    const step = headed > TURN_SHARE ? 1 : headed < -TURN_SHARE ? -1 : 0;
+    goTo(active.startIndex + step, velocity);
   }
 
   function handleClickCapture(event: MouseEvent<HTMLElement>) {
@@ -282,18 +340,23 @@ export function StoryController({ onExit, onReviewAllStats, slides }: StoryContr
       onPointerMove={handlePointerMove}
       onPointerUp={(event) => endDrag(event, false)}
       ref={stageRef}
+      style={themeStyle(current.id)}
     >
-      <div className="story__track" ref={trackRef}>
+      <motion.div aria-hidden="true" className="story__ground" style={{ backgroundColor: ground }}>
         {mounted.map((slideIndex) => (
-          <Plate
-            at={slideIndex}
-            current={slideIndex === index}
-            headingRef={slideIndex === index ? headingRef : undefined}
-            key={slides[slideIndex].id}
-            slide={slides[slideIndex]}
-          />
+          <GlowLayer key={slides[slideIndex].id} position={positions[slideIndex]} slide={slides[slideIndex]} />
         ))}
-      </div>
+      </motion.div>
+
+      {mounted.map((slideIndex) => (
+        <Plate
+          current={slideIndex === index}
+          headingRef={slideIndex === index ? headingRef : undefined}
+          key={slides[slideIndex].id}
+          position={positions[slideIndex]}
+          slide={slides[slideIndex]}
+        />
+      ))}
 
       <div className="story__top">
         <button aria-label="Exit story" className="story__icon" onClick={onExit} type="button">

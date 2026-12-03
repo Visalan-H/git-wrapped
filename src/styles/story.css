@@ -46,64 +46,38 @@
   pointer-events: none;
 }
 
-/* Each slide: a near-black ground, one accent, and where its glow sits. */
+/* Shared colours. Each slide's ground and accent come from the slide theme, set inline. */
 .stage,
 .plate {
-  --ground: #120f0d;
   --ink: #fff;
-  --accent: #ff8a6b;
   --muted: rgb(255 255 255 / 0.62);
+}
+
+/* Where each slide's glow sits. */
+.glow-layer,
+.plate {
   --glow-x: 50%;
   --glow-y: -24%;
   --glow-size: max(calc(175 * var(--u)), 60cqw);
 }
 
-[data-slide='opening'] {
-  --ground: #120f0d;
-  --accent: #ff8a6b;
-}
-
-[data-slide='at-a-glance'] {
-  --ground: #0d0b1a;
-  --accent: #b9a8ff;
+.glow-layer[data-slide='at-a-glance'],
+.glow-layer[data-slide='consistency'],
+.glow-layer[data-slide='code-dna'],
+.story-preview[data-slide='at-a-glance'] .plate,
+.story-preview[data-slide='consistency'] .plate,
+.story-preview[data-slide='code-dna'] .plate {
   --glow-y: 124%;
 }
 
-[data-slide='momentum'] {
-  --ground: #0b110c;
-  --accent: #c8f53c;
-}
-
-[data-slide='consistency'] {
-  --ground: #150b12;
-  --accent: #ff8fd0;
-  --glow-y: 124%;
-}
-
-[data-slide='rhythm'] {
-  --ground: #0a1116;
-  --accent: #7fe6f2;
-}
-
-[data-slide='code-dna'] {
-  --ground: #140d0a;
-  --accent: #ff8a6b;
-  --glow-y: 124%;
-}
-
-[data-slide='projects'] {
-  --ground: #0d0b1a;
-  --accent: #c8f53c;
-}
-
-[data-slide='finale'] {
-  --ground: #0d0b1a;
-  --accent: #b9a8ff;
+.glow-layer[data-slide='finale'],
+.story-preview[data-slide='finale'] .plate {
   --glow-y: 42%;
   --glow-size: calc(150 * var(--u));
 }
 
 .plate,
+.glow-layer,
 .story__top,
 .story__bottom,
 .story__hint {
@@ -116,42 +90,45 @@
   --bar: max(var(--tap), calc(11 * var(--u)));
 }
 
-/* Plates */
-
 /*
- * Slides sit one under another on a track, a screen apart. The track glides to the current slide,
- * and during a drag it follows the finger, so the next slide is always in hand.
+ * One continuous scene. The ground blends from slide to slide, each slide's glow fades and drifts with the swipe,
+ * and the slides' words sit on top, see-through, so nothing reads as a separate page.
  */
-.story__track {
+.story__ground {
   position: absolute;
   inset: 0;
-  /* The controller writes the transform. During a drag it also turns this transition off. */
-  transition: transform 640ms cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform;
+  overflow: hidden;
 }
 
-/* Slides waiting off screen hold their entrance until they arrive, and their glow rests. */
+.glow-layer {
+  position: absolute;
+  inset: 0;
+  will-change: transform, opacity;
+}
+
+/* Slides waiting off screen hold their chart animations until they arrive, and their glow rests. */
+.plate:not(.plate--current) {
+  pointer-events: none;
+}
+
 .plate:not(.plate--current) * {
   animation-play-state: paused !important;
 }
 
 .plate {
   position: absolute;
-  top: calc(var(--at, 0) * 100%);
-  right: 0;
-  left: 0;
+  inset: 0;
   z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
-  height: 100%;
   padding: calc(var(--safe-top) + 4 * var(--u) + var(--bar) + var(--pad-top, 3 * var(--u)))
     calc(var(--safe-right) + var(--gutter)) calc(var(--safe-bottom) + 8 * var(--u) + var(--bar) + var(--pad-bottom, 5 * var(--u)))
     calc(var(--safe-left) + var(--gutter));
   overflow: hidden;
-  background: var(--ground);
   color: var(--ink);
   text-align: center;
+  will-change: transform, opacity;
 }
 
 .plate::before {
@@ -185,7 +162,7 @@
   overflow: visible;
   fill: none;
   stroke-width: 6.5;
-  /* The blur is drawn once. Only the layer around it moves, so the glow costs nothing per frame. */
+  /* The blur is drawn once. Only the layers around it move, so the glow costs little per frame. */
   filter: blur(clamp(4px, 2cqmin, 18px)) saturate(1.15);
   transform: translate(-50%, -50%);
 }
@@ -202,10 +179,6 @@
 @media (prefers-reduced-motion: reduce) {
   .glow {
     animation: none;
-  }
-
-  .story__track {
-    transition-duration: 1ms;
   }
 }
 
@@ -495,6 +468,10 @@
 
 .rise__inner {
   display: block;
+}
+
+/* Outside the story, where no swipe drives it, a line rises once on its own. */
+.rise__inner--once {
   animation: rise 760ms var(--ease-out) backwards;
   animation-delay: calc(320ms + var(--i, 0) * 90ms);
 }
@@ -1133,7 +1110,7 @@
   aspect-ratio: 4 / 5;
   overflow: hidden;
   border-radius: 3cqmin;
-  background: var(--paper);
+  background: #0d0b1a;
   box-shadow: 0 3cqmin 10cqmin rgb(0 0 0 / 0.55), 0 0 0 1px rgb(255 255 255 / 0.12);
   transform: rotate(-3deg);
   animation: sheet-drop 900ms var(--ease-settle) backwards 250ms;
@@ -1255,6 +1232,7 @@
 /* The landing preview: the same stage, small and silent */
 
 .story-preview .plate {
+  background: var(--ground);
   animation: appear 500ms var(--ease-out) backwards;
   padding-top: calc(16 * var(--u));
   padding-bottom: calc(8 * var(--u));

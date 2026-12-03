@@ -4,6 +4,7 @@ import type { WrappedResponseV1 } from '../../../shared/contracts';
 import { ContourGlow } from './art/ContourGlow';
 import { usePrefersReducedMotion } from './art/motion';
 import { buildStorySlides } from './storyModel';
+import { themeStyle } from './storyTheme';
 
 export interface StoryPreviewProps {
   data: WrappedResponseV1;
@@ -29,7 +30,7 @@ export function StoryPreview({ data, intervalMs = 3400 }: StoryPreviewProps) {
   const current = slides[index];
 
   return (
-    <div aria-hidden="true" className="story-preview stage stage--mini" data-slide={current.id} inert>
+    <div aria-hidden="true" className="story-preview stage stage--mini" data-slide={current.id} inert style={themeStyle(current.id)}>
       <div className="plate plate--current" data-slide={current.id} key={current.id}>
         <ContourGlow seed={current.id} />
         <p className="story__heading">{current.heading}</p>
