@@ -269,6 +269,7 @@ export function StoryController({ onExit, onReviewAllStats, slides }: StoryContr
     .filter((slideIndex) => slideIndex >= 0 && slideIndex <= lastIndex)
     .sort((a, b) => a - b);
   const isLast = index === lastIndex;
+  const waitingForTap = index === 0 && sound.supported && sound.soundOn && !sound.started;
 
   return (
     <section
@@ -307,7 +308,7 @@ export function StoryController({ onExit, onReviewAllStats, slides }: StoryContr
           <button
             aria-label={sound.soundOn ? 'Turn sound off' : 'Turn sound on'}
             aria-pressed={sound.soundOn}
-            className="story__icon"
+            className={sound.soundOn && !sound.started ? 'story__icon story__icon--waiting' : 'story__icon'}
             onClick={sound.toggleSound}
             type="button"
           >
@@ -353,7 +354,12 @@ export function StoryController({ onExit, onReviewAllStats, slides }: StoryContr
           )}
         </div>
 
-        {isLast ? null : (
+        {/* Phones only let sound start on a tap, never on a swipe. So the story opens on a tap, like Spotify's. */}
+        {waitingForTap ? (
+          <button className="story__pill" onClick={next} type="button">
+            Let&apos;s go
+          </button>
+        ) : isLast ? null : (
           <button className="story__pill" onClick={() => goTo(lastIndex)} type="button">
             Share this story
           </button>

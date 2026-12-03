@@ -1280,3 +1280,15 @@
   white-space: nowrap;
   transform: translateX(-50%);
 }
+
+/* The music is on but the phone is still waiting for a tap. The sound button breathes to say so. */
+.story__icon--waiting {
+  animation: sound-waiting 1.4s ease-in-out infinite;
+}
+
+@keyframes sound-waiting {
+  50% {
+    opacity: 0.45;
+    transform: scale(0.88);
+  }
+}
