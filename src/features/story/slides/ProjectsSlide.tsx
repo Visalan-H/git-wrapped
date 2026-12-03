@@ -27,7 +27,6 @@ export function ProjectsSlide({ data }: ProjectsSlideProps) {
   const ranked = repositories.available ? repositories.values : [];
   const [first, ...rest] = ranked;
   const largest = Math.max(1, ...ranked.map((repository) => repository.commitContributions));
-  const longestPart = first ? first.name.split(/[-_.]/).reduce((a, b) => (b.length > a.length ? b : a), '') : '';
   const noneMessage = repositories.available
     ? 'No public repository commits to rank this year.'
     : "We couldn't rank your public repositories this time.";
@@ -55,7 +54,7 @@ export function ProjectsSlide({ data }: ProjectsSlideProps) {
               className="projects__top-link"
               href={first.githubUrl}
               rel="noreferrer"
-              style={sizeStyle(fitSize(longestPart, { max: 30, min: 11, emPerChar: 0.52, maxWidth: 86 }))}
+              style={sizeStyle(fitSize(first.name, { max: 30, min: 11, emPerChar: 0.52, maxWidth: 86 }))}
               target="_blank"
             >
               <span className="projects__owner">{first.owner}/</span>
@@ -71,9 +70,6 @@ export function ProjectsSlide({ data }: ProjectsSlideProps) {
                 { ...order(index + 3), '--share': (repository.commitContributions / largest).toFixed(4) } as CSSProperties
               }
             >
-              <span aria-hidden="true" className="projects__rank">
-                {repository.rank}
-              </span>
               <a href={repository.githubUrl} rel="noreferrer" target="_blank">
                 {repository.owner}/{repository.name}
               </a>

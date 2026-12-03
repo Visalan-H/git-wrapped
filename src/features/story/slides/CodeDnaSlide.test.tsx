@@ -14,7 +14,7 @@ describe('CodeDnaSlide', () => {
   it('discloses the sample size', () => {
     render(<CodeDnaSlide data={buildWrappedFixture()} />);
 
-    expect(screen.getByText(/based on up to 4 of 4 public, non-fork repos/i)).toBeInTheDocument();
+    expect(screen.getByText(/based on all 4 of your public, non-fork repos/i)).toBeInTheDocument();
   });
 
   it('falls back to an accessible color when GitHub supplies none', () => {

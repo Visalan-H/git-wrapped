@@ -1,7 +1,7 @@
 import type { WrappedResponseV1 } from '../../../shared/contracts';
 import { Button } from '../../components/ui/Button';
 import { describeActivityTime } from './activityTime';
-import { foldSlivers, formatCount, formatLongDate, formatShare, isFutureMonth } from './format';
+import { describeSample, foldSlivers, formatCount, formatLongDate, formatShare, isFutureMonth } from './format';
 import { reportTitle } from './storyModel';
 
 export interface SummaryProps {
@@ -105,8 +105,7 @@ export function Summary({ data, onReturn }: SummaryProps) {
             ))}
           </ul>
           <p>
-            Based on up to {data.languages.repositorySample.examined} of{' '}
-            {data.languages.repositorySample.totalPublic} public, non-fork repos.
+            {describeSample(data.languages.repositorySample.examined, data.languages.repositorySample.totalPublic)}
           </p>
         </>
       ) : (

@@ -58,6 +58,11 @@ export function MomentumSlide({ data }: MomentumSlideProps) {
               key={month.month}
               style={{ '--i': month.month, '--share': (month.count / maxCount).toFixed(4) } as CSSProperties}
             >
+              {isPeak ? (
+                <span aria-hidden="true" className="slide__month-bar-value">
+                  {month.count.toLocaleString('en-US')}
+                </span>
+              ) : null}
               <span aria-hidden="true" className="slide__month-bar-fill" />
               <span aria-hidden="true" className="slide__month-bar-label">
                 {MONTH_LABELS[month.month - 1].slice(0, 1)}

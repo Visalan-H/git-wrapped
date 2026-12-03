@@ -4,7 +4,7 @@ import type { WrappedResponseV1 } from '../../../../shared/contracts';
 import { languageColor, readableInk } from '../../../../shared/yearShape';
 import { fitSize } from '../art/fit';
 import { Rise } from '../art/type';
-import { foldSlivers, formatShare } from '../format';
+import { describeSample, foldSlivers, formatShare } from '../format';
 
 export interface CodeDnaSlideProps {
   data: WrappedResponseV1;
@@ -61,8 +61,7 @@ export function CodeDnaSlide({ data }: CodeDnaSlideProps) {
       </ul>
 
       <p className="label dna__sample">
-        Based on up to {languages.repositorySample.examined} of {languages.repositorySample.totalPublic} public,
-        non-fork repos.
+        {describeSample(languages.repositorySample.examined, languages.repositorySample.totalPublic)}
       </p>
     </div>
   );

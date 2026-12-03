@@ -28,7 +28,7 @@ export function RhythmSlide({ data }: RhythmSlideProps) {
   const largest = Math.max(1, ...totals);
   const single = !busiestWeekdays.isTie && busiestWeekdays.weekdays.length === 1;
   const headline = single
-    ? `${WEEKDAY_NAMES[busiestWeekdays.weekdays[0]]}s`
+    ? WEEKDAY_NAMES[busiestWeekdays.weekdays[0]]
     : busiestWeekdays.weekdays.length === 7
       ? 'Every day'
       : busiestWeekdays.weekdays.map((day) => WEEKDAY_NAMES[day].slice(0, 3)).join(' + ');
