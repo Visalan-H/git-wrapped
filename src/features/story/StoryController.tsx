@@ -416,10 +416,15 @@ export function StoryController({ onExit, onReviewAllStats, slides, intro }: Sto
 
       {started && !moved ? (
         <div aria-hidden="true" className="story__swipe-hint">
-          <svg viewBox="0 0 24 24">
-            <path d="M6 15l6-6 6 6" />
-          </svg>
-          Swipe up
+          <span className="story__swipe-arrows">
+            <svg viewBox="0 0 24 24">
+              <path d="M6 15l6-6 6 6" />
+            </svg>
+            <svg viewBox="0 0 24 24">
+              <path d="M6 15l6-6 6 6" />
+            </svg>
+          </span>
+          <span className="story__swipe-label">Swipe up</span>
         </div>
       ) : null}
 

@@ -8,6 +8,8 @@
   container: stage / size;
   position: relative;
   overflow: hidden;
+  /* Clip, not just hide: a hidden box can still be scrolled by focus, which slid the whole story up under its bars. */
+  overflow: clip;
   background: var(--ground);
   color: var(--ink);
 }
@@ -1361,53 +1363,71 @@
   }
 }
 
-/* Until the first move, a hint says how the story works: swipe up. */
+/* Until the first move, a hint says how the story works: swipe up. It sits above the opening's year chart. */
 .story__swipe-hint {
   position: absolute;
-  bottom: calc(var(--safe-bottom) + 5 * var(--u) + var(--bar) + 6 * var(--u));
-  left: 50%;
+  right: 0;
+  bottom: calc(var(--safe-bottom) + var(--bar) + 36 * var(--u));
+  left: 0;
   z-index: 3;
   display: flex;
-  gap: calc(1.4 * var(--u));
+  flex-direction: column;
+  gap: calc(1.2 * var(--u));
   align-items: center;
-  margin-left: calc(-15 * var(--u));
-  width: calc(30 * var(--u));
-  justify-content: center;
-  padding: calc(1.8 * var(--u)) 0;
-  border-radius: 999px;
-  background: rgb(0 0 0 / 0.55);
   color: #fff;
   font-family: var(--font-display);
-  font-size: max(var(--min-text), calc(3.2 * var(--u)));
-  font-weight: 600;
+  font-size: max(var(--min-text), calc(3.4 * var(--u)));
+  font-weight: 700;
   pointer-events: none;
-  animation: swipe-hint 1.8s var(--ease-out) infinite;
+  animation: appear 600ms var(--ease-out) backwards 1200ms;
 }
 
-.story__swipe-hint svg {
-  width: calc(4.6 * var(--u));
-  height: calc(4.6 * var(--u));
+/* Two chevrons that keep rising and fading, the way a finger would move. */
+.story__swipe-arrows {
+  position: relative;
+  width: calc(7 * var(--u));
+  height: calc(9 * var(--u));
+}
+
+.story__swipe-arrows svg {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: calc(7 * var(--u));
   fill: none;
   stroke: currentColor;
-  stroke-width: 2.4;
+  stroke-width: 2.6;
   stroke-linecap: round;
   stroke-linejoin: round;
+  animation: swipe-rise 1.6s var(--ease-out) infinite;
 }
 
-@keyframes swipe-hint {
-  0%,
-  100% {
-    opacity: 0.55;
-    transform: translateY(0);
+.story__swipe-arrows svg:last-child {
+  animation-delay: 0.8s;
+}
+
+@keyframes swipe-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(calc(5 * var(--u)));
   }
-  45% {
+  35% {
     opacity: 1;
+  }
+  100% {
+    opacity: 0;
     transform: translateY(calc(-3 * var(--u)));
   }
 }
 
+.story__swipe-label {
+  padding: calc(1.6 * var(--u)) calc(4 * var(--u));
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.55);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .story__swipe-hint {
+  .story__swipe-arrows svg {
     animation: none;
   }
 }
