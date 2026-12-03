@@ -1,4 +1,7 @@
-import { useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
+
+/** False while a slide waits off screen, ready for a swipe. Its numbers hold at zero until it arrives. */
+export const SlideActiveContext = createContext(true);
 
 function queryReducedMotion(): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return true;
@@ -33,6 +36,7 @@ export function useCountUp(target: number, options: { durationMs?: number; delay
   // Short enough that a screenshot a second in already shows the real number.
   const { durationMs = 700, delayMs = 150 } = options;
   const reduced = usePrefersReducedMotion();
+  const active = useContext(SlideActiveContext);
   const [value, setValue] = useState(reduced ? target : 0);
 
   useEffect(() => {
@@ -40,6 +44,7 @@ export function useCountUp(target: number, options: { durationMs?: number; delay
       setValue(target);
       return;
     }
+    if (!active) return;
 
     let frame = 0;
     let startedAt: number | undefined;
@@ -51,7 +56,7 @@ export function useCountUp(target: number, options: { durationMs?: number; delay
     };
     frame = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(frame);
-  }, [target, durationMs, delayMs, reduced]);
+  }, [target, durationMs, delayMs, reduced, active]);
 
   return value;
 }

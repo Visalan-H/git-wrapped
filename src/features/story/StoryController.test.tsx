@@ -153,7 +153,6 @@ describe('StoryController', () => {
     drag(500, 505, 60);
 
     expect(screen.getByText('Slide 1 of 3')).toBeInTheDocument();
-    expect(story()).toHaveAttribute('data-dragging', 'false');
   });
 
   it('does not press the button a drag started on', () => {

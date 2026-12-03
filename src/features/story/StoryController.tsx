@@ -1,7 +1,20 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent,
+  type PointerEvent,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 
 import { analytics } from '../../lib/analytics';
 import { ContourGlow } from './art/ContourGlow';
+import { SlideActiveContext } from './art/motion';
 import { useSoundtrack } from './music/useSoundtrack';
 
 export interface StorySlideDefinition {
@@ -39,6 +52,34 @@ function isActivatableTarget(target: EventTarget | null): boolean {
   return target instanceof HTMLElement && (target.tagName === 'BUTTON' || target.tagName === 'A');
 }
 
+interface PlateProps {
+  slide: StorySlideDefinition;
+  at: number;
+  current: boolean;
+  headingRef?: RefObject<HTMLHeadingElement | null>;
+}
+
+/** One slide on the track. Memoised, so a drag or a sound toggle never re-renders the slides' charts. */
+const Plate = memo(function Plate({ slide, at, current, headingRef }: PlateProps) {
+  return (
+    <div
+      aria-hidden={current ? undefined : true}
+      aria-live="off"
+      className={current ? 'plate plate--current' : 'plate'}
+      data-slide={slide.id}
+      inert={!current}
+      role={current ? 'group' : undefined}
+      style={{ '--at': at } as CSSProperties}
+    >
+      <ContourGlow seed={slide.id} />
+      <h2 className="story__heading" ref={headingRef} tabIndex={-1}>
+        {slide.heading}
+      </h2>
+      <SlideActiveContext.Provider value={current}>{slide.render()}</SlideActiveContext.Provider>
+    </div>
+  );
+});
+
 interface Drag {
   pointerId: number;
   startY: number;
@@ -48,7 +89,8 @@ interface Drag {
 
 export function StoryController({ onExit, onReviewAllStats, slides }: StoryControllerProps) {
   const [index, setIndex] = useState(0);
-  const [leaving, setLeaving] = useState<number | null>(null);
+  // The slide the track last came to rest on. Neighbours mount around it, never during a glide.
+  const [settled, setSettled] = useState(0);
   const [dragging, setDragging] = useState(false);
 
   const stageRef = useRef<HTMLElement>(null);
@@ -77,10 +119,9 @@ export function StoryController({ onExit, onReviewAllStats, slides }: StoryContr
       if (target === from) return;
 
       focusHeading.current = true;
-      setLeaving(from);
       setIndex(target);
       window.clearTimeout(swapTimer.current);
-      swapTimer.current = window.setTimeout(() => setLeaving(null), PLATE_SWAP_MS);
+      swapTimer.current = window.setTimeout(() => setSettled(target), PLATE_SWAP_MS);
     },
     [lastIndex],
   );
@@ -158,9 +199,16 @@ export function StoryController({ onExit, onReviewAllStats, slides }: StoryContr
     return () => stage.removeEventListener('wheel', handleWheel);
   }, [next, previous]);
 
-  function setDragOffset(offset: number) {
-    trackRef.current?.style.setProperty('--drag', offset.toFixed(1));
-  }
+  /**
+   * Places the track on the current slide, plus a finger's offset. It writes the transform straight to the element:
+   * going through React or a CSS variable would restyle every slide on every finger move.
+   */
+  const place = useCallback((offset: number) => {
+    const track = trackRef.current;
+    if (track) track.style.transform = `translate3d(0, calc(${indexRef.current * -100}% + ${offset.toFixed(1)}px), 0)`;
+  }, []);
+
+  useLayoutEffect(() => place(0), [index, place]);
 
   function handlePointerDown(event: PointerEvent<HTMLElement>) {
     if (event.button !== 0 || drag.current) return;
@@ -177,12 +225,13 @@ export function StoryController({ onExit, onReviewAllStats, slides }: StoryContr
       if (Math.abs(offset) < DRAG_START_PX) return;
       active.moving = true;
       setDragging(true);
+      if (trackRef.current) trackRef.current.style.transition = 'none';
       stageRef.current?.setPointerCapture?.(event.pointerId);
     }
 
     // Pulling past the first or last slide meets resistance, so the edge is felt.
     const atEdge = (offset > 0 && indexRef.current === 0) || (offset < 0 && indexRef.current === lastIndex);
-    setDragOffset(atEdge ? offset * 0.25 : offset);
+    place(atEdge ? offset * 0.25 : offset);
   }
 
   function endDrag(event: PointerEvent<HTMLElement>, cancelled: boolean) {
@@ -193,7 +242,9 @@ export function StoryController({ onExit, onReviewAllStats, slides }: StoryContr
 
     swallowClick.current = true;
     setDragging(false);
-    setDragOffset(0);
+    // Hand the track back to its CSS transition, so it glides from where the finger let go.
+    if (trackRef.current) trackRef.current.style.transition = '';
+    place(0);
     if (cancelled) return;
 
     const offset = event.clientY - active.startY;
@@ -213,8 +264,8 @@ export function StoryController({ onExit, onReviewAllStats, slides }: StoryContr
     event.stopPropagation();
   }
 
-  // The neighbours are mounted so a drag shows them sliding in. Their content mounts on arrival, so it animates then.
-  const mounted = [...new Set([index - 1, index, index + 1, leaving ?? index])]
+  // The slides either side of the resting one are ready, so a drag shows them and a glide never waits on a mount.
+  const mounted = [...new Set([settled - 1, settled, settled + 1, index])]
     .filter((slideIndex) => slideIndex >= 0 && slideIndex <= lastIndex)
     .sort((a, b) => a - b);
   const isLast = index === lastIndex;
@@ -223,7 +274,6 @@ export function StoryController({ onExit, onReviewAllStats, slides }: StoryContr
     <section
       aria-label="Your Wrapped story"
       className="story stage"
-      data-dragging={dragging}
       data-slide={current.id}
       onClickCapture={handleClickCapture}
       onPointerCancel={(event) => endDrag(event, true)}
@@ -232,33 +282,16 @@ export function StoryController({ onExit, onReviewAllStats, slides }: StoryContr
       onPointerUp={(event) => endDrag(event, false)}
       ref={stageRef}
     >
-      <div
-        className="story__track"
-        ref={trackRef}
-        style={{ '--index': index } as CSSProperties}
-      >
-        {mounted.map((slideIndex) => {
-          const slide = slides[slideIndex];
-          const isCurrent = slideIndex === index;
-          return (
-            <div
-              aria-hidden={isCurrent ? undefined : true}
-              aria-live="off"
-              className={isCurrent ? 'plate plate--current' : 'plate'}
-              data-slide={slide.id}
-              inert={!isCurrent}
-              key={slide.id}
-              role={isCurrent ? 'group' : undefined}
-              style={{ '--at': slideIndex } as CSSProperties}
-            >
-              <ContourGlow seed={slide.id} />
-              <h2 className="story__heading" ref={isCurrent ? headingRef : undefined} tabIndex={-1}>
-                {slide.heading}
-              </h2>
-              {isCurrent || slideIndex === leaving ? slide.render() : null}
-            </div>
-          );
-        })}
+      <div className="story__track" ref={trackRef}>
+        {mounted.map((slideIndex) => (
+          <Plate
+            at={slideIndex}
+            current={slideIndex === index}
+            headingRef={slideIndex === index ? headingRef : undefined}
+            key={slides[slideIndex].id}
+            slide={slides[slideIndex]}
+          />
+        ))}
       </div>
 
       <div className="story__top">
