@@ -10,7 +10,15 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { animate, motion, useMotionValue, useTransform, type AnimationPlaybackControls, type MotionValue } from 'motion/react';
+import {
+  animate,
+  motion,
+  useMotionValue,
+  useSpring,
+  useTransform,
+  type AnimationPlaybackControls,
+  type MotionValue,
+} from 'motion/react';
 
 import { analytics } from '../../lib/analytics';
 import { ContourGlow } from './art/ContourGlow';
@@ -44,8 +52,10 @@ const WHEEL_STEP = 40;
 const WHEEL_LOCK_MS = 650;
 /** How long a first Escape waits for a second one before the story carries on. */
 const EXIT_CONFIRM_MS = 3000;
-/** A soft spring: it carries the finger's speed into the glide, then settles without a bounce. */
-const GLIDE = { type: 'spring', stiffness: 190, damping: 30, mass: 1, restDelta: 0.0005 } as const;
+/** A soft spring: it carries the finger's speed into the glide, then eases in slowly without a bounce. */
+const GLIDE = { type: 'spring', stiffness: 95, damping: 21, mass: 1, restDelta: 0.0005 } as const;
+/** The words ride a second, softer spring behind the slide, so they drift in a beat after it. */
+const WORDS_TRAIL = { stiffness: 120, damping: 22, restDelta: 0.0005 } as const;
 
 function isEditableTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -86,6 +96,8 @@ interface PlateProps extends LayerProps {
 /** A slide's words and charts. Memoised, so a drag or a sound toggle never re-renders the charts. */
 const Plate = memo(function Plate({ slide, position, current, headingRef }: PlateProps) {
   const distance = useDistance(position);
+  const trailing = useSpring(position.progress, WORDS_TRAIL);
+  const words = useMemo(() => ({ progress: trailing, at: position.at }), [trailing, position.at]);
   const opacity = useTransform(distance, (d) => clamp(1 - Math.abs(d) * 1.7, 0, 1));
   const y = useTransform(distance, (d) => `${clamp(d, -1, 1) * 16}%`);
   const visibility = useTransform(distance, (d) => (Math.abs(d) >= 0.99 ? 'hidden' : 'visible'));
@@ -103,7 +115,7 @@ const Plate = memo(function Plate({ slide, position, current, headingRef }: Plat
       <h2 className="story__heading" ref={headingRef} tabIndex={-1}>
         {slide.heading}
       </h2>
-      <StoryPositionContext.Provider value={position}>
+      <StoryPositionContext.Provider value={words}>
         {slide.render()}
       </StoryPositionContext.Provider>
     </motion.div>
