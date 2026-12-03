@@ -162,6 +162,8 @@ export function StoryController({ onExit, onReviewAllStats, slides, intro }: Sto
   // The slide the story last came to rest on. Neighbours mount around it, never during a glide.
   const [settled, setSettled] = useState(0);
   const [dragging, setDragging] = useState(false);
+  // Until the visitor first moves the story, a hint shows them how: swipe up.
+  const [moved, setMoved] = useState(false);
   const reducedMotion = usePrefersReducedMotion();
 
   const progress = useMotionValue(0);
@@ -191,6 +193,7 @@ export function StoryController({ onExit, onReviewAllStats, slides, intro }: Sto
       const target = clamp(nextIndex, 0, lastIndex);
       if (target !== indexRef.current) {
         focusHeading.current = true;
+        setMoved(true);
         setIndex(target);
       }
       glide.current?.stop();
@@ -309,6 +312,7 @@ export function StoryController({ onExit, onReviewAllStats, slides, intro }: Sto
       active.startProgress = progress.get();
       active.startY = event.clientY;
       setDragging(true);
+      setMoved(true);
       stageRef.current?.setPointerCapture?.(event.pointerId);
     }
 
@@ -409,6 +413,15 @@ export function StoryController({ onExit, onReviewAllStats, slides, intro }: Sto
           </button>
         ) : null}
       </div>
+
+      {started && !moved ? (
+        <div aria-hidden="true" className="story__swipe-hint">
+          <svg viewBox="0 0 24 24">
+            <path d="M6 15l6-6 6 6" />
+          </svg>
+          Swipe up
+        </div>
+      ) : null}
 
       <div className="story__bottom">
         <div className="story__steps">

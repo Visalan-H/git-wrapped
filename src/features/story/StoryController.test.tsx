@@ -204,6 +204,16 @@ describe('StoryController', () => {
     expect(screen.getByText('Slide 2 of 2')).toBeInTheDocument();
   });
 
+  it('hints to swipe up until the story first moves', () => {
+    renderController();
+    expect(screen.getByText('Swipe up')).toBeInTheDocument();
+
+    drag(600, 300);
+    drag(300, 600);
+
+    expect(screen.queryByText('Swipe up')).not.toBeInTheDocument();
+  });
+
   it('lets an arrow key clear the start screen without also turning the page', () => {
     render(<StoryController intro={{ title: 'Your 2026 Git Wrapped', subtitle: '@ada' }} onExit={vi.fn()} slides={['a', 'b'].map(slide)} />);
 

@@ -78,6 +78,7 @@
 
 .plate,
 .glow-layer,
+.story__swipe-hint,
 .story__top,
 .story__bottom,
 .story__hint {
@@ -435,8 +436,6 @@
   letter-spacing: -0.035em;
   line-height: 0.92;
   color: var(--accent);
-  /* A soft halo, so the big type glows like the light behind it. */
-  text-shadow: 0 0 calc(9 * var(--u)) color-mix(in srgb, var(--accent) 55%, transparent);
 }
 
 .slide__headline-number {
@@ -472,6 +471,11 @@
 
 .rise__inner {
   display: block;
+}
+
+/* In the story each line moves on every frame of a swipe. Its own layer means the phone moves it, never redraws it. */
+.story .rise__inner {
+  will-change: transform;
 }
 
 /* Outside the story, where no swipe drives it, a line rises once on its own. */
@@ -1320,7 +1324,6 @@
   font-weight: 800;
   letter-spacing: -0.035em;
   line-height: 0.95;
-  text-shadow: 0 0 calc(9 * var(--u)) color-mix(in srgb, var(--accent) 55%, transparent);
 }
 
 .story__intro-subtitle {
@@ -1354,6 +1357,57 @@
 
 @media (prefers-reduced-motion: reduce) {
   .story__intro-cta {
+    animation: none;
+  }
+}
+
+/* Until the first move, a hint says how the story works: swipe up. */
+.story__swipe-hint {
+  position: absolute;
+  bottom: calc(var(--safe-bottom) + 5 * var(--u) + var(--bar) + 6 * var(--u));
+  left: 50%;
+  z-index: 3;
+  display: flex;
+  gap: calc(1.4 * var(--u));
+  align-items: center;
+  margin-left: calc(-15 * var(--u));
+  width: calc(30 * var(--u));
+  justify-content: center;
+  padding: calc(1.8 * var(--u)) 0;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.55);
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: max(var(--min-text), calc(3.2 * var(--u)));
+  font-weight: 600;
+  pointer-events: none;
+  animation: swipe-hint 1.8s var(--ease-out) infinite;
+}
+
+.story__swipe-hint svg {
+  width: calc(4.6 * var(--u));
+  height: calc(4.6 * var(--u));
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@keyframes swipe-hint {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: translateY(0);
+  }
+  45% {
+    opacity: 1;
+    transform: translateY(calc(-3 * var(--u)));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story__swipe-hint {
     animation: none;
   }
 }
