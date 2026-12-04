@@ -2,6 +2,7 @@ import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 
 import { productConfig } from '../../config/product';
+import { PageGlow } from './art/ContourGlow';
 
 export interface StoryErrorBoundaryProps {
   children: ReactNode;
@@ -28,6 +29,7 @@ export class StoryErrorBoundary extends Component<StoryErrorBoundaryProps, Story
 
     return (
       <main className="state state--error state--down">
+        <PageGlow seed="consistency" />
         <p className="state__brand">
           <span>{productConfig.name}</span>
           <span>{productConfig.reportingYear}</span>

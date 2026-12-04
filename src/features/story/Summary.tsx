@@ -1,6 +1,7 @@
 import type { WrappedResponseV1 } from '../../../shared/contracts';
 import { Button } from '../../components/ui/Button';
 import { describeActivityTime } from './activityTime';
+import { PageGlow } from './art/ContourGlow';
 import { describeSample, foldSlivers, formatCount, formatLongDate, formatShare, isFutureMonth } from './format';
 import { reportTitle } from './storyModel';
 
@@ -18,6 +19,7 @@ const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', '
 export function Summary({ data, onReturn }: SummaryProps) {
   return (
     <main className="summary">
+      <PageGlow seed="at-a-glance" />
       <Button onClick={onReturn} tone="secondary">
         Back to the story
       </Button>

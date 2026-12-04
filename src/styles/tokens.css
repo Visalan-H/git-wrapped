@@ -1,18 +1,20 @@
 :root {
-  /* The ink set. Every surface is one flat ground and one ink, like a two-colour print. */
-  --paper: #f3eee2;
-  --black: #141414;
-  --vermilion: #ff4b1f;
-  --vermilion-ink: #160b07;
-  --cobalt: #1b2a9c;
-  --forest: #0e3b2e;
-  --sun: #ffd84a;
-  --pink: #f2b8c6;
-  --burgundy: #5a0f2e;
+  /* The story's near-black grounds and glow accents, shared by every page around it. */
+  --night: #120f0d;
+  --night-violet: #0d0b1a;
+  --night-green: #0b110c;
+  --night-plum: #150b12;
+  --night-teal: #0a1116;
+  --coral: #ff8a6b;
+  --lilac: #b9a8ff;
+  --lime: #c8f53c;
+  --rose: #ff8fd0;
+  --aqua: #7fe6f2;
 
-  --ground: var(--paper);
-  --ink: var(--black);
-  --accent: var(--vermilion);
+  --ground: var(--night);
+  --accent: var(--coral);
+  --ink: color-mix(in srgb, var(--accent) 80%, #fff);
+  --muted: color-mix(in srgb, var(--accent) 85%, transparent);
 
   --font-display: 'Archivo Variable', 'Arial Narrow', 'Helvetica Neue', Arial, sans-serif;
   --font-voice: 'Instrument Serif', 'Iowan Old Style', Georgia, serif;

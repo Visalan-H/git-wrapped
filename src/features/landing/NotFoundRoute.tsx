@@ -1,10 +1,12 @@
 import { Link } from 'react-router-dom';
 
 import { productConfig } from '../../config/product';
+import { PageGlow } from '../story/art/ContourGlow';
 
 export function NotFoundRoute() {
   return (
     <main className="state state--error state--missing">
+      <PageGlow seed="finale" />
       <p className="state__brand">
         <span>{productConfig.name}</span>
         <span>{productConfig.reportingYear}</span>

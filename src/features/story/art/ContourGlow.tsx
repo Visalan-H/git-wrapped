@@ -16,3 +16,12 @@ export function ContourGlow({ seed }: { seed: string }) {
     </div>
   );
 }
+
+/** The same glow, pinned behind a whole page outside the story, such as the landing or an error page. */
+export function PageGlow({ seed }: { seed: string }) {
+  return (
+    <div aria-hidden="true" className="page-glow">
+      <ContourGlow seed={seed} />
+    </div>
+  );
+}

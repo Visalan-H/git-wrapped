@@ -6,6 +6,7 @@ import { fillYear } from '../../../shared/yearShape';
 import { Button } from '../../components/ui/Button';
 import { productConfig } from '../../config/product';
 import { Avatar } from './art/Avatar';
+import { PageGlow } from './art/ContourGlow';
 import { YearGrid } from './art/YearArt';
 
 export interface NoActivityStateProps {
@@ -19,6 +20,7 @@ export function NoActivityState({ data }: NoActivityStateProps) {
 
   return (
     <main className="state state--quiet">
+      <PageGlow seed="rhythm" />
       <p className="state__brand">
         <span>{productConfig.name}</span>
         <span>@{data.profile.login}</span>

@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { isGitHubUsername } from '../../../shared/contracts';
 import { productConfig } from '../../config/product';
 import { analytics } from '../../lib/analytics';
+import { PageGlow } from '../story/art/ContourGlow';
 import { StoryPreview } from '../story/StoryPreview';
 import { sampleReport } from './sampleReport';
 
@@ -43,6 +44,7 @@ export function Landing() {
 
   return (
     <main className="landing">
+      <PageGlow seed="opening" />
       <div className="landing__pitch">
         <p className="landing__brand">
           <span>{productConfig.name}</span>
