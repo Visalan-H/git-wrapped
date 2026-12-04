@@ -228,6 +228,15 @@ export function StoryController({
   const restart = useCallback(() => goTo(0), [goTo]);
 
   useEffect(() => () => glide.current?.stop(), []);
+
+  // The start button unmounts when tapped, so focus moves to the first slide instead of falling to the page.
+  const hadIntro = useRef(!started);
+  useEffect(() => {
+    if (started && hadIntro.current) {
+      hadIntro.current = false;
+      headingRef.current?.focus({ preventScroll: true });
+    }
+  }, [started]);
   useEffect(() => () => window.clearTimeout(exitTimer.current), []);
 
   const onIndexChangeRef = useRef(onIndexChange);
