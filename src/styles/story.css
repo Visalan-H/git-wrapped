@@ -1022,7 +1022,7 @@
   margin-top: calc(6 * var(--u));
 }
 
-/* 07 Projects: the repository that took the most commits, then the rest as a numbered list */
+/* 07 Projects: the repository that took the most commits, then the rest as a list */
 
 .slide__repo-list {
   display: flex;
@@ -1084,13 +1084,6 @@
 
 .projects__top + .projects__row {
   margin-top: calc(7 * var(--u));
-}
-
-.projects__rank {
-  color: var(--accent);
-  font-family: var(--font-display);
-  font-size: calc(4.6 * var(--u));
-  font-weight: 800;
 }
 
 .projects__row a {
