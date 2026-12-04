@@ -39,14 +39,6 @@ export function fillYear(calendar: readonly CalendarEntry[], year: number): Year
   return days;
 }
 
-/** Contribution totals per calendar week (Sunday start), 53 or 54 entries. */
-export function weeklyTotals(days: readonly YearDay[]): number[] {
-  const weeks = (days[days.length - 1]?.week ?? -1) + 1;
-  const totals = Array.from({ length: weeks }, () => 0);
-  for (const day of days) totals[day.week] += day.count;
-  return totals;
-}
-
 /** Contribution totals per weekday, index 0 is Sunday. */
 export function weekdayTotals(calendar: readonly CalendarEntry[]): number[] {
   const totals = Array.from({ length: 7 }, () => 0);

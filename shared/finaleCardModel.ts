@@ -1,11 +1,9 @@
 import type { WrappedResponseV1 } from './contracts.js';
-import { fillYear, languageColor, weeklyTotals } from './yearShape.js';
 import { productConfig } from '../src/config/product.js';
 
 export interface FinaleCardLanguage {
   name: string;
   percentage: number;
-  color: string;
 }
 
 export interface FinaleCardModel {
@@ -20,8 +18,6 @@ export interface FinaleCardModel {
   isYearToDate: boolean;
   archetypeDisplayName: string;
   badgeLabels: string[];
-  /** Contributions per calendar week. This is the artwork on the card. */
-  weeklyContributions: number[];
   longestStreakDays: number;
   languages: FinaleCardLanguage[];
   productName: string;
@@ -44,14 +40,9 @@ export function buildFinaleCardModel(data: WrappedResponseV1): FinaleCardModel {
     isYearToDate: data.reporting.isYearToDate,
     archetypeDisplayName: data.archetype.displayName,
     badgeLabels: data.badges.map((badge) => badge.label),
-    weeklyContributions: weeklyTotals(fillYear(data.calendar, data.reporting.year)),
     longestStreakDays: data.longestStreak.days,
     languages: data.languages.available
-      ? data.languages.values.map((language, index) => ({
-          name: language.name,
-          percentage: language.percentage,
-          color: languageColor(language.color, index),
-        }))
+      ? data.languages.values.map((language) => ({ name: language.name, percentage: language.percentage }))
       : [],
     productName: productConfig.name,
   };
