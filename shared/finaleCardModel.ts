@@ -17,7 +17,6 @@ export interface FinaleCardModel {
   year: number;
   isYearToDate: boolean;
   archetypeDisplayName: string;
-  badgeLabels: string[];
   longestStreakDays: number;
   languages: FinaleCardLanguage[];
   productName: string;
@@ -39,7 +38,6 @@ export function buildFinaleCardModel(data: WrappedResponseV1): FinaleCardModel {
     year: data.reporting.year,
     isYearToDate: data.reporting.isYearToDate,
     archetypeDisplayName: data.archetype.displayName,
-    badgeLabels: data.badges.map((badge) => badge.label),
     longestStreakDays: data.longestStreak.days,
     languages: data.languages.available
       ? data.languages.values.map((language) => ({ name: language.name, percentage: language.percentage }))

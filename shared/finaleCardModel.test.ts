@@ -16,14 +16,6 @@ describe('buildFinaleCardModel', () => {
     expect(buildFinaleCardModel(data).displayName).toBe('atlas-coder');
   });
 
-  it('carries at most the earned badge labels', () => {
-    const data = buildWrappedFixture({
-      badges: [{ id: 'ship-it', label: 'Ship It', evidence: ['12 merged pull requests'] }],
-    });
-
-    expect(buildFinaleCardModel(data).badgeLabels).toEqual(['Ship It']);
-  });
-
   it('carries the streak and language mix the card prints', () => {
     const model = buildFinaleCardModel(buildWrappedFixture());
 
