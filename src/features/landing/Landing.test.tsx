@@ -31,7 +31,7 @@ function renderLanding() {
 }
 
 describe('Landing', () => {
-  it('shows the public-data disclosure and submit control', () => {
+  it('shows the data disclosure and submit control', () => {
     renderLanding();
 
     expect(screen.getByText(/built from your github profile/i)).toBeInTheDocument();

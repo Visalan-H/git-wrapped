@@ -90,7 +90,7 @@ export function Landing() {
             </p>
           ) : null}
           <p className="landing__hint" id={hintId}>
-            {productConfig.publicDataDisclaimer} Anyone with the link can see your story.
+            {productConfig.dataDisclaimer} Anyone with the link can see your story.
           </p>
           <details className="landing__more">
             <summary>Count private work?</summary>

@@ -74,7 +74,7 @@ export function LoadingState({ username }: LoadingStateProps) {
         </ol>
       </div>
 
-      <p className="state__foot">{productConfig.publicDataDisclaimer}</p>
+      <p className="state__foot">{productConfig.dataDisclaimer}</p>
     </main>
   );
 }
