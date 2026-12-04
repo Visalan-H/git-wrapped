@@ -103,6 +103,12 @@ a {
   transform: scale(0.97);
 }
 
+/* The ring takes the page's ink, not the button's own text colour, which is dark on the white pill. */
+.button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
 .button:disabled {
   cursor: not-allowed;
   opacity: 0.5;
