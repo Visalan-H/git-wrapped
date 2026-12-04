@@ -18,6 +18,6 @@ describe('central product configuration', () => {
 
   it('defines provisional thresholds in one typed configuration object', () => {
     expect(thresholds.archetypes.weekendWarrior.minimumShare).toBe(0.35);
-    expect(thresholds.badges.polyglot.minimumLanguageShare).toBe(0.05);
+    expect(thresholds.archetypes.polyglot.minimumLanguageShare).toBe(0.05);
   });
 });

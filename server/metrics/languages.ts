@@ -137,7 +137,7 @@ export function calculateLanguageComposition(
     .sort((left, right) => right.bytes - left.bytes || compareText(left.name, right.name));
   const totalBytes = aggregated.reduce((sum, language) => sum + language.bytes, 0);
   const percentages = calculatePercentages(aggregated, totalBytes);
-  const polyglotMinimum = thresholds.badges.polyglot.minimumLanguageShare;
+  const polyglotMinimum = thresholds.archetypes.polyglot.minimumLanguageShare;
 
   return {
     values: aggregated.slice(0, maximumLanguages).map((language, index) => ({
@@ -148,7 +148,7 @@ export function calculateLanguageComposition(
     totalBytes,
     isPolyglot: totalBytes > 0 && aggregated.filter(
       (language) => language.bytes / totalBytes >= polyglotMinimum,
-    ).length >= thresholds.badges.polyglot.minimumQualifyingLanguages,
+    ).length >= thresholds.archetypes.polyglot.minimumQualifyingLanguages,
     repositorySample: {
       examined: sampledRepositories.length,
       totalPublic: options.totalPublicRepositories ?? sampledRepositories.length,
