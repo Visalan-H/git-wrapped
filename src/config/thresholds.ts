@@ -36,6 +36,10 @@ export const thresholds = {
     builder: {
       minimumCommitsOrPullRequests: 100,
     },
+    behindTheScenes: {
+      minimumTotalContributions: 100,
+      minimumPrivateShare: 0.5,
+    },
   },
   badges: {
     dailyDriver: {

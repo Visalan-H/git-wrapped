@@ -12,6 +12,7 @@ function input(overrides: Partial<PersonaSelectionInput> = {}): PersonaSelection
     pullRequestReviews: { available: true, count: 0 },
     repositoriesCreated: { available: true, count: 0 },
     languages: { available: true, values: [] },
+    contributions: { total: 0, private: 0 },
     ...overrides,
   };
 }
@@ -192,7 +193,8 @@ describe('persona selection', () => {
       { calendar: [] },
       { pullRequestReviews: { available: true, count: 0 } },
       { languages: { available: true, values: [] } },
-      { commits: { available: true, count: 0 } },
+      { commits: { available: true, count: 0 }, contributions: { total: 200, private: 150 } },
+      { contributions: { total: 200, private: 0 } },
     ];
     order.push(selectPersonas(current).archetype.id);
     for (const change of strip) {
@@ -207,8 +209,21 @@ describe('persona selection', () => {
       'reviewer',
       'polyglot',
       'the-builder',
+      'behind-the-scenes',
       'explorer',
     ]);
+  });
+
+  it('selects Behind the Scenes when at least half of enough contributions are private', () => {
+    const minimumTotal = thresholds.archetypes.behindTheScenes.minimumTotalContributions;
+    const select = (total: number, privateCount: number) => selectPersonas(input({
+      contributions: { total, private: privateCount },
+    })).archetype;
+    expect(select(minimumTotal, minimumTotal / 2).id).toBe('behind-the-scenes');
+    expect(select(minimumTotal, minimumTotal / 2 - 1).id).toBe('explorer');
+    expect(select(minimumTotal - 1, minimumTotal - 1).id).toBe('explorer');
+    expect(select(10, 20).id).toBe('explorer');
+    expect(select(1700, 1687).evidence[0]).toBe('1687 of 1700 contributions (99%) were private.');
   });
 
   it('drops a badge that repeats the archetype', () => {

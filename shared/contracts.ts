@@ -252,6 +252,7 @@ const archetypeSchema = z
       'reviewer',
       'polyglot',
       'the-builder',
+      'behind-the-scenes',
       'explorer',
     ]),
     displayName: z.string().min(1),
