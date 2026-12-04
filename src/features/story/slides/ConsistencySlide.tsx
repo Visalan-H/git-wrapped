@@ -56,8 +56,17 @@ export function ConsistencySlide({ data }: ConsistencySlideProps) {
       <div className="consistency__calendar">
         <YearGrid className="consistency__grid consistency__grid--tall" days={days} highlight={run} weeksPerBlock={27} />
         <YearGrid className="consistency__grid consistency__grid--wide" days={days} highlight={run} weeksPerBlock={54} />
-        <p className="label">
-          {activeDays} active day{activeDays === 1 ? '' : 's'} on the calendar
+        <p className="label consistency__legend">
+          {run === null ? null : (
+            <span className="consistency__key">
+              <span aria-hidden="true" className="consistency__swatch consistency__swatch--run" />
+              Longest streak
+            </span>
+          )}
+          <span className="consistency__key">
+            <span aria-hidden="true" className="consistency__swatch" />
+            {activeDays} active day{activeDays === 1 ? '' : 's'}
+          </span>
         </p>
       </div>
     </div>

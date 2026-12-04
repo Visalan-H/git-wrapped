@@ -1,19 +1,20 @@
+import { contourRings } from './contourRings.js';
 import type { FinaleCardModel } from './finaleCardModel.js';
-import { readableInk } from './yearShape.js';
 
 export const CARD_WIDTH = 1080;
 export const CARD_HEIGHT = 1350;
 
-const INK = '#141414';
-const PAPER = '#f3eee2';
-const VERMILION = '#ff4b1f';
+/** A warm near-black ground, the coral heat-map glow, and type that is either pale peach or near-black on the glow. */
+const GROUND = '#120f0d';
+const INK = '#ffd9c9';
+const DARK = '#1a0a08';
 const MARGIN = 64;
 const INNER = CARD_WIDTH - MARGIN * 2;
+const CENTRE = CARD_WIDTH / 2;
 
 /** Font stacks match the story. The fallbacks keep a standalone file legible. */
-const DISPLAY = "'Archivo Variable', Archivo, 'Arial Narrow', 'Helvetica Neue', Arial, sans-serif";
+const DISPLAY = "'Archivo Variable', Archivo, 'Helvetica Neue', Arial, sans-serif";
 const MONO = "'Martian Mono Variable', 'Martian Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace";
-const VOICE = "'Instrument Serif', 'Iowan Old Style', Georgia, 'Times New Roman', serif";
 
 /** Escapes text for safe interpolation into SVG/XML content and attributes. */
 export function escapeXml(value: string): string {
@@ -26,99 +27,113 @@ export function escapeXml(value: string): string {
 }
 
 /**
- * Display lines carry a textLength so they hold their measure in any font: a
+ * Display lines carry a textLength when they would run past `maxWidth`, so they hold their measure in any font: a
  * wider fallback face gets squeezed to the same width instead of overflowing.
  */
 function displayText(options: {
   text: string;
-  x: number;
   y: number;
   size: number;
   maxWidth: number;
   emPerChar: number;
-  fill?: string;
-  anchor?: 'start' | 'end';
+  fill: string;
+  weight?: number;
 }): string {
-  const { text, x, y, size, maxWidth, emPerChar, fill = INK, anchor = 'start' } = options;
+  const { text, y, size, maxWidth, emPerChar, fill, weight = 800 } = options;
   const natural = text.length * size * emPerChar;
-  const width = Math.round(Math.min(natural, maxWidth));
-  return `<text x="${x}" y="${y}" font-family="${DISPLAY}" font-size="${size}" font-weight="900" font-stretch="62%" style="font-stretch:62%" text-anchor="${anchor}" fill="${fill}" textLength="${width}" lengthAdjust="spacingAndGlyphs">${escapeXml(text)}</text>`;
+  const fit = natural > maxWidth ? ` textLength="${Math.round(maxWidth)}" lengthAdjust="spacingAndGlyphs"` : '';
+  return `<text x="${CENTRE}" y="${y}" font-family="${DISPLAY}" font-size="${size}" font-weight="${weight}" font-stretch="118%" style="font-stretch:118%" letter-spacing="${(-size * 0.04).toFixed(1)}" text-anchor="middle" fill="${fill}"${fit}>${escapeXml(text)}</text>`;
 }
 
-function mono(text: string, x: number, y: number, size: number, options: { fill?: string; anchor?: 'start' | 'end' } = {}): string {
-  const { fill = INK, anchor = 'start' } = options;
-  return `<text x="${x}" y="${y}" font-family="${MONO}" font-size="${size}" font-weight="500" letter-spacing="${(size * 0.06).toFixed(1)}" text-anchor="${anchor}" fill="${fill}">${escapeXml(text.toUpperCase())}</text>`;
+function mono(
+  text: string,
+  x: number,
+  y: number,
+  size: number,
+  options: { fill?: string; anchor?: 'start' | 'middle' | 'end'; maxWidth?: number } = {},
+): string {
+  const { fill = INK, anchor = 'start', maxWidth } = options;
+  const upper = text.toUpperCase();
+  // About 0.7em a character once the letter spacing is added.
+  const fit =
+    maxWidth && upper.length * size * 0.7 > maxWidth
+      ? ` textLength="${Math.round(maxWidth)}" lengthAdjust="spacingAndGlyphs"`
+      : '';
+  return `<text x="${x}" y="${y}" font-family="${MONO}" font-size="${size}" font-weight="500" letter-spacing="${(size * 0.08).toFixed(1)}" text-anchor="${anchor}" fill="${fill}"${fit}>${escapeXml(upper)}</text>`;
 }
 
-function avatarMarkup(model: FinaleCardModel, x: number, y: number, size: number): string {
+/** "Ada's", or "Ada Ships'" for a name that already ends in s. */
+function possessive(name: string): string {
+  return /s$/i.test(name) ? `${name}'` : `${name}'s`;
+}
+
+/**
+ * The coral heat-map glow, filling most of the card. Each band is filled, then edged with a wide faint stroke of its
+ * own colour, which softens the steps like a blur without an SVG filter that some renderers drop.
+ */
+function glowMarkup(): string {
+  const bands = contourRings('opening', 14)
+    .map((band) => `<path d="${band.d}" fill="${band.color}" stroke="${band.color}" stroke-width="10" stroke-opacity="0.5" />`)
+    .join('');
+  return `<g transform="translate(${CENTRE} 560) scale(4.6)">${bands}</g>`;
+}
+
+function avatarMarkup(model: FinaleCardModel, cx: number, cy: number, r: number): string {
   const initial = escapeXml(model.displayName.slice(0, 1).toUpperCase());
-  // The initial sits under the photo, so a missing or blocked image still leaves a finished tile.
-  const tile = `
-    <rect x="${x}" y="${y}" width="${size}" height="${size}" fill="${INK}" />
-    <text x="${x + size / 2}" y="${y + size / 2}" font-family="${DISPLAY}" font-size="${Math.round(size * 0.62)}" font-weight="900" font-stretch="62%" style="font-stretch:62%" text-anchor="middle" dominant-baseline="central" fill="${PAPER}">${initial}</text>`;
+  // The initial sits under the photo, so a missing or blocked image still leaves a finished disc.
+  const disc = `
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="#3a1d1a" />
+    <text x="${cx}" y="${cy}" font-family="${DISPLAY}" font-size="${Math.round(r * 1.1)}" font-weight="800" text-anchor="middle" dominant-baseline="central" fill="${INK}">${initial}</text>`;
 
-  if (!model.avatarUrl) return tile;
+  if (!model.avatarUrl) return disc;
 
-  return `${tile}
-    <image href="${escapeXml(model.avatarUrl)}" x="${x}" y="${y}" width="${size}" height="${size}" preserveAspectRatio="xMidYMid slice" filter="url(#card-ink)" />
-    <rect x="${x}" y="${y}" width="${size}" height="${size}" fill="none" stroke="${INK}" stroke-width="6" />`;
+  return `${disc}
+    <image href="${escapeXml(model.avatarUrl)}" x="${cx - r}" y="${cy - r}" width="${r * 2}" height="${r * 2}" preserveAspectRatio="xMidYMid slice" clip-path="url(#card-avatar)" />`;
 }
 
-const MONTH_INITIALS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
+/** The archetype, one word a line and at most three lines, set big and dark in the hot core of the glow. */
+function headlineMarkup(archetype: string): string {
+  const words = archetype.toUpperCase().split(/\s+/).filter(Boolean);
+  const lines = words.length > 3 ? [words.slice(0, -2).join(' '), ...words.slice(-2)] : words;
+  const size = lines.length > 2 ? 130 : 170;
+  const leading = size * 0.88;
+  const first = 600 - ((lines.length - 1) * leading) / 2;
 
-function yearMarkup(weeks: readonly number[], top: number, height: number): string {
-  const count = Math.max(1, weeks.length);
-  const pitch = INNER / count;
-  const barWidth = Math.max(2, Math.floor(pitch * 0.72));
-  const max = Math.max(1, ...weeks);
-  const baseline = top + height;
-
-  const bars = weeks
-    .map((total, index) => {
-      const barHeight = total === 0 ? 6 : Math.round(14 + Math.sqrt(total / max) * (height - 14));
-      const x = (MARGIN + index * pitch).toFixed(1);
-      return `<rect x="${x}" y="${baseline - barHeight}" width="${barWidth}" height="${barHeight}" fill="${total === 0 ? INK : VERMILION}" />`;
-    })
-    .join('');
-
-  const months = MONTH_INITIALS.map((initial, index) =>
-    mono(initial, Math.round(MARGIN + (index + 0.5) * (INNER / 12)), baseline + 38, 20),
-  ).join('');
-
-  return `${bars}
-    <rect x="${MARGIN}" y="${baseline}" width="${INNER}" height="6" fill="${INK}" />
-    ${months}`;
+  const kicker = displayText({
+    text: 'Your coding type',
+    y: Math.round(first - size * 1.3),
+    size: 40,
+    maxWidth: INNER,
+    emPerChar: 0.55,
+    fill: DARK,
+    weight: 600,
+  });
+  return (
+    kicker +
+    lines
+      .map((line, index) =>
+        displayText({ text: line, y: Math.round(first + index * leading), size, maxWidth: INNER - 40, emPerChar: 0.74, fill: DARK }),
+      )
+      .join('')
+  );
 }
 
-function tagsMarkup(labels: readonly string[], y: number): string {
-  let x = MARGIN;
-  return labels
-    .map((label) => {
-      const text = label.toUpperCase();
-      const width = Math.round(text.length * 17.5 + 44);
-      if (x + width > CARD_WIDTH - MARGIN) return '';
-      const tag = `<rect x="${x + 2}" y="${y + 2}" width="${width - 4}" height="52" fill="none" stroke="${INK}" stroke-width="4" />${mono(label, x + 22, y + 37, 22)}`;
-      x += width + 14;
-      return tag;
-    })
-    .join('');
-}
+/** Up to three figures under the glow, spread evenly. Missing ones are left out rather than shown as zero. */
+function statsMarkup(model: FinaleCardModel): string {
+  const top = model.languages[0];
+  const stats: [string, string][] = [
+    [model.headlineTotal.toLocaleString('en-US'), 'contributions'],
+    ...(model.longestStreakDays > 0 ? [[String(model.longestStreakDays), 'day streak'] as [string, string]] : []),
+    ...(top ? [[`${Math.round(top.percentage)}%`, top.name] as [string, string]] : []),
+  ];
+  const column = INNER / stats.length;
 
-function languageEdge(model: FinaleCardModel, y: number, height: number): string {
-  const total = model.languages.reduce((sum, language) => sum + language.percentage, 0);
-  if (total <= 0) return `<rect x="0" y="${y}" width="${CARD_WIDTH}" height="${height}" fill="${INK}" />`;
-
-  let x = 0;
-  return model.languages
-    .map((language, index) => {
-      const isLast = index === model.languages.length - 1;
-      const width = isLast ? CARD_WIDTH - x : Math.round((language.percentage / total) * CARD_WIDTH);
-      const band = `<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="${escapeXml(language.color)}" />`;
-      const label = `${language.name} ${Math.round(language.percentage)}%`;
-      const fits = width > label.length * 15 + 36;
-      const text = fits ? mono(label, x + 18, y + height / 2 + 7, 19, { fill: readableInk(language.color) }) : '';
-      x += width;
-      return band + text;
+  return stats
+    .map(([value, label], index) => {
+      const x = Math.round(MARGIN + column * index + column / 2);
+      const valueFit = value.length * 76 * 0.7 > column - 24 ? ` textLength="${Math.round(column - 24)}" lengthAdjust="spacingAndGlyphs"` : '';
+      return `<text x="${x}" y="1200" font-family="${DISPLAY}" font-size="76" font-weight="800" font-stretch="118%" style="font-stretch:118%" letter-spacing="-3" text-anchor="middle" fill="${INK}"${valueFit}>${escapeXml(value)}</text>
+    ${mono(label, x, 1244, 18, { anchor: 'middle', maxWidth: column - 24 })}`;
     })
     .join('');
 }
@@ -129,47 +144,26 @@ function languageEdge(model: FinaleCardModel, y: number, height: number): string
  * markup, and the card endpoint serves it as a file.
  */
 export function renderFinaleCardSvg(model: FinaleCardModel): string {
-  const total = model.headlineTotal.toLocaleString('en-US');
   const period = model.isYearToDate ? `${model.year} so far` : String(model.year);
-  const streak = model.longestStreakDays > 0 ? [`${model.longestStreakDays}-day streak`] : [];
-  const tags = [...streak, ...model.badgeLabels.slice(0, 2)];
-  const name = model.displayName.toUpperCase();
-  const totalLine =
+  const reach =
     model.privateContributions > 0
       ? `contributions in ${period}, ${model.privateContributions.toLocaleString('en-US')} private`
       : `public contributions in ${period}`;
-  // The serif runs about 0.42em per character; a long line is squeezed to fit instead of overflowing.
-  const totalLineFit =
-    totalLine.length * 56 * 0.42 > INNER ? ` textLength="${INNER}" lengthAdjust="spacingAndGlyphs"` : '';
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${CARD_WIDTH}" height="${CARD_HEIGHT}" viewBox="0 0 ${CARD_WIDTH} ${CARD_HEIGHT}" font-family="${DISPLAY}">
     <defs>
-      <filter id="card-ink" color-interpolation-filters="sRGB">
-        <feColorMatrix type="saturate" values="0" />
-        <feComponentTransfer><feFuncR type="linear" slope="1.15" intercept="-0.04" /><feFuncG type="linear" slope="1.15" intercept="-0.04" /><feFuncB type="linear" slope="1.15" intercept="-0.04" /></feComponentTransfer>
-      </filter>
+      <clipPath id="card-avatar"><circle cx="${MARGIN + 26}" cy="76" r="26" /></clipPath>
     </defs>
-    <rect width="${CARD_WIDTH}" height="${CARD_HEIGHT}" fill="${PAPER}" />
+    <rect width="${CARD_WIDTH}" height="${CARD_HEIGHT}" fill="${GROUND}" />
+    ${glowMarkup()}
 
-    ${mono(model.productName, MARGIN, 98, 26)}
-    ${mono(period, CARD_WIDTH - MARGIN, 98, 26, { anchor: 'end' })}
-    <rect x="${MARGIN}" y="124" width="${INNER}" height="6" fill="${INK}" />
+    ${avatarMarkup(model, MARGIN + 26, 76, 26)}
+    ${mono(`${possessive(model.displayName)} ${period}`, MARGIN + 70, 84, 24, { maxWidth: INNER - 70 - 260 })}
+    ${mono(model.productName, CARD_WIDTH - MARGIN, 84, 24, { anchor: 'end' })}
 
-    ${avatarMarkup(model, MARGIN, 166, 150)}
-    ${displayText({ text: name, x: MARGIN + 178, y: 262, size: 104, maxWidth: INNER - 178, emPerChar: 0.47 })}
-    ${mono(`@${model.login}`, MARGIN + 180, 306, 24)}
+    ${headlineMarkup(model.archetypeDisplayName)}
 
-    ${displayText({ text: total, x: MARGIN - 8, y: 688, size: 440, maxWidth: INNER + 8, emPerChar: 0.44 })}
-    <text x="${MARGIN}" y="852" font-family="${VOICE}" font-style="italic" font-size="56" fill="${INK}"${totalLineFit}>${escapeXml(totalLine)}</text>
-
-    ${yearMarkup(model.weeklyContributions, 888, 108)}
-
-    <rect x="${MARGIN}" y="1062" width="${INNER}" height="132" fill="${INK}" />
-    ${mono('Archetype', CARD_WIDTH - MARGIN - 24, 1100, 18, { fill: PAPER, anchor: 'end' })}
-    ${displayText({ text: model.archetypeDisplayName.toUpperCase(), x: MARGIN + 26, y: 1166, size: 104, maxWidth: INNER - 220, emPerChar: 0.47, fill: PAPER })}
-
-    ${tagsMarkup(tags, 1216)}
-
-    ${languageEdge(model, 1298, 52)}
+    ${statsMarkup(model)}
+    ${mono(`@${model.login} · ${reach}`, CENTRE, 1306, 18, { anchor: 'middle', maxWidth: INNER })}
   </svg>`;
 }

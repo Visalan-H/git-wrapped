@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 
 import type { WrappedResponseV1 } from '../../../shared/contracts';
+import { ContourGlow } from './art/ContourGlow';
 import { usePrefersReducedMotion } from './art/motion';
 import { buildStorySlides } from './storyModel';
+import { themeStyle } from './storyTheme';
 
 export interface StoryPreviewProps {
   data: WrappedResponseV1;
@@ -28,22 +30,12 @@ export function StoryPreview({ data, intervalMs = 3400 }: StoryPreviewProps) {
   const current = slides[index];
 
   return (
-    <div aria-hidden="true" className="story-preview stage stage--mini" data-slide={current.id} inert>
-      <div className="plate plate--enter-next" data-slide={current.id} key={current.id}>
-        <p className="story__heading">
-          <span className="story__heading-number">{String(index + 1).padStart(2, '0')}</span>
-          {current.heading}
-        </p>
+    <div aria-hidden="true" className="story-preview stage stage--mini" data-slide={current.id} inert style={themeStyle(current.id)}>
+      <div className="plate plate--current" data-slide={current.id} key={current.id}>
+        <ContourGlow seed={current.id} />
+        <p className="story__heading">{current.heading}</p>
         {current.render()}
       </div>
-      <ol className="story__segments">
-        {slides.map((slide, slideIndex) => (
-          <li
-            className={slideIndex <= index ? 'story__segment story__segment--done' : 'story__segment'}
-            key={slide.id}
-          />
-        ))}
-      </ol>
     </div>
   );
 }

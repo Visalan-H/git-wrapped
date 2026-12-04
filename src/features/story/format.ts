@@ -36,3 +36,10 @@ export function isFutureMonth(reporting: WrappedResponseV1['reporting'], month: 
   if (!reporting.isYearToDate) return false;
   return month > new Date(reporting.to).getUTCMonth() + 1;
 }
+
+/** Which public repositories the language mix comes from, said plainly. */
+export function describeSample(examined: number, totalPublic: number): string {
+  return examined >= totalPublic
+    ? `Based on all ${totalPublic} of your public, non-fork repos.`
+    : `Based on ${examined} of your ${totalPublic} public, non-fork repos.`;
+}
