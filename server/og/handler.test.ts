@@ -11,7 +11,7 @@ import { EndpointRateLimiter, InMemoryRateLimitStore } from '../infrastructure/r
 import { createCachedWrappedGenerator, type WrappedGenerator } from '../wrapped/cachedGenerator.js';
 import { WrappedServiceError } from '../wrapped/errors.js';
 import { createOgImageHandler, createSharePageHandler } from './handler.js';
-import { ogDisplayName } from './renderOg.js';
+import { headlineLines, ogDisplayName } from './renderOg.js';
 
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47]);
 const login = typicalActiveUserFixture.profile.login;
@@ -140,5 +140,14 @@ describe('ogDisplayName', () => {
     expect(ogDisplayName({ displayName: 'José Müller', login: 'jose' })).toBe('José Müller');
     expect(ogDisplayName({ displayName: '山田太郎', login: 'yamada' })).toBe('yamada');
     expect(ogDisplayName({ displayName: 'Ana 🚀', login: 'ana' })).toBe('ana');
+  });
+});
+
+describe('headlineLines', () => {
+  it('keeps a short headline on one line and splits a long one where the halves are closest', () => {
+    expect(headlineLines('The Builder')).toEqual(['THE BUILDER']);
+    expect(headlineLines('Open-Source Contributor')).toEqual(['OPEN-SOURCE', 'CONTRIBUTOR']);
+    expect(headlineLines('Behind the Scenes')).toEqual(['BEHIND', 'THE SCENES']);
+    expect(headlineLines('Sprinter')).toEqual(['SPRINTER']);
   });
 });

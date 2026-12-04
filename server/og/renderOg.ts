@@ -4,22 +4,22 @@ import { Resvg } from '@resvg/resvg-js';
 import satori, { type Font } from 'satori';
 
 import { REPORTING_YEAR } from '../../shared/constants.js';
+import { contourRings } from '../../shared/contourRings.js';
 import type { FinaleCardModel } from '../../shared/finaleCardModel.js';
 
 export const OG_WIDTH = 1200;
 export const OG_HEIGHT = 630;
 
-const INK = '#141414';
-const PAPER = '#f3eee2';
-const VERMILION = '#ff4b1f';
-const PAD_X = 64;
-const PAD_TOP = 52;
-const PAD_BOTTOM = 48;
-const BARS_HEIGHT = 120;
+/** The share card's palette: a warm near-black ground, pale peach type, and near-black type on the glow's core. */
+const GROUND = '#120f0d';
+const INK = '#ffd9c9';
+const DARK = '#1a0a08';
+const PAD_X = 56;
+const PAD_Y = 44;
 
 /**
  * Satori reads woff, not woff2, and cannot do variable fonts, so static
- * cuts of the story's three faces live beside this file. Each URL is spelled
+ * cuts of the story's faces live beside this file. Each URL is spelled
  * out so Vercel's file tracer bundles it.
  */
 let fonts: Font[] | undefined;
@@ -27,7 +27,6 @@ function loadFonts(): Font[] {
   fonts ??= [
     { name: 'Archivo', weight: 900, style: 'normal', data: readFileSync(new URL('./fonts/archivo-latin-900-normal.woff', import.meta.url)) },
     { name: 'Martian Mono', weight: 500, style: 'normal', data: readFileSync(new URL('./fonts/martian-mono-latin-500-normal.woff', import.meta.url)) },
-    { name: 'Instrument Serif', weight: 400, style: 'italic', data: readFileSync(new URL('./fonts/instrument-serif-latin-400-italic.woff', import.meta.url)) },
   ];
   return fonts;
 }
@@ -45,36 +44,14 @@ function h(type: string, style: Record<string, unknown>, ...children: Child[]): 
 }
 
 const mono = (text: string, size: number, color = INK) =>
-  h('div', { fontFamily: 'Martian Mono', fontSize: size, letterSpacing: size * 0.06, color }, text.toUpperCase());
+  h('div', { display: 'flex', fontFamily: 'Martian Mono', fontSize: size, letterSpacing: size * 0.08, color }, text.toUpperCase());
 
-/** The year as weekly bars, drawn the same way as the share card. */
-function yearBars(weeks: readonly number[]): OgNode {
-  const max = Math.max(1, ...weeks);
-  return h(
-    'div',
-    { display: 'flex', flexDirection: 'column', width: '100%' },
-    h(
-      'div',
-      { display: 'flex', alignItems: 'flex-end', height: BARS_HEIGHT, gap: 5 },
-      ...weeks.map((total) =>
-        h('div', {
-          flexGrow: 1,
-          height: total === 0 ? 5 : Math.round(12 + Math.sqrt(total / max) * (BARS_HEIGHT - 12)),
-          backgroundColor: total === 0 ? INK : VERMILION,
-        }),
-      ),
-    ),
-    h('div', { height: 6, backgroundColor: INK }),
-  );
-}
-
-function header(right: string): OgNode {
-  return h(
-    'div',
-    { display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
-    mono(`Git Wrapped · ${REPORTING_YEAR}`, 22, VERMILION),
-    mono(right, 22),
-  );
+/** The coral heat-map glow of the opening slide and the share card, stretched across the whole image. */
+function glowMarkup(): string {
+  const bands = contourRings('opening', 14)
+    .map((band) => `<path d="${band.d}" fill="${band.color}" stroke="${band.color}" stroke-width="10" stroke-opacity="0.5"/>`)
+    .join('');
+  return `<rect width="${OG_WIDTH}" height="${OG_HEIGHT}" fill="${GROUND}"/><g transform="translate(${OG_WIDTH / 2} ${OG_HEIGHT / 2 - 10}) scale(4.4 3)">${bands}</g>`;
 }
 
 function frame(...children: Child[]): OgNode {
@@ -82,13 +59,13 @@ function frame(...children: Child[]): OgNode {
   // dimensions instead of the outer box getting padding.
   return h(
     'div',
-    { width: OG_WIDTH, height: OG_HEIGHT, display: 'flex', backgroundColor: PAPER, color: INK },
+    { width: OG_WIDTH, height: OG_HEIGHT, display: 'flex' },
     h(
       'div',
       {
         width: OG_WIDTH - PAD_X * 2,
-        height: OG_HEIGHT - PAD_TOP - PAD_BOTTOM,
-        marginTop: PAD_TOP,
+        height: OG_HEIGHT - PAD_Y * 2,
+        marginTop: PAD_Y,
         marginLeft: PAD_X,
         display: 'flex',
         flexDirection: 'column',
@@ -99,17 +76,67 @@ function frame(...children: Child[]): OgNode {
   );
 }
 
+/** Satori draws the type on a clear ground. The glow goes in underneath it before the PNG render. */
 async function toPng(node: OgNode): Promise<Buffer> {
-  const svg = await satori(node as unknown as Parameters<typeof satori>[0], {
+  const type = await satori(node as unknown as Parameters<typeof satori>[0], {
     width: OG_WIDTH,
     height: OG_HEIGHT,
     fonts: loadFonts(),
   });
+  const svg = type.replace(/^<svg[^>]*>/, (open) => `${open}${glowMarkup()}`);
   return new Resvg(svg, { fitTo: { mode: 'width', value: OG_WIDTH } }).render().asPng();
 }
 
 function truncate(text: string, max: number): string {
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
+}
+
+/** Splits a headline into at most two lines of near-equal length, at a space. */
+export function headlineLines(text: string): string[] {
+  const words = text.toUpperCase().split(/\s+/).filter(Boolean);
+  if (words.length < 2 || words.join(' ').length <= 12) return [words.join(' ')];
+  let best = 1;
+  for (let split = 1; split < words.length; split += 1) {
+    const gap = (cut: number) => Math.abs(words.slice(0, cut).join(' ').length - words.slice(cut).join(' ').length);
+    if (gap(split) < gap(best)) best = split;
+  }
+  return [words.slice(0, best).join(' '), words.slice(best).join(' ')];
+}
+
+/** The headline, big and dark in the glow's core, sized so its longest line fits the width. */
+function headline(kicker: string, text: string): OgNode {
+  const lines = headlineLines(text);
+  const longest = Math.max(...lines.map((line) => line.length));
+  // Archivo Black capitals run about 0.72em wide.
+  const size = Math.min(lines.length > 1 ? 120 : 150, Math.floor((OG_WIDTH - PAD_X * 2 - 40) / (longest * 0.72)));
+  return h(
+    'div',
+    { display: 'flex', flexDirection: 'column', alignItems: 'center' },
+    mono(kicker, 22, DARK),
+    ...lines.map((line, index) =>
+      h(
+        'div',
+        { display: 'flex', fontFamily: 'Archivo', fontSize: size, lineHeight: 0.92, letterSpacing: -size * 0.01, color: DARK, marginTop: index === 0 ? 14 : 0 },
+        line,
+      ),
+    ),
+  );
+}
+
+/** Up to three figures along the bottom. Missing ones are left out rather than shown as zero. */
+function stats(entries: readonly [string, string][]): OgNode {
+  return h(
+    'div',
+    { display: 'flex', justifyContent: 'space-around' },
+    ...entries.map(([value, label]) =>
+      h(
+        'div',
+        { display: 'flex', flexDirection: 'column', alignItems: 'center' },
+        h('div', { display: 'flex', fontFamily: 'Archivo', fontSize: 56, lineHeight: 1, letterSpacing: -2, color: INK }, value),
+        h('div', { display: 'flex', marginTop: 8 }, mono(truncate(label, 18), 16)),
+      ),
+    ),
+  );
 }
 
 /** The bundled fonts cover Latin only. Other scripts and emoji would render as blank boxes. */
@@ -125,7 +152,7 @@ export function ogDisplayName(model: Pick<FinaleCardModel, 'displayName' | 'logi
  * so a slow GitHub avatar host can never fail the render.
  */
 export function renderUserOgPng(model: FinaleCardModel, avatarDataUri: string | null): Promise<Buffer> {
-  const avatarSize = 176;
+  const avatarSize = 52;
   const name = ogDisplayName(model);
   const avatar: OgNode = avatarDataUri
     ? {
@@ -134,7 +161,7 @@ export function renderUserOgPng(model: FinaleCardModel, avatarDataUri: string | 
           src: avatarDataUri,
           width: avatarSize,
           height: avatarSize,
-          style: { flexShrink: 0, width: avatarSize, height: avatarSize, border: `6px solid ${INK}`, objectFit: 'cover' },
+          style: { flexShrink: 0, width: avatarSize, height: avatarSize, borderRadius: avatarSize / 2, objectFit: 'cover' },
         },
       }
     : h(
@@ -143,72 +170,47 @@ export function renderUserOgPng(model: FinaleCardModel, avatarDataUri: string | 
           flexShrink: 0,
           width: avatarSize,
           height: avatarSize,
+          borderRadius: avatarSize / 2,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: INK,
-          color: PAPER,
+          backgroundColor: '#3a1d1a',
+          color: INK,
           fontFamily: 'Archivo',
-          fontSize: 110,
+          fontSize: 28,
         },
         name.slice(0, 1).toUpperCase(),
       );
 
-  const streak = model.longestStreakDays > 0 ? ` · ${model.longestStreakDays}-day streak` : '';
+  const period = model.isYearToDate ? `${model.year} so far` : String(model.year);
+  const top = model.languages[0];
+  const figures: [string, string][] = [
+    [model.headlineTotal.toLocaleString('en-US'), model.headlineTotal === 1 ? 'contribution' : 'contributions'],
+    ...(model.longestStreakDays > 0 ? [[String(model.longestStreakDays), 'day streak'] as [string, string]] : []),
+    ...(top ? [[`${Math.round(top.percentage)}%`, top.name] as [string, string]] : []),
+  ];
 
   return toPng(
     frame(
-      header(`@${model.login}`),
       h(
         'div',
-        { display: 'flex', alignItems: 'center', gap: 44 },
-        avatar,
-        h(
-          'div',
-          { display: 'flex', flexDirection: 'column' },
-          h('div', { fontFamily: 'Archivo', fontSize: 40, lineHeight: 1 }, truncate(name, 30)),
-          h(
-            'div',
-            { fontFamily: 'Archivo', fontSize: 132, lineHeight: 1, marginTop: 6, color: VERMILION },
-            model.headlineTotal.toLocaleString('en-US'),
-          ),
-          mono(model.headlineTotal === 1 ? 'contribution' : 'contributions', 22),
-          h(
-            'div',
-            { fontFamily: 'Instrument Serif', fontStyle: 'italic', fontSize: 44, marginTop: 10 },
-            truncate(`${model.archetypeDisplayName}${streak}`, 46),
-          ),
-        ),
+        { display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
+        h('div', { display: 'flex', alignItems: 'center', gap: 18 }, avatar, mono(truncate(`${name} · ${period}`, 34), 20)),
+        mono(model.productName, 20),
       ),
-      yearBars(model.weeklyContributions),
+      headline('Coding type', model.archetypeDisplayName),
+      stats(figures),
     ),
   );
-}
-
-/** A made-up but plausible year for the site-wide preview. Deterministic, so the PNG is stable. */
-function sampleYear(): number[] {
-  return Array.from({ length: 52 }, (_, week) => {
-    const wave = Math.sin(week / 4.2) * 0.5 + Math.sin(week / 1.7) * 0.3 + 0.9;
-    return week % 11 === 6 ? 0 : Math.max(0, Math.round(wave * 20));
-  });
 }
 
 /** The preview for every page that is not one user's story. */
 export function renderSiteOgPng(): Promise<Buffer> {
   return toPng(
     frame(
-      header('Your year in code'),
-      h(
-        'div',
-        { display: 'flex', flexDirection: 'column' },
-        h('div', { fontFamily: 'Archivo', fontSize: 150, lineHeight: 0.95 }, 'Git Wrapped'),
-        h(
-          'div',
-          { fontFamily: 'Instrument Serif', fontStyle: 'italic', fontSize: 64, color: VERMILION, marginTop: 8 },
-          `your ${REPORTING_YEAR} on GitHub, as a story`,
-        ),
-      ),
-      yearBars(sampleYear()),
+      h('div', { display: 'flex', justifyContent: 'space-between' }, mono('Git Wrapped', 20), mono(String(REPORTING_YEAR), 20)),
+      headline(`Your ${REPORTING_YEAR} on GitHub`, 'Git Wrapped'),
+      h('div', { display: 'flex', justifyContent: 'center' }, mono('Type a username. Get the story.', 20)),
     ),
   );
 }
