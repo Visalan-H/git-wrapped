@@ -12,7 +12,7 @@ describe('FinaleSlide', () => {
     expect(screen.getByText('Your coding type: The Builder')).toBeInTheDocument();
     expect(screen.getByText(/^500 public contributions/)).toBeInTheDocument();
     expect(screen.getByText('2-day longest streak')).toBeInTheDocument();
-    expect(screen.getByText('75% TypeScript')).toBeInTheDocument();
+    expect(screen.getByText('Top language: TypeScript, 75%')).toBeInTheDocument();
   });
 
   it('reads out no badges, because the poster shows none', () => {
