@@ -18,7 +18,7 @@ const PALETTE_FOR: Record<string, keyof typeof HEAT> = {
   rhythm: 'cyan',
   'code-dna': 'coral',
   projects: 'lime',
-  finale: 'lilac',
+  finale: 'coral',
 };
 
 const POINTS = 56;

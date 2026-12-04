@@ -1158,7 +1158,7 @@
   aspect-ratio: 4 / 5;
   overflow: hidden;
   border-radius: 3cqmin;
-  background: #0d0b1a;
+  background: #120f0d;
   box-shadow: 0 3cqmin 10cqmin rgb(0 0 0 / 0.55), 0 0 0 1px rgb(255 255 255 / 0.12);
   transform: rotate(-3deg);
   animation: sheet-drop 900ms var(--ease-settle) backwards 250ms;
@@ -1320,8 +1320,8 @@
 
 /* The first screen: one tap starts the story and, on phones, the music. */
 .story__intro {
-  --ground: #0d0b1a;
-  --accent: #b9a8ff;
+  --ground: #120f0d;
+  --accent: #ff8a6b;
   --u: min(1cqw, 0.48cqh);
 
   position: absolute;

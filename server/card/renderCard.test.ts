@@ -12,13 +12,24 @@ describe('renderFinaleCardSvg', () => {
     expect(svg.trim().endsWith('</svg>')).toBe(true);
   });
 
-  it('includes the headline total and archetype as text content', () => {
+  it('sets the archetype as the headline, one word a line, with the figures beneath', () => {
     const svg = renderFinaleCardSvg(buildFinaleCardModel(buildWrappedFixture()));
 
+    expect(svg).toContain('>THE<');
+    expect(svg).toContain('>BUILDER<');
     expect(svg).toContain('>42<');
-    expect(svg).toContain('THE BUILDER');
-    expect(svg).toContain('Atlas Coder');
-    expect(svg).toContain('public contributions in 2026');
+    expect(svg).toContain('>2<');
+    expect(svg).toContain('DAY STREAK');
+    expect(svg).toContain('>75%<');
+    expect(svg).toContain('>TYPESCRIPT<');
+    expect(svg).toContain('ATLAS CODER&apos;S 2026');
+    expect(svg).toContain('PUBLIC CONTRIBUTIONS IN 2026');
+  });
+
+  it('writes the possessive of a name ending in s without a second s', () => {
+    const model = { ...buildFinaleCardModel(buildWrappedFixture()), displayName: 'Ada Ships' };
+
+    expect(renderFinaleCardSvg(model)).toContain('ADA SHIPS&apos; 2026');
   });
 
   it('shows an initials fallback instead of an <image> when the avatar URL is empty', () => {
@@ -29,49 +40,50 @@ describe('renderFinaleCardSvg', () => {
     expect(svg).toContain('>A<');
   });
 
-  it('renders with zero badges and with two badges', () => {
-    const base = buildFinaleCardModel(buildWrappedFixture({ badges: [] }));
-    expect(renderFinaleCardSvg(base)).not.toContain('SHIP IT');
-
-    const withBadges = renderFinaleCardSvg({ ...base, badgeLabels: ['Ship It', 'Polyglot'] });
-    expect(withBadges).toContain('SHIP IT');
-    expect(withBadges).toContain('POLYGLOT');
-  });
-
-  it('draws the year as one bar per calendar week', () => {
-    const model = buildFinaleCardModel(buildWrappedFixture());
+  it('leaves out a missing streak and a missing language instead of showing zero', () => {
+    const model = { ...buildFinaleCardModel(buildWrappedFixture()), longestStreakDays: 0, languages: [] };
     const svg = renderFinaleCardSvg(model);
 
-    expect(model.weeklyContributions.length).toBeGreaterThanOrEqual(53);
-    expect(svg.match(/fill="#8f7dff"/g)).toHaveLength(model.weeklyContributions.filter((week) => week > 0).length);
+    expect(svg).not.toContain('DAY STREAK');
+    expect(svg).not.toContain('%<');
+    expect(svg).toContain('>42<');
   });
 
-  it('pins display lines to a measure so a fallback font cannot overflow the card', () => {
-    const model = { ...buildFinaleCardModel(buildWrappedFixture()), headlineTotal: 1_234_567, displayName: 'A'.repeat(39) };
+  it('keeps a long archetype to three lines', () => {
+    const model = { ...buildFinaleCardModel(buildWrappedFixture()), archetypeDisplayName: 'One Two Three Four Five' };
+    const svg = renderFinaleCardSvg(model);
+
+    expect(svg).toContain('>ONE TWO THREE<');
+    expect(svg).toContain('>FOUR<');
+    expect(svg).toContain('>FIVE<');
+  });
+
+  it('pins long lines to a measure so a fallback font cannot overflow the card', () => {
+    const model = {
+      ...buildFinaleCardModel(buildWrappedFixture()),
+      headlineTotal: 1_234_567,
+      displayName: 'A'.repeat(39),
+      archetypeDisplayName: 'Open-Source Contributor',
+    };
     const lengths = [...renderFinaleCardSvg(model).matchAll(/textLength="(\d+)"/g)].map((match) => Number(match[1]));
 
     expect(lengths.length).toBeGreaterThanOrEqual(3);
-    expect(Math.max(...lengths)).toBeLessThanOrEqual(1080 - 64 * 2 + 8);
-  });
-
-  it('prints the language mix along the bottom edge and survives an account with none', () => {
-    const model = buildFinaleCardModel(buildWrappedFixture());
-    expect(renderFinaleCardSvg(model)).toContain('TYPESCRIPT 75%');
-    expect(renderFinaleCardSvg({ ...model, languages: [] })).toContain('</svg>');
+    expect(Math.max(...lengths)).toBeLessThanOrEqual(1080 - 64 * 2);
   });
 
   it('labels a year in progress as so far', () => {
     const model = { ...buildFinaleCardModel(buildWrappedFixture()), isYearToDate: true };
-    expect(renderFinaleCardSvg(model)).toContain('public contributions in 2026 so far');
+    expect(renderFinaleCardSvg(model)).toContain('PUBLIC CONTRIBUTIONS IN 2026 SO FAR');
   });
 
   it('escapes untrusted text so it cannot break out of the SVG markup', () => {
     const model = {
       ...buildFinaleCardModel(buildWrappedFixture()),
       displayName: '<script>alert(1)</script>',
+      archetypeDisplayName: '<b>x</b>',
     };
 
-    expect(renderFinaleCardSvg(model)).not.toContain('<script>');
+    expect(renderFinaleCardSvg(model)).not.toMatch(/<script|<b>/i);
   });
 
   it('names the private share instead of calling every contribution public', () => {
@@ -79,7 +91,7 @@ describe('renderFinaleCardSvg', () => {
     const data = buildWrappedFixture({ totals: { ...fixture.totals, contributions: 2093, privateContributions: 1256 } });
     const svg = renderFinaleCardSvg(buildFinaleCardModel(data));
 
-    expect(svg).toContain('contributions in 2026, 1,256 private');
-    expect(svg).not.toContain('public contributions');
+    expect(svg).toContain('CONTRIBUTIONS IN 2026, 1,256 PRIVATE');
+    expect(svg).not.toContain('PUBLIC CONTRIBUTIONS');
   });
 });

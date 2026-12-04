@@ -14,7 +14,7 @@ const THEMES: Record<string, SlideTheme> = {
   rhythm: { ground: '#0a1116', accent: '#7fe6f2' },
   'code-dna': { ground: '#140d0a', accent: '#ff8a6b' },
   projects: { ground: '#0d0b1a', accent: '#c8f53c' },
-  finale: { ground: '#0d0b1a', accent: '#b9a8ff' },
+  finale: { ground: '#120f0d', accent: '#ff8a6b' },
 };
 
 const FALLBACK: SlideTheme = THEMES.opening;
