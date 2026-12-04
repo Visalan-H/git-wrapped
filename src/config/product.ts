@@ -9,8 +9,8 @@ export const productConfig = {
     import.meta.env?.VITE_PUBLIC_BASE_URL,
     typeof window === 'undefined' ? undefined : window.location.origin,
   ),
-  publicDataDisclaimer:
-    'Public GitHub data only. Private repository names never appear.',
+  dataDisclaimer:
+    'Built from your GitHub profile. Private repository names never appear.',
   socialCard: {
     width: 1080,
     height: 1350,

@@ -20,7 +20,7 @@ export function Summary({ data, onReturn }: SummaryProps) {
   return (
     <main className="summary">
       <PageGlow seed="at-a-glance" />
-      <Button onClick={onReturn} tone="secondary">
+      <Button onClick={onReturn} tone="primary">
         Back to the story
       </Button>
 

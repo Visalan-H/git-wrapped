@@ -219,6 +219,7 @@ describe('StoryController', () => {
     expect(screen.getByText('Slide 1 of 2')).toBeInTheDocument();
 
     fireEvent.click(start);
+    expect(document.activeElement?.tagName).toBe('H2');
     fireEvent.click(screen.getByRole('button', { name: 'Next slide' }));
     expect(screen.getByText('Slide 2 of 2')).toBeInTheDocument();
   });

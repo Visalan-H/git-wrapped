@@ -31,10 +31,10 @@ function renderLanding() {
 }
 
 describe('Landing', () => {
-  it('shows the public-data disclosure and submit control', () => {
+  it('shows the data disclosure and submit control', () => {
     renderLanding();
 
-    expect(screen.getByText(/public github data only/i)).toBeInTheDocument();
+    expect(screen.getByText(/built from your github profile/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /generate my wrapped/i })).toBeInTheDocument();
   });
 

@@ -39,7 +39,7 @@ export function FinaleSlide({ data, shareActions }: FinaleSlideProps) {
         {model.longestStreakDays > 0 ? <p>{model.longestStreakDays}-day longest streak</p> : null}
         {topLanguage ? (
           <p>
-            {Math.round(topLanguage.percentage)}% {topLanguage.name}
+            Top language: {topLanguage.name}, {Math.round(topLanguage.percentage)}%
           </p>
         ) : null}
       </div>
