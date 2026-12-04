@@ -144,7 +144,7 @@ function selectArchetype(input: PersonaSelectionInput): PersonaArchetype {
     return {
       id: 'weekend-warrior',
       displayName: 'Weekend Warrior',
-      explanation: 'A large share of your public contributions landed on weekends.',
+      explanation: 'A large share of your contributions landed on weekends.',
       evidence: [`${weekend.weekend} of ${weekend.total} calendar contributions (${formatPercent(weekend.share)}) were on Saturday or Sunday.`],
     };
   }
@@ -153,7 +153,7 @@ function selectArchetype(input: PersonaSelectionInput): PersonaArchetype {
     return {
       id: 'consistency-champion',
       displayName: 'Consistency Champion',
-      explanation: 'You kept a sustained public contribution streak.',
+      explanation: 'You kept a sustained contribution streak.',
       evidence: [`Your longest contribution streak was ${input.longestStreak.days} days.`],
     };
   }
@@ -181,7 +181,7 @@ function selectArchetype(input: PersonaSelectionInput): PersonaArchetype {
     return {
       id: 'sprinter',
       displayName: 'Sprinter',
-      explanation: 'You did much of your public work in one big burst.',
+      explanation: 'You did much of your work in one big burst.',
       evidence: [`${sprint.inMonth} of ${sprint.total} calendar contributions (${formatPercent(sprint.share)}) landed in ${monthName(sprint.month)}.`],
     };
   }
@@ -247,8 +247,8 @@ function selectArchetype(input: PersonaSelectionInput): PersonaArchetype {
   return {
     id: 'explorer',
     displayName: 'The Explorer',
-    explanation: 'A lighter public year, with room to grow.',
-    evidence: ['No strong public activity pattern stood out in this report.'],
+    explanation: 'Your year did not settle into one pattern.',
+    evidence: ['No single activity pattern stood out in this report.'],
   };
 }
 

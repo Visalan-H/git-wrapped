@@ -130,7 +130,7 @@ export function ShareActions({ cardUrl, login, publicUrl }: ShareActionsProps) {
       {status ? (
         <StatusMessage tone={status.tone}>{status.message}</StatusMessage>
       ) : (
-        <p className="share__note">Anyone with this link can see this page. It shows only public GitHub data.</p>
+        <p className="share__note">Anyone with this link can see this page. It never shows private repository names.</p>
       )}
     </div>
   );

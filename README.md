@@ -62,12 +62,12 @@ Migrations are committed under `server/infrastructure/db/migrations` and cover `
 - **Analytics:** an allowlisted event interface (`src/lib/analytics.ts`) wired to real call sites, with Vercel Analytics as the provider.
 - **License:** MIT.
 - **Reporting period:** 2026-01-01T00:00:00.000Z through the current UTC time before year end, or 2026-12-31T23:59:59.000Z afterwards. Pre-year-end copy says "2026 so far". Note: the cache key is based on this fixed window, not "today's date". Re-checking a username the next day does not force a refresh; only the TTL does.
-- **Archetypes and badges:** initial thresholds remain provisional, to be calibrated during beta. The default archetype is The Builder. There are no time-of-day archetypes: GitHub reports event times in UTC with no author offset.
+- **Archetypes and badges:** initial thresholds remain provisional, to be calibrated during beta. The default archetype is The Explorer. There are no time-of-day archetypes: GitHub reports event times in UTC with no author offset.
 - **Brand:** `Git Wrapped` is a working name until brand handoff. The canonical URL comes from `VITE_PUBLIC_BASE_URL` (`src/config/product.ts`).
 - **Link previews:** `index.html` carries the site title, description, Open Graph and Twitter tags. `/wrapped/:username` is a client-rendered route, so its previews show the same generic card.
 - **CI:** `.github/workflows/ci.yml` runs `npm run check` and the Playwright suite on every pull request and push to main.
 - **Share card format:** `/api/card/:username` serves a hand-templated 1080x1350 SVG (`shared/finaleCardSvg.ts`), which avoids a headless-browser or WASM image renderer. The finale slide inlines the same SVG, and both build from the same `FinaleCardModel` (`shared/finaleCardModel.ts`), so they never disagree. "Download card" converts it to a PNG in the browser with the fonts and avatar embedded, and falls back to the SVG file when that fails.
-- **Type and motion:** Archivo, Instrument Serif and Martian Mono, self-hosted through Fontsource. All animation and the story's auto-advance switch off under `prefers-reduced-motion`.
+- **Type and motion:** Archivo and Martian Mono, self-hosted through Fontsource. Slide glides, word drift and count-ups switch off under `prefers-reduced-motion`.
 
 No credentials, account identifiers, or production domains belong in this repository.
 
