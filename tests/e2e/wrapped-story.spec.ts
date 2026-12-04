@@ -9,21 +9,37 @@ async function mockWrappedApi(page: import('@playwright/test').Page, body: unkno
   );
 }
 
+/** The story opens on a start screen that covers it until tapped. */
+async function startStory(page: import('@playwright/test').Page) {
+  await page.getByRole('button', { name: /tap to start/i }).click();
+  await expect(page.getByRole('button', { name: /tap to start/i })).toHaveCount(0);
+  await expect(page.getByText('Slide 1 of 8')).toBeAttached();
+}
+
+/** Drags the slide with the mouse, the way a finger swipes it. */
+async function swipe(page: import('@playwright/test').Page, fromY: number, toY: number) {
+  await page.mouse.move(195, fromY);
+  await page.mouse.down();
+  await page.mouse.move(195, (fromY + toY) / 2, { steps: 4 });
+  await page.mouse.move(195, toY, { steps: 4 });
+  await page.mouse.up();
+}
+
 test('a visitor can go from the landing page through all eight slides to the finale', async ({ page }) => {
   await mockWrappedApi(page, typicalActiveUserFixture);
   await page.goto('/');
 
   await page.getByLabel(/github username/i).fill('atlas-coder');
   await page.getByRole('button', { name: /generate my wrapped/i }).click();
-
-  await expect(page.getByText('Slide 1 of 8')).toBeVisible();
+  await startStory(page);
 
   for (let step = 1; step < 8; step += 1) {
     await page.getByRole('button', { name: 'Next slide' }).click();
-    await expect(page.getByText(`Slide ${step + 1} of 8`)).toBeVisible();
+    await expect(page.getByText(`Slide ${step + 1} of 8`)).toBeAttached();
   }
 
-  await expect(page.getByRole('button', { name: 'Next slide' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Next slide' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Restart story' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Download card' })).toBeVisible();
 });
 
@@ -31,26 +47,28 @@ test('direct navigation to a wrapped URL renders the story without visiting the 
   await mockWrappedApi(page, typicalActiveUserFixture);
   await page.goto('/wrapped/atlas-coder');
 
-  await expect(page.getByText('Slide 1 of 8')).toBeVisible();
+  await expect(page.getByRole('button', { name: /tap to start/i })).toBeVisible();
+  await expect(page.getByText('Slide 1 of 8')).toBeAttached();
 });
 
 test('keyboard-only navigation advances and retreats through the story', async ({ page }) => {
   await mockWrappedApi(page, typicalActiveUserFixture);
   await page.goto('/wrapped/atlas-coder');
-  await expect(page.getByText('Slide 1 of 8')).toBeVisible();
+  await expect(page.getByRole('button', { name: /tap to start/i })).toBeFocused();
 
-  await page.getByRole('group').focus();
-  await page.keyboard.press('ArrowRight');
-  await expect(page.getByText('Slide 2 of 8')).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: /tap to start/i })).toHaveCount(0);
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByText('Slide 2 of 8')).toBeAttached();
 
-  await page.keyboard.press('ArrowLeft');
-  await expect(page.getByText('Slide 1 of 8')).toBeVisible();
+  await page.keyboard.press('ArrowUp');
+  await expect(page.getByText('Slide 1 of 8')).toBeAttached();
 });
 
 test('the accessible summary lists every stat outside the animated flow', async ({ page }) => {
   await mockWrappedApi(page, typicalActiveUserFixture);
   await page.goto('/wrapped/atlas-coder');
-  await expect(page.getByText('Slide 1 of 8')).toBeVisible();
+  await startStory(page);
 
   await page.getByRole('button', { name: 'Review all stats' }).click();
 
@@ -58,7 +76,7 @@ test('the accessible summary lists every stat outside the animated flow', async 
   await expect(page.getByRole('table')).toBeVisible();
 
   await page.getByRole('button', { name: /back to the story/i }).click();
-  await expect(page.getByText('Slide 1 of 8')).toBeVisible();
+  await expect(page.getByText('Slide 1 of 8')).toBeAttached();
 });
 
 test('a zero-activity account shows the kind no-activity state', async ({ page }) => {
@@ -91,58 +109,47 @@ test('invalid landing-page input is rejected without a network request', async (
   expect(requested).toBe(false);
 });
 
-test('tapping the right and left of the slide turns the page', async ({ page }) => {
+test('swiping up turns the page and swiping down turns it back', async ({ page }) => {
   await mockWrappedApi(page, typicalActiveUserFixture);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/wrapped/atlas-coder');
-  await expect(page.getByText('Slide 1 of 8')).toBeVisible();
+  await startStory(page);
 
-  await page.mouse.click(300, 700);
-  await expect(page.getByText('Slide 2 of 8')).toBeVisible();
+  await swipe(page, 650, 250);
+  await expect(page.getByText('Slide 2 of 8')).toBeAttached();
 
-  await page.mouse.click(40, 700);
-  await expect(page.getByText('Slide 1 of 8')).toBeVisible();
+  await swipe(page, 250, 650);
+  await expect(page.getByText('Slide 1 of 8')).toBeAttached();
 });
 
-test('holding the slide pauses the story and releasing does not turn the page', async ({ page }) => {
+test('a short drag springs back without turning the page', async ({ page }) => {
   await mockWrappedApi(page, typicalActiveUserFixture);
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/wrapped/atlas-coder');
-  const story = page.getByRole('region', { name: 'Your Wrapped story' });
-  await expect(story).toHaveAttribute('data-playing', 'true');
+  await startStory(page);
 
-  await page.mouse.move(300, 500);
+  await page.mouse.move(195, 500);
   await page.mouse.down();
-  await expect(story).toHaveAttribute('data-playing', 'false');
-  await page.waitForTimeout(450);
+  await page.mouse.move(195, 470, { steps: 4 });
+  await page.waitForTimeout(400);
+  await page.mouse.move(195, 468, { steps: 2 });
   await page.mouse.up();
 
-  await expect(story).toHaveAttribute('data-playing', 'true');
-  await expect(page.getByText('Slide 1 of 8')).toBeVisible();
-});
-
-test('the pause control stops the timer', async ({ page }) => {
-  await mockWrappedApi(page, typicalActiveUserFixture);
-  await page.goto('/wrapped/atlas-coder');
-
-  await page.getByRole('button', { name: 'Pause story' }).click();
-
-  await expect(page.getByRole('region', { name: 'Your Wrapped story' })).toHaveAttribute('data-playing', 'false');
-  await expect(page.getByRole('button', { name: 'Play story' })).toBeVisible();
+  await page.waitForTimeout(800);
+  await expect(page.getByText('Slide 1 of 8')).toBeAttached();
 });
 
 test.describe('with reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
 
-  test('the story never moves on its own and shows final numbers at once', async ({ page }) => {
+  test('the story jumps between slides and shows final numbers at once', async ({ page }) => {
     await mockWrappedApi(page, sampleReport);
     await page.goto('/wrapped/ada-ships');
-    await expect(page.getByText('Slide 1 of 8')).toBeVisible();
+    await startStory(page);
 
-    await expect(page.getByRole('button', { name: 'Pause story' })).toHaveCount(0);
-    await expect(page.locator('.story__segment-fill')).toHaveCount(0);
-
-    await page.keyboard.press('ArrowRight');
-    await expect(page.locator('.slide__headline-number [aria-hidden]')).toHaveText(
+    await page.keyboard.press('ArrowDown');
+    await expect(page.getByText('Slide 2 of 8')).toBeAttached();
+    await expect(page.locator('.plate--current .slide__headline-number [aria-hidden]')).toHaveText(
       sampleReport.totals.contributions.toLocaleString('en-US'),
     );
   });
@@ -152,18 +159,20 @@ test('every slide fits a 320px-wide screen without sideways scrolling', async ({
   await mockWrappedApi(page, sampleReport);
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto('/wrapped/ada-ships');
-  await expect(page.getByText('Slide 1 of 8')).toBeVisible();
+  await startStory(page);
 
   for (let step = 1; step <= 8; step += 1) {
+    await expect(page.getByText(`Slide ${step} of 8`)).toBeAttached();
+    await page.waitForTimeout(700);
     const overflow = await page.evaluate(() => {
-      const plate = document.querySelector('.plate:not(.plate--leaving)')!;
+      const plate = document.querySelector('.plate--current')!;
       return [...plate.querySelectorAll<HTMLElement>('p, a, dt, dd, h2, h3, .dna__name, .finale__sheet')]
         .filter((element) => !element.closest('.visually-hidden') && !element.classList.contains('visually-hidden'))
         .map((element) => element.getBoundingClientRect())
         .filter((box) => box.width > 0 && (box.right > window.innerWidth + 1 || box.left < -1)).length;
     });
     expect(overflow, `slide ${step}`).toBe(0);
-    if (step < 8) await page.keyboard.press('ArrowRight');
+    if (step < 8) await page.keyboard.press('ArrowDown');
   }
 });
 
@@ -171,16 +180,18 @@ test('controls and links on the story are at least 44px tall and wide', async ({
   await mockWrappedApi(page, sampleReport);
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto('/wrapped/ada-ships');
-  await expect(page.getByText('Slide 1 of 8')).toBeVisible();
+  await startStory(page);
 
   for (let step = 1; step <= 8; step += 1) {
+    await expect(page.getByText(`Slide ${step} of 8`)).toBeAttached();
+    await page.waitForTimeout(700);
     const small = await page.evaluate(() =>
-      [...document.querySelectorAll<HTMLElement>('.story__control, .story__step, .plate:not(.plate--leaving) a, .plate:not(.plate--leaving) button')]
+      [...document.querySelectorAll<HTMLElement>('.story__top button, .story__bottom button, .plate--current a, .plate--current button')]
         .map((element) => element.getBoundingClientRect())
         .filter((box) => box.width > 0 && (box.width < 43.5 || box.height < 43.5)).length,
     );
     expect(small, `slide ${step}`).toBe(0);
-    if (step < 8) await page.keyboard.press('ArrowRight');
+    if (step < 8) await page.keyboard.press('ArrowDown');
   }
 });
 
