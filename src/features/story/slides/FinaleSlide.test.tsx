@@ -6,33 +6,21 @@ import { buildWrappedFixture } from '../../../../tests/fixtures';
 import { FinaleSlide } from './FinaleSlide';
 
 describe('FinaleSlide', () => {
-  it('shows the headline total and archetype', () => {
+  it('reads out what the poster prints', () => {
     render(<FinaleSlide data={buildWrappedFixture({ totals: { ...buildWrappedFixture().totals, contributions: 500 } })} />);
 
-    expect(screen.getByText('500')).toBeInTheDocument();
-    expect(screen.getByText('The Builder')).toBeInTheDocument();
+    expect(screen.getByText('Your coding type: The Builder')).toBeInTheDocument();
+    expect(screen.getByText(/^500 public contributions/)).toBeInTheDocument();
+    expect(screen.getByText('2-day longest streak')).toBeInTheDocument();
+    expect(screen.getByText('75% TypeScript')).toBeInTheDocument();
   });
 
-  it('renders correctly with zero badges', () => {
-    render(<FinaleSlide data={buildWrappedFixture({ badges: [] })} />);
-
-    expect(screen.queryByRole('list', { name: 'Badges' })).not.toBeInTheDocument();
-  });
-
-  it('renders up to two badges', () => {
+  it('reads out no badges, because the poster shows none', () => {
     render(
-      <FinaleSlide
-        data={buildWrappedFixture({
-          badges: [
-            { id: 'ship-it', label: 'Ship It', evidence: ['12 merged pull requests'] },
-            { id: 'project-starter', label: 'Project Starter', evidence: ['4 new public repositories'] },
-          ],
-        })}
-      />,
+      <FinaleSlide data={buildWrappedFixture({ badges: [{ id: 'ship-it', label: 'Ship It', evidence: ['12 merged pull requests'] }] })} />,
     );
 
-    expect(screen.getByText('Ship It')).toBeInTheDocument();
-    expect(screen.getByText('Project Starter')).toBeInTheDocument();
+    expect(screen.queryByText('Ship It')).not.toBeInTheDocument();
   });
 
   it('reserves space for injected share actions', () => {

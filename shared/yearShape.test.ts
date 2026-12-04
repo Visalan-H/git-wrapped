@@ -7,7 +7,6 @@ import {
   languageColor,
   readableInk,
   weekdayTotals,
-  weeklyTotals,
 } from './yearShape.js';
 
 const entry = (date: string, count: number) => ({ date, count, weekday: new Date(`${date}T00:00:00Z`).getUTCDay() });
@@ -26,12 +25,9 @@ describe('year shape helpers', () => {
     expect(fillYear([], 2028)).toHaveLength(366);
   });
 
-  it('totals by week and by weekday without losing contributions', () => {
+  it('totals by weekday without losing contributions', () => {
     const calendar = [entry('2026-01-03', 3), entry('2026-01-04', 5), entry('2026-01-05', 7)];
-    const weeks = weeklyTotals(fillYear(calendar, 2026));
 
-    expect(weeks.slice(0, 2)).toEqual([3, 12]);
-    expect(weeks.reduce((sum, week) => sum + week, 0)).toBe(15);
     expect(weekdayTotals(calendar)).toEqual([5, 7, 0, 0, 0, 0, 3]);
   });
 

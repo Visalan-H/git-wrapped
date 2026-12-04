@@ -92,7 +92,7 @@ export function createSharePageHandler(dependencies: Pick<OgHandlerDependencies,
     const imageUrl = username ? `${origin}/api/og/${username}` : `${origin}${SITE_OG_PATH}`;
     const title = username ? `@${username}'s ${REPORTING_YEAR} on GitHub | Git Wrapped` : 'Git Wrapped';
     const description = username
-      ? `@${username}'s year in code: contributions, streaks, languages and their developer archetype. Built from public GitHub data.`
+      ? `@${username}'s year in code: contributions, streaks, languages and their developer archetype. Built from GitHub data.`
       : `Turn your public GitHub activity into a shareable ${REPORTING_YEAR} story.`;
     const [t, d, u, i] = [title, description, pageUrl, imageUrl].map(escapeXml);
 

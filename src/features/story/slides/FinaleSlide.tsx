@@ -13,6 +13,7 @@ export function FinaleSlide({ data, shareActions }: FinaleSlideProps) {
   const model = useMemo(() => buildFinaleCardModel(data), [data]);
   // The poster on screen is the same SVG the card endpoint serves, so the two cannot drift.
   const poster = useMemo(() => renderFinaleCardSvg(model), [model]);
+  const topLanguage = model.languages[0];
 
   return (
     <div className="slide slide--finale">
@@ -24,8 +25,10 @@ export function FinaleSlide({ data, shareActions }: FinaleSlideProps) {
         That&apos;s your year. <em>Post it.</em>
       </p>
 
+      {/* Screen readers hear what the poster prints, and nothing it does not. */}
       <div className="visually-hidden">
-        <p className="slide__display-name">{model.displayName}</p>
+        <p>{model.displayName}</p>
+        <p>Your coding type: {model.archetypeDisplayName}</p>
         <p>
           {model.headlineTotal.toLocaleString('en-US')}{' '}
           {model.privateContributions > 0
@@ -33,13 +36,11 @@ export function FinaleSlide({ data, shareActions }: FinaleSlideProps) {
             : 'public contributions,'}{' '}
           {model.reportingLabel}
         </p>
-        <p className="slide__archetype-name">{model.archetypeDisplayName}</p>
-        {model.badgeLabels.length > 0 ? (
-          <ul aria-label="Badges">
-            {model.badgeLabels.map((label) => (
-              <li key={label}>{label}</li>
-            ))}
-          </ul>
+        {model.longestStreakDays > 0 ? <p>{model.longestStreakDays}-day longest streak</p> : null}
+        {topLanguage ? (
+          <p>
+            {Math.round(topLanguage.percentage)}% {topLanguage.name}
+          </p>
         ) : null}
       </div>
 

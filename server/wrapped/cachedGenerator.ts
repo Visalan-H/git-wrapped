@@ -41,7 +41,7 @@ export function createCachedWrappedGenerator(
   const keyFor = (username: string) =>
     createWrappedCacheKey({
       // Bumped when the report's contents change, so stale entries are not served after a deploy.
-      schemaVersion: '2',
+      schemaVersion: '3',
       username,
       windowStart: REPORTING_WINDOW_START,
       windowEnd: REPORTING_WINDOW_END,

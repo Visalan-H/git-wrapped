@@ -215,6 +215,7 @@ describe('StoryController', () => {
 
     drag(600, 300);
     fireEvent.keyDown(window, { key: ' ' });
+    fireEvent.wheel(story(), { deltaY: 400 });
     expect(screen.getByText('Slide 1 of 2')).toBeInTheDocument();
 
     fireEvent.click(start);

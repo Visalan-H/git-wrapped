@@ -103,14 +103,17 @@ const GlowLayer = memo(function GlowLayer({ slide, position }: LayerProps) {
 
 interface PlateProps extends LayerProps {
   current: boolean;
+  reducedMotion: boolean;
   headingRef?: RefObject<HTMLHeadingElement | null>;
 }
 
 /** A slide's words and charts. Memoised, so a drag or a sound toggle never re-renders the charts. */
-const Plate = memo(function Plate({ slide, position, current, headingRef }: PlateProps) {
+const Plate = memo(function Plate({ slide, position, current, reducedMotion, headingRef }: PlateProps) {
   const distance = useDistance(position);
   const trailing = useSpring(position.progress, WORDS_TRAIL);
-  const words = useMemo(() => ({ progress: trailing, at: position.at }), [trailing, position.at]);
+  // Under reduced motion the words sit with the slide instead of drifting in behind it.
+  const wordsProgress = reducedMotion ? position.progress : trailing;
+  const words = useMemo(() => ({ progress: wordsProgress, at: position.at }), [wordsProgress, position.at]);
   // The slide travels a full screen with the finger, like a feed, and dims only a little as it goes.
   const opacity = useTransform(distance, (d) => clamp(1 - Math.abs(d) * 0.45, 0, 1));
   const y = useTransform(distance, (d) => `${clamp(d, -1, 1) * 100}%`);
@@ -211,8 +214,10 @@ export function StoryController({
         setIndex(target);
       }
       glide.current?.stop();
+      // Only the slides either side are mounted, so a longer jump cuts instead of gliding over empty ground.
+      const cut = reducedMotion || Math.abs(target - progress.get()) > 1.5;
       glide.current = animate(progress, target, {
-        ...(reducedMotion ? { duration: 0 } : { ...GLIDE, velocity }),
+        ...(cut ? { duration: 0 } : { ...GLIDE, velocity }),
         onComplete: () => setSettled(target),
       });
     },
@@ -285,6 +290,7 @@ export function StoryController({
     function handleWheel(event: WheelEvent) {
       if (event.ctrlKey) return;
       event.preventDefault();
+      if (!startedRef.current) return;
       const now = performance.now();
       if (now < wheelLockedUntil.current) return;
       wheelTravel.current += event.deltaY;
@@ -428,6 +434,7 @@ export function StoryController({
           headingRef={slideIndex === index ? headingRef : undefined}
           key={slides[slideIndex].id}
           position={positions[slideIndex]}
+          reducedMotion={reducedMotion}
           slide={slides[slideIndex]}
         />
       ))}
@@ -503,7 +510,7 @@ export function StoryController({
             exit={{ opacity: 0, scale: 1.06, pointerEvents: 'none' }}
             key="intro"
             onClick={() => setStarted(true)}
-            transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+            transition={reducedMotion ? { duration: 0 } : { duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
             type="button"
           >
             <span aria-hidden="true" className="glow-layer" data-slide="intro">

@@ -95,7 +95,9 @@ function avatarMarkup(model: FinaleCardModel, cx: number, cy: number, r: number)
 function headlineMarkup(archetype: string): string {
   const words = archetype.toUpperCase().split(/\s+/).filter(Boolean);
   const lines = words.length > 3 ? [words.slice(0, -2).join(' '), ...words.slice(-2)] : words;
-  const size = lines.length > 2 ? 130 : 170;
+  // Long words like CONTRIBUTOR shrink to fit, so textLength squeezes the letters only when a fallback font runs wide.
+  const longest = Math.max(...lines.map((line) => line.length));
+  const size = Math.min(lines.length > 2 ? 130 : 170, Math.floor((INNER - 40) / (longest * 0.74)));
   const leading = size * 0.88;
   const first = 600 - ((lines.length - 1) * leading) / 2;
 
