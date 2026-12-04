@@ -134,6 +134,10 @@ export function createWrappedService(dependencies: WrappedServiceDependencies) {
             ? { available: true, count: repositoriesCreated! }
             : { available: false, count: null, reason: 'INCOMPLETE_DATA' },
           languages: { available: true, values: languageComposition.values },
+          contributions: {
+            total: source.contributionCalendar.totalContributions,
+            private: source.contributionTotals.restricted ?? 0,
+          },
         });
         const activityAvailability = timestampMetrics.activityTime.available
           ? available

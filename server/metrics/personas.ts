@@ -9,6 +9,7 @@ export type ArchetypeId =
   | 'reviewer'
   | 'polyglot'
   | 'the-builder'
+  | 'behind-the-scenes'
   | 'explorer';
 
 export type BadgeId =
@@ -66,6 +67,8 @@ export type PersonaSelectionInput = {
   pullRequestReviews: MetricCount;
   repositoriesCreated: MetricCount;
   languages: LanguageMetrics;
+  /** All contributions in the window, and how many of them were private. */
+  contributions: { total: number; private: number };
 };
 
 export type PersonaSelection = {
@@ -225,6 +228,22 @@ function selectArchetype(input: PersonaSelectionInput): PersonaArchetype {
     };
   }
 
+  const { total, private: privateCount } = input.contributions;
+  if (
+    isNonNegativeInteger(total)
+    && isNonNegativeInteger(privateCount)
+    && privateCount <= total
+    && total >= thresholds.archetypes.behindTheScenes.minimumTotalContributions
+    && privateCount / total >= thresholds.archetypes.behindTheScenes.minimumPrivateShare
+  ) {
+    return {
+      id: 'behind-the-scenes',
+      displayName: 'Behind the Scenes',
+      explanation: 'Most of your work happened in private repositories.',
+      evidence: [`${privateCount} of ${total} contributions (${formatPercent(privateCount / total)}) were private.`],
+    };
+  }
+
   return {
     id: 'explorer',
     displayName: 'The Explorer',
@@ -286,7 +305,7 @@ function selectBadges(input: PersonaSelectionInput, archetype: ArchetypeId): Per
 /**
  * Selects exactly one archetype and at most two badges. Archetype priority is
  * Weekend Warrior, Consistency Champion, Open-Source Contributor, Sprinter,
- * Reviewer, Polyglot, Builder, then the Explorer fallback. Badge priority is
+ * Reviewer, Polyglot, Builder, Behind the Scenes, then the Explorer fallback. Badge priority is
  * Daily Driver, Ship It, Community Reviewer, then Project Starter; a badge that
  * repeats the archetype is skipped.
  */
