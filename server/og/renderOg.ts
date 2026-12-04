@@ -95,9 +95,9 @@ function truncate(text: string, max: number): string {
 export function headlineLines(text: string): string[] {
   const words = text.toUpperCase().split(/\s+/).filter(Boolean);
   if (words.length < 2 || words.join(' ').length <= 12) return [words.join(' ')];
+  const gap = (cut: number) => Math.abs(words.slice(0, cut).join(' ').length - words.slice(cut).join(' ').length);
   let best = 1;
-  for (let split = 1; split < words.length; split += 1) {
-    const gap = (cut: number) => Math.abs(words.slice(0, cut).join(' ').length - words.slice(cut).join(' ').length);
+  for (let split = 2; split < words.length; split += 1) {
     if (gap(split) < gap(best)) best = split;
   }
   return [words.slice(0, best).join(' '), words.slice(best).join(' ')];
@@ -107,7 +107,7 @@ export function headlineLines(text: string): string[] {
 function headline(kicker: string, text: string): OgNode {
   const lines = headlineLines(text);
   const longest = Math.max(...lines.map((line) => line.length));
-  // Archivo Black capitals run about 0.72em wide.
+  // Archivo's heavy capitals run about 0.72em wide.
   const size = Math.min(lines.length > 1 ? 120 : 150, Math.floor((OG_WIDTH - PAD_X * 2 - 40) / (longest * 0.72)));
   return h(
     'div',
