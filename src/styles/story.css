@@ -37,7 +37,10 @@
 
 /* Film grain over everything, so the glow reads as light on paper rather than flat vector colour. */
 .story::after,
-.story-preview::after {
+.story-preview::after,
+.landing::after,
+.state::after,
+.summary::after {
   content: '';
   position: absolute;
   inset: 0;

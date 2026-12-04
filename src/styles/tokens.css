@@ -17,7 +17,6 @@
   --muted: color-mix(in srgb, var(--accent) 85%, transparent);
 
   --font-display: 'Archivo Variable', 'Arial Narrow', 'Helvetica Neue', Arial, sans-serif;
-  --font-voice: 'Instrument Serif', 'Iowan Old Style', Georgia, serif;
   --font-code: 'Martian Mono Variable', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
