@@ -215,11 +215,8 @@ function selectArchetype(input: PersonaSelectionInput): PersonaArchetype {
   }
 
   const commits = availableCount(input.commits);
-  if (
-    (commits !== null || ownPullRequests !== null)
-    && (commits ?? 0) + (ownPullRequests ?? 0) >= thresholds.archetypes.builder.minimumCommitsOrPullRequests
-  ) {
-    const shipped = (commits ?? 0) + (ownPullRequests ?? 0);
+  const shipped = (commits ?? 0) + (ownPullRequests ?? 0);
+  if ((commits !== null || ownPullRequests !== null) && shipped >= thresholds.archetypes.builder.minimumCommitsOrPullRequests) {
     return {
       id: 'the-builder',
       displayName: 'The Builder',
