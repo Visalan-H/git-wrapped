@@ -5,6 +5,7 @@ import type { PublicApiError } from '../../../shared/contracts';
 import { PUBLIC_API_ERROR_MESSAGES } from '../../../shared/constants';
 import { Button } from '../../components/ui/Button';
 import { productConfig } from '../../config/product';
+import { PageGlow } from './art/ContourGlow';
 
 export interface ErrorStateProps {
   code: PublicApiError['code'];
@@ -20,6 +21,9 @@ const RETRYABLE_CODES: ReadonlySet<PublicApiError['code']> = new Set([
   'CONFIGURATION_ERROR',
   'UNKNOWN_ERROR',
 ]);
+
+/** Each kind of failure borrows the glow of one slide: coral for a wrong name, lime for a wait, pink for an outage. */
+const GLOW_FOR_TONE = { missing: 'finale', limited: 'momentum', down: 'consistency' } as const;
 
 function titleForCode(code: PublicApiError['code']): string {
   switch (code) {
@@ -66,8 +70,11 @@ export function ErrorState({ code, retryAfterSeconds, retry, username }: ErrorSt
   const isRateLimited = code === 'GITHUB_RATE_LIMITED' || code === 'REQUEST_RATE_LIMITED';
   const showCountdown = isRateLimited && remaining !== undefined;
 
+  const tone = isCorrectable ? 'missing' : isRateLimited ? 'limited' : 'down';
+
   return (
-    <main className={`state state--error state--${isCorrectable ? 'missing' : isRateLimited ? 'limited' : 'down'}`}>
+    <main className={`state state--error state--${tone}`}>
+      <PageGlow seed={GLOW_FOR_TONE[tone]} />
       <p className="state__brand">
         <span>{productConfig.name}</span>
         <span>@{username}</span>

@@ -4,8 +4,6 @@ import { App } from './app/App';
 
 import '@fontsource-variable/archivo/wdth.css';
 import '@fontsource-variable/martian-mono';
-import '@fontsource/instrument-serif/latin-400.css';
-import '@fontsource/instrument-serif/latin-400-italic.css';
 import './styles/globals.css';
 import './styles/story.css';
 import './styles/pages.css';

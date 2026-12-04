@@ -58,16 +58,16 @@ a {
   border: 0;
 }
 
-/* Buttons are flat slabs of ink. The press moves the slab, it does not glow. */
+/* Buttons are pills, like the story's controls: solid white for the main action, frosted glass for the rest. */
 .button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-height: 48px;
-  padding: 0 1.2rem;
-  border: 3px solid var(--ink);
-  border-radius: 0;
-  background: transparent;
+  padding: 0 1.4rem;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.12);
   color: var(--ink);
   font: inherit;
   font-family: var(--font-display);
@@ -77,32 +77,36 @@ a {
   text-decoration: none;
   cursor: pointer;
   transition:
-    transform 140ms var(--ease-out),
-    box-shadow 140ms var(--ease-out);
+    transform 180ms var(--ease-out),
+    background-color 180ms var(--ease-out);
 }
 
 .button--primary {
-  background: var(--ink);
-  color: var(--ground);
+  background: #fff;
+  color: #111;
 }
 
 .button--quiet {
-  border-color: transparent;
+  background: transparent;
   text-decoration: underline;
 }
 
 .button:hover:not(:disabled) {
-  transform: translate(-2px, -2px);
-  box-shadow: 4px 4px 0 var(--ink);
+  transform: scale(1.03);
 }
 
-.button--primary:hover:not(:disabled) {
-  box-shadow: 4px 4px 0 color-mix(in srgb, var(--ink) 45%, var(--ground));
+.button--secondary:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.2);
 }
 
 .button:active:not(:disabled) {
-  transform: translate(1px, 1px);
-  box-shadow: none;
+  transform: scale(0.97);
+}
+
+/* The ring takes the page's ink, not the button's own text colour, which is dark on the white pill. */
+.button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
 }
 
 .button:disabled {
@@ -112,7 +116,8 @@ a {
 
 .status {
   padding: 0.7rem 0.9rem;
-  border: 3px solid var(--ink);
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.1);
   font-size: 0.95rem;
   font-weight: 600;
   line-height: 1.3;
@@ -120,8 +125,8 @@ a {
 }
 
 .status--error {
-  background: var(--ink);
-  color: var(--ground);
+  background: #fff;
+  color: #111;
 }
 
 .status__title {

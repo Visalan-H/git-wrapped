@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 
 import { productConfig } from '../../config/product';
+import { PageGlow } from './art/ContourGlow';
 import { usePrefersReducedMotion } from './art/motion';
 
 const PHASES = [
@@ -37,6 +38,7 @@ export function LoadingState({ username }: LoadingStateProps) {
 
   return (
     <main className="state state--loading" role="status">
+      <PageGlow seed="at-a-glance" />
       <p className="state__brand">
         <span>{productConfig.name}</span>
         <span>{username ? `@${username}` : productConfig.reportingYear}</span>
@@ -49,6 +51,7 @@ export function LoadingState({ username }: LoadingStateProps) {
           return (
             <rect
               height="8"
+              rx="2"
               key={cell}
               style={{ '--d': (column * 0.09 + scatter(column, row) * 0.9).toFixed(2) } as CSSProperties}
               width="8"
