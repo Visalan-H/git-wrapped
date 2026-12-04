@@ -10,7 +10,7 @@ export const productConfig = {
     typeof window === 'undefined' ? undefined : window.location.origin,
   ),
   publicDataDisclaimer:
-    'Public GitHub data only. Private repository names never appear.',
+    'Built from your GitHub profile. Private repository names never appear.',
   socialCard: {
     width: 1080,
     height: 1350,
