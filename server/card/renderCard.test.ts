@@ -67,8 +67,16 @@ describe('renderFinaleCardSvg', () => {
     };
     const lengths = [...renderFinaleCardSvg(model).matchAll(/textLength="(\d+)"/g)].map((match) => Number(match[1]));
 
-    expect(lengths.length).toBeGreaterThanOrEqual(3);
+    expect(lengths.length).toBeGreaterThanOrEqual(2);
     expect(Math.max(...lengths)).toBeLessThanOrEqual(1080 - 64 * 2);
+  });
+
+  it('shrinks a long coding type to fit instead of squeezing its letters', () => {
+    const model = { ...buildFinaleCardModel(buildWrappedFixture()), archetypeDisplayName: 'Open-Source Contributor' };
+    const headline = [...renderFinaleCardSvg(model).matchAll(/<text[^>]*>(OPEN-SOURCE|CONTRIBUTOR)<\/text>/g)];
+
+    expect(headline).toHaveLength(2);
+    for (const [line] of headline) expect(line).not.toContain('textLength');
   });
 
   it('labels a year in progress as so far', () => {
