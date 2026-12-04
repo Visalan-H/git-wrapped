@@ -56,7 +56,7 @@ export function Landing() {
         </h1>
 
         <form className="landing__form" noValidate onSubmit={handleSubmit}>
-          <label className="landing__label" htmlFor={inputId}>
+          <label className="visually-hidden" htmlFor={inputId}>
             GitHub username
           </label>
           <div className={error ? 'landing__field landing__field--invalid' : 'landing__field'}>
@@ -90,23 +90,25 @@ export function Landing() {
             </p>
           ) : null}
           <p className="landing__hint" id={hintId}>
-            {productConfig.publicDataDisclaimer} The story lives at a public URL that anyone with the link can
-            open.
+            {productConfig.publicDataDisclaimer} Anyone with the link can see your story.
           </p>
-          <p className="landing__hint">
-            Want private work counted? Turn on{' '}
-            <a href="https://github.com/settings/profile" rel="noreferrer" target="_blank">
-              Include private contributions on my profile
-            </a>{' '}
-            in your GitHub settings. Your totals and streaks then include it, with no repository names.
-          </p>
+          <details className="landing__more">
+            <summary>Count private work?</summary>
+            <p>
+              Turn on{' '}
+              <a href="https://github.com/settings/profile" rel="noreferrer" target="_blank">
+                Include private contributions on my profile
+              </a>{' '}
+              in GitHub settings. Totals then include it, with no repository names.
+            </p>
+          </details>
         </form>
       </div>
 
       <div className="landing__preview">
         <StoryPreview data={sampleReport} />
         <p aria-hidden="true" className="landing__preview-note">
-          Sample story. Yours is drawn from your own year.
+          Sample
         </p>
       </div>
     </main>
