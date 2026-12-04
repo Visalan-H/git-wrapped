@@ -5,14 +5,17 @@ export type ArchetypeId =
   | 'weekend-warrior'
   | 'consistency-champion'
   | 'open-source-contributor'
-  | 'the-builder';
+  | 'sprinter'
+  | 'reviewer'
+  | 'polyglot'
+  | 'the-builder'
+  | 'explorer';
 
 export type BadgeId =
   | 'daily-driver'
   | 'ship-it'
   | 'community-reviewer'
-  | 'project-starter'
-  | 'polyglot';
+  | 'project-starter';
 
 export type PersonaArchetype = {
   id: ArchetypeId;
@@ -75,8 +78,14 @@ const BADGE_PRIORITY: readonly BadgeId[] = [
   'ship-it',
   'community-reviewer',
   'project-starter',
-  'polyglot',
 ];
+
+/** A badge that repeats the archetype's own evidence is dropped. */
+const BADGE_REPEATS_ARCHETYPE: Partial<Record<BadgeId, ArchetypeId>> = {
+  'daily-driver': 'consistency-champion',
+  'community-reviewer': 'reviewer',
+  'ship-it': 'the-builder',
+};
 
 function isNonNegativeInteger(value: number): boolean {
   return Number.isSafeInteger(value) && value >= 0;
@@ -97,8 +106,29 @@ function weekendShare(calendar: readonly CalendarEntry[]): { weekend: number; to
   return { weekend, total, share: weekend / total };
 }
 
+function busiestMonthShare(calendar: readonly CalendarEntry[]): { month: string; inMonth: number; total: number; share: number } | null {
+  if (calendar.some((entry) => !isNonNegativeInteger(entry.count))) return null;
+  const total = sum(calendar.map((entry) => entry.count));
+  if (total === 0) return null;
+  const byMonth = new Map<string, number>();
+  for (const entry of calendar) {
+    const month = entry.date.slice(0, 7);
+    byMonth.set(month, (byMonth.get(month) ?? 0) + entry.count);
+  }
+  const [month, inMonth] = [...byMonth].reduce((best, next) => (next[1] > best[1] ? next : best));
+  return { month, inMonth, total, share: inMonth / total };
+}
+
+function monthName(month: string): string {
+  return new Date(`${month}-01T00:00:00.000Z`).toLocaleString('en-US', { month: 'long', timeZone: 'UTC' });
+}
+
 function formatPercent(value: number): string {
   return `${Math.round(value * 100)}%`;
+}
+
+function availableCount(count: MetricCount): number | null {
+  return count.available && isNonNegativeInteger(count.count) ? count.count : null;
 }
 
 function selectArchetype(input: PersonaSelectionInput): PersonaArchetype {
@@ -139,19 +169,71 @@ function selectArchetype(input: PersonaSelectionInput): PersonaArchetype {
     };
   }
 
+  const sprint = busiestMonthShare(input.calendar);
+  if (
+    sprint
+    && sprint.total >= thresholds.archetypes.sprinter.minimumCalendarContributions
+    && sprint.share > thresholds.archetypes.sprinter.minimumMonthShare
+  ) {
+    return {
+      id: 'sprinter',
+      displayName: 'Sprinter',
+      explanation: 'You did much of your public work in one big burst.',
+      evidence: [`${sprint.inMonth} of ${sprint.total} calendar contributions (${formatPercent(sprint.share)}) landed in ${monthName(sprint.month)}.`],
+    };
+  }
+
+  const reviews = availableCount(input.pullRequestReviews);
+  const ownPullRequests = availableCount(input.pullRequests);
+  if (
+    reviews !== null
+    && ownPullRequests !== null
+    && reviews >= thresholds.archetypes.reviewer.minimumReviews
+    && reviews > ownPullRequests
+  ) {
+    return {
+      id: 'reviewer',
+      displayName: 'The Reviewer',
+      explanation: 'You reviewed more pull requests than you opened.',
+      evidence: [`You completed ${reviews} public pull request reviews and opened ${ownPullRequests} pull requests.`],
+    };
+  }
+
+  if (input.languages.available) {
+    const minimumShare = thresholds.archetypes.polyglot.minimumLanguageShare;
+    const qualifyingLanguages = input.languages.values.filter((language) => (
+      Number.isFinite(language.percentage) && language.percentage >= minimumShare * 100
+    )).length;
+    if (qualifyingLanguages >= thresholds.archetypes.polyglot.minimumQualifyingLanguages) {
+      return {
+        id: 'polyglot',
+        displayName: 'Polyglot',
+        explanation: 'You spread your code across many languages.',
+        evidence: [`${qualifyingLanguages} languages each represented at least ${minimumShare * 100}% of sampled public code.`],
+      };
+    }
+  }
+
+  const commits = availableCount(input.commits);
+  const shipped = (commits ?? 0) + (ownPullRequests ?? 0);
+  if ((commits !== null || ownPullRequests !== null) && shipped >= thresholds.archetypes.builder.minimumCommitsOrPullRequests) {
+    return {
+      id: 'the-builder',
+      displayName: 'The Builder',
+      explanation: 'You shipped a steady volume of public work.',
+      evidence: [`${shipped} public commits and pull requests were available for this report.`],
+    };
+  }
+
   return {
-    id: 'the-builder',
-    displayName: 'The Builder',
-    explanation: 'Your public work tells a story of building and growing your projects.',
-    evidence: ['No stronger reliable activity pattern was available for this report.'],
+    id: 'explorer',
+    displayName: 'The Explorer',
+    explanation: 'A lighter public year, with room to grow.',
+    evidence: ['No strong public activity pattern stood out in this report.'],
   };
 }
 
-function availableCount(count: MetricCount): number | null {
-  return count.available && isNonNegativeInteger(count.count) ? count.count : null;
-}
-
-function selectBadges(input: PersonaSelectionInput): PersonaBadge[] {
+function selectBadges(input: PersonaSelectionInput, archetype: ArchetypeId): PersonaBadge[] {
   const candidates = new Map<BadgeId, PersonaBadge>();
   const streak = input.longestStreak.days;
 
@@ -195,28 +277,20 @@ function selectBadges(input: PersonaSelectionInput): PersonaBadge[] {
     });
   }
 
-  if (input.languages.available) {
-    const qualifyingLanguages = input.languages.values.filter((language) => (
-      Number.isFinite(language.percentage)
-      && language.percentage >= thresholds.badges.polyglot.minimumLanguageShare * 100
-    )).length;
-    if (qualifyingLanguages >= thresholds.badges.polyglot.minimumQualifyingLanguages) {
-      candidates.set('polyglot', {
-        id: 'polyglot',
-        label: 'Polyglot',
-        evidence: [`${qualifyingLanguages} languages each represented at least ${thresholds.badges.polyglot.minimumLanguageShare * 100}% of sampled public code.`],
-      });
-    }
-  }
-
-  return BADGE_PRIORITY.flatMap((id) => candidates.get(id) ?? []).slice(0, 2);
+  return BADGE_PRIORITY
+    .filter((id) => BADGE_REPEATS_ARCHETYPE[id] !== archetype)
+    .flatMap((id) => candidates.get(id) ?? [])
+    .slice(0, 2);
 }
 
 /**
- * Selects exactly one archetype and at most two badges. Priority is fixed as
- * Weekend Warrior, Consistency Champion, Open-Source Contributor, Builder; badges are Daily Driver, Ship It, Community Reviewer,
- * Project Starter, then Polyglot.
+ * Selects exactly one archetype and at most two badges. Archetype priority is
+ * Weekend Warrior, Consistency Champion, Open-Source Contributor, Sprinter,
+ * Reviewer, Polyglot, Builder, then the Explorer fallback. Badge priority is
+ * Daily Driver, Ship It, Community Reviewer, then Project Starter; a badge that
+ * repeats the archetype is skipped.
  */
 export function selectPersonas(input: PersonaSelectionInput): PersonaSelection {
-  return { archetype: selectArchetype(input), badges: selectBadges(input) };
+  const archetype = selectArchetype(input);
+  return { archetype, badges: selectBadges(input, archetype.id) };
 }

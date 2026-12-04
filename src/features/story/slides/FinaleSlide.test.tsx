@@ -25,14 +25,14 @@ describe('FinaleSlide', () => {
         data={buildWrappedFixture({
           badges: [
             { id: 'ship-it', label: 'Ship It', evidence: ['12 merged pull requests'] },
-            { id: 'polyglot', label: 'Polyglot', evidence: ['6 languages above 5%'] },
+            { id: 'project-starter', label: 'Project Starter', evidence: ['4 new public repositories'] },
           ],
         })}
       />,
     );
 
     expect(screen.getByText('Ship It')).toBeInTheDocument();
-    expect(screen.getByText('Polyglot')).toBeInTheDocument();
+    expect(screen.getByText('Project Starter')).toBeInTheDocument();
   });
 
   it('reserves space for injected share actions', () => {

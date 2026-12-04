@@ -22,6 +22,20 @@ export const thresholds = {
       minimumExternalPullRequestsOrReviews: 10,
       minimumExternalRepositoryCount: 3,
     },
+    sprinter: {
+      minimumCalendarContributions: 20,
+      minimumMonthShare: 0.4,
+    },
+    reviewer: {
+      minimumReviews: 25,
+    },
+    polyglot: {
+      minimumQualifyingLanguages: 5,
+      minimumLanguageShare: 0.05,
+    },
+    builder: {
+      minimumCommitsOrPullRequests: 100,
+    },
   },
   badges: {
     dailyDriver: {
@@ -35,10 +49,6 @@ export const thresholds = {
     },
     projectStarter: {
       minimumRepositoriesCreated: 3,
-    },
-    polyglot: {
-      minimumQualifyingLanguages: 5,
-      minimumLanguageShare: 0.05,
     },
   },
 } as const;

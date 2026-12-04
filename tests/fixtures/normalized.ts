@@ -106,7 +106,7 @@ export const polyglotFixture = buildWrappedFixture({
     values: ['TypeScript', 'Python', 'Rust', 'Go', 'CSS'].map((name, index) => ({ rank: index + 1, name, bytes: 5_000, percentage: 20, color: `fixture-color-${index + 1}` })),
     repositorySample: { examined: 5, totalPublic: 5, isComplete: true },
   },
-  badges: [{ id: 'polyglot', label: 'Polyglot', evidence: ['Five languages each contribute 5% or more of sampled bytes'] }],
+  archetype: { id: 'polyglot', displayName: 'Polyglot', explanation: 'Polyglot fixture evidence.', evidence: ['Five languages each contribute 5% or more of sampled bytes'] },
 });
 
 export const missingLanguageMetadataFixture = buildWrappedFixture({
