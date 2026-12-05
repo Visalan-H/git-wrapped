@@ -12,6 +12,8 @@ import {
   type AnalyticsEvent,
   type AnalyticsProvider,
 } from './analytics';
+import { sampleReport } from '../features/landing/sampleReport';
+import { buildStorySlides } from '../features/story/storyModel';
 
 describe('analytics', () => {
   it('represents every approved privacy-safe product event', () => {
@@ -29,6 +31,15 @@ describe('analytics', () => {
     expect(events.map((event) => analyticsEventSchema.safeParse(event).success)).toEqual(
       Array(events.length).fill(true),
     );
+  });
+
+  it('accepts a completed event for every slide in the story', () => {
+    const slideCount = buildStorySlides(sampleReport).length;
+    const slide = (number: number) =>
+      analyticsEventSchema.safeParse({ name: 'slide_completed', payload: { slide: number } }).success;
+
+    expect(slide(slideCount)).toBe(true);
+    expect(slide(slideCount + 1)).toBe(false);
   });
 
   it('rejects accidental profile and repository data from the event payload', () => {
