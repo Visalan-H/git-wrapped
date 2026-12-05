@@ -18,6 +18,17 @@ describe('BreakSlide', () => {
     expect(screen.getByText('Then you came back on Mar 12.')).toBeInTheDocument();
   });
 
+  it('lights every day of the break on the year calendar', () => {
+    const { container } = render(
+      <BreakSlide
+        data={buildWrappedFixture({ calendar: [calendarEntry('2026-03-01', 2), calendarEntry('2026-03-12', 1)] })}
+      />,
+    );
+
+    expect(container.querySelectorAll('.year-grid__cell')).toHaveLength(365);
+    expect(container.querySelectorAll('.year-grid__cell--run')).toHaveLength(10);
+  });
+
   it('says so when there was no day off', () => {
     render(<BreakSlide data={buildWrappedFixture()} />);
 

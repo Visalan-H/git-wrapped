@@ -848,7 +848,7 @@
 /* Longest break: the gap, its dates and the day back */
 
 .break__back {
-  margin-top: calc(8 * var(--u));
+  margin-top: calc(4 * var(--u));
 }
 
 .break__none + .voice {
