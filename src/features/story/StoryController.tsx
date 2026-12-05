@@ -19,6 +19,7 @@ import {
   useTransform,
   type AnimationPlaybackControls,
   type MotionValue,
+  type Variants,
 } from 'motion/react';
 
 import { analytics } from '../../lib/analytics';
@@ -68,6 +69,23 @@ const EXIT_CONFIRM_MS = 3000;
 const GLIDE = { type: 'spring', stiffness: 120, damping: 23, mass: 1, restDelta: 0.0005 } as const;
 /** The words ride a second, softer spring behind the slide, so they drift in a beat after it. */
 const WORDS_TRAIL = { stiffness: 120, damping: 22, restDelta: 0.0005 } as const;
+
+const EASE_OUT = [0.22, 1, 0.36, 1] as const;
+/**
+ * The start screen leaves in two beats: its words lift away one after another, then its ground fades to the first
+ * slide. Only opacity and position move. A scale would make phones redraw the full-screen glow on every frame.
+ */
+const INTRO_LEAVE: Variants = {
+  leave: {
+    opacity: 0,
+    pointerEvents: 'none',
+    transition: { duration: 0.4, delay: 0.22, ease: EASE_OUT, staggerChildren: 0.04 },
+  },
+};
+const INTRO_LINE: Variants = {
+  leave: { opacity: 0, y: -18, transition: { duration: 0.28, ease: EASE_OUT } },
+};
+const INTRO_STILL: Variants = { leave: { opacity: 0, transition: { duration: 0 } } };
 
 function isEditableTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -516,19 +534,27 @@ export function StoryController({
             aria-label={`${intro.title}, ${intro.subtitle}. Tap to start`}
             autoFocus
             className="story__intro"
-            exit={{ opacity: 0, scale: 1.06, pointerEvents: 'none' }}
+            exit="leave"
             key="intro"
             onClick={() => setStarted(true)}
-            transition={reducedMotion ? { duration: 0 } : { duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
             type="button"
+            variants={reducedMotion ? INTRO_STILL : INTRO_LEAVE}
           >
             <span aria-hidden="true" className="glow-layer" data-slide="intro">
               <ContourGlow seed="finale" />
             </span>
-            <span className="story__intro-kicker">Git Wrapped</span>
-            <span className="story__intro-title">{intro.title}</span>
-            <span className="story__intro-subtitle">{intro.subtitle}</span>
-            <span className="story__intro-cta">Tap to start</span>
+            <motion.span className="story__intro-kicker" variants={reducedMotion ? INTRO_STILL : INTRO_LINE}>
+              Git Wrapped
+            </motion.span>
+            <motion.span className="story__intro-title" variants={reducedMotion ? INTRO_STILL : INTRO_LINE}>
+              {intro.title}
+            </motion.span>
+            <motion.span className="story__intro-subtitle" variants={reducedMotion ? INTRO_STILL : INTRO_LINE}>
+              {intro.subtitle}
+            </motion.span>
+            <motion.span className="story__intro-lift" variants={reducedMotion ? INTRO_STILL : INTRO_LINE}>
+              <span className="story__intro-cta">Tap to start</span>
+            </motion.span>
           </motion.button>
         ) : null}
       </AnimatePresence>

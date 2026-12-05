@@ -1417,6 +1417,7 @@
   font-family: var(--font-display);
   text-align: center;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .story__intro > :not(.glow-layer) {
@@ -1447,21 +1448,25 @@
   opacity: 0.8;
 }
 
-.story__intro-cta {
+.story__intro-lift {
   margin-top: calc(8 * var(--u));
+}
+
+.story__intro-cta {
+  display: inline-block;
   padding: calc(3.4 * var(--u)) calc(7 * var(--u));
   border-radius: 999px;
   background: #fff;
   color: #111;
   font-size: max(var(--min-text), calc(3.8 * var(--u)));
   font-weight: 700;
+  box-shadow: 0 0 calc(10 * var(--u)) rgb(255 255 255 / 0.2);
   animation: intro-cta 2.4s ease-in-out infinite;
 }
 
 @keyframes intro-cta {
   50% {
     transform: scale(1.05);
-    box-shadow: 0 0 calc(10 * var(--u)) rgb(255 255 255 / 0.35);
   }
 }
 
