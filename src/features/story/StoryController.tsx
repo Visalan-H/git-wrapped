@@ -79,11 +79,11 @@ const INTRO_LEAVE: Variants = {
   leave: {
     opacity: 0,
     pointerEvents: 'none',
-    transition: { duration: 0.4, delay: 0.22, ease: EASE_OUT, staggerChildren: 0.04 },
+    transition: { duration: 0.7, delay: 0.45, ease: EASE_OUT, staggerChildren: 0.08 },
   },
 };
 const INTRO_LINE: Variants = {
-  leave: { opacity: 0, y: -18, transition: { duration: 0.28, ease: EASE_OUT } },
+  leave: { opacity: 0, y: -24, transition: { duration: 0.5, ease: EASE_OUT } },
 };
 const INTRO_STILL: Variants = { leave: { opacity: 0, transition: { duration: 0 } } };
 
