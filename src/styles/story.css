@@ -67,9 +67,11 @@
 }
 
 .glow-layer[data-slide='at-a-glance'],
+.glow-layer[data-slide='showed-up'],
 .glow-layer[data-slide='consistency'],
 .glow-layer[data-slide='code-dna'],
 .story-preview[data-slide='at-a-glance'] .plate,
+.story-preview[data-slide='showed-up'] .plate,
 .story-preview[data-slide='consistency'] .plate,
 .story-preview[data-slide='code-dna'] .plate {
   --glow-y: 103%;
@@ -444,6 +446,7 @@
 .slide__archetype-name,
 .opening__year,
 .momentum__month,
+.biggest__date,
 .rhythm__weekday,
 .projects__name,
 .projects__created-count {
@@ -737,15 +740,6 @@
   margin-top: calc(1.5 * var(--u));
 }
 
-.momentum__day {
-  max-width: calc(80 * var(--u));
-  margin-top: calc(4 * var(--u));
-  color: var(--muted);
-  font-family: var(--font-display);
-  font-size: max(var(--min-text), calc(3.6 * var(--u)));
-  line-height: 1.3;
-}
-
 .slide__month-chart {
   display: grid;
   grid-template-columns: repeat(12, 1fr);
@@ -801,13 +795,75 @@
   color: var(--accent);
 }
 
+/* Biggest day: the date, then its count */
+
+.slide--biggest-day .voice:first-child,
+.slide--showed-up .voice:first-child,
+.slide--break .voice:first-child {
+  color: var(--accent);
+}
+
+.biggest__date {
+  margin-top: calc(1.5 * var(--u));
+}
+
+.slide--biggest-day .label {
+  margin-top: calc(2 * var(--u));
+}
+
+.biggest__count {
+  margin-top: calc(9 * var(--u));
+}
+
+.biggest__tie {
+  margin-top: calc(3 * var(--u));
+}
+
+/* Showed up: active days and a bar filled to their share */
+
+.showed-up__bar {
+  width: 100%;
+  height: calc(3 * var(--u));
+  margin-top: calc(8 * var(--u));
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.16);
+  overflow: hidden;
+}
+
+.showed-up__fill {
+  display: block;
+  width: calc(var(--share) * 100%);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  box-shadow: 0 0 calc(5 * var(--u)) color-mix(in srgb, var(--accent) 60%, transparent);
+  transform-origin: left center;
+  animation: grow-x 900ms var(--ease-out) 500ms backwards;
+}
+
+.slide--showed-up .label {
+  margin-top: calc(3 * var(--u));
+}
+
+/* Longest break: the gap, its dates and the day back */
+
+.break__back {
+  margin-top: calc(4 * var(--u));
+}
+
+.break__none + .voice {
+  margin-top: calc(3 * var(--u));
+  text-align: center;
+}
+
 /* 04 Consistency: the calendar, with the longest run lit white */
 
 .consistency__hero .voice {
   margin-top: calc(2 * var(--u));
 }
 
-.consistency__hero .label {
+.consistency__hero .label,
+.break__dates {
   display: inline-block;
   margin-top: calc(3 * var(--u));
   padding: 0.35em 1em;
@@ -816,7 +872,8 @@
   color: var(--accent);
 }
 
-.consistency__none {
+.consistency__none,
+.break__none {
   color: var(--accent);
   font-size: calc(9 * var(--u));
   font-stretch: 118%;
@@ -1337,6 +1394,7 @@
   font-family: var(--font-display);
   text-align: center;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .story__intro > :not(.glow-layer) {
@@ -1367,21 +1425,25 @@
   opacity: 0.8;
 }
 
-.story__intro-cta {
+.story__intro-lift {
   margin-top: calc(8 * var(--u));
+}
+
+.story__intro-cta {
+  display: inline-block;
   padding: calc(3.4 * var(--u)) calc(7 * var(--u));
   border-radius: 999px;
   background: #fff;
   color: #111;
   font-size: max(var(--min-text), calc(3.8 * var(--u)));
   font-weight: 700;
+  box-shadow: 0 0 calc(10 * var(--u)) rgb(255 255 255 / 0.2);
   animation: intro-cta 2.4s ease-in-out infinite;
 }
 
 @keyframes intro-cta {
   50% {
     transform: scale(1.05);
-    box-shadow: 0 0 calc(10 * var(--u)) rgb(255 255 255 / 0.35);
   }
 }
 
