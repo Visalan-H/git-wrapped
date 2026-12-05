@@ -8,7 +8,7 @@ const submissionResultSchema = z.object({
   result: z.union([z.literal('SUCCESS'), z.enum(PUBLIC_API_ERROR_CODES)]),
 }).strict();
 const slideCompletedSchema = z.object({
-  slide: z.number().int().min(1).max(8),
+  slide: z.number().int().min(1).max(11),
 }).strict();
 
 /**
