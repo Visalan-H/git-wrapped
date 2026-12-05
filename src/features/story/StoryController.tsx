@@ -200,6 +200,7 @@ export function StoryController({
   // Until the visitor first moves the story, a hint shows them how: swipe up.
   const [moved, setMoved] = useState(false);
   const reducedMotion = usePrefersReducedMotion();
+  const introLine = reducedMotion ? INTRO_STILL : INTRO_LINE;
 
   const progress = useMotionValue(openAt);
   const ground = useGround(progress, slides);
@@ -543,16 +544,16 @@ export function StoryController({
             <span aria-hidden="true" className="glow-layer" data-slide="intro">
               <ContourGlow seed="finale" />
             </span>
-            <motion.span className="story__intro-kicker" variants={reducedMotion ? INTRO_STILL : INTRO_LINE}>
+            <motion.span className="story__intro-kicker" variants={introLine}>
               Git Wrapped
             </motion.span>
-            <motion.span className="story__intro-title" variants={reducedMotion ? INTRO_STILL : INTRO_LINE}>
+            <motion.span className="story__intro-title" variants={introLine}>
               {intro.title}
             </motion.span>
-            <motion.span className="story__intro-subtitle" variants={reducedMotion ? INTRO_STILL : INTRO_LINE}>
+            <motion.span className="story__intro-subtitle" variants={introLine}>
               {intro.subtitle}
             </motion.span>
-            <motion.span className="story__intro-lift" variants={reducedMotion ? INTRO_STILL : INTRO_LINE}>
+            <motion.span className="story__intro-lift" variants={introLine}>
               <span className="story__intro-cta">Tap to start</span>
             </motion.span>
           </motion.button>

@@ -740,7 +740,6 @@
   margin-top: calc(1.5 * var(--u));
 }
 
-
 .slide__month-chart {
   display: grid;
   grid-template-columns: repeat(12, 1fr);
@@ -798,7 +797,9 @@
 
 /* Biggest day: the date, then its count */
 
-.slide--biggest-day .voice:first-child {
+.slide--biggest-day .voice:first-child,
+.slide--showed-up .voice:first-child,
+.slide--break .voice:first-child {
   color: var(--accent);
 }
 
@@ -819,10 +820,6 @@
 }
 
 /* Showed up: active days and a bar filled to their share */
-
-.slide--showed-up .voice:first-child {
-  color: var(--accent);
-}
 
 .showed-up__bar {
   width: 100%;
@@ -850,33 +847,11 @@
 
 /* Longest break: the gap, its dates and the day back */
 
-.slide--break .voice:first-child {
-  color: var(--accent);
-}
-
-.break__dates {
-  display: inline-block;
-  margin-top: calc(3 * var(--u));
-  padding: 0.35em 1em;
-  border: 1.5px solid color-mix(in srgb, var(--accent) 60%, transparent);
-  border-radius: 999px;
-  color: var(--accent);
-}
-
 .break__back {
   margin-top: calc(8 * var(--u));
 }
 
-.break__none {
-  color: var(--accent);
-  font-size: calc(9 * var(--u));
-  font-stretch: 118%;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1;
-}
-
-.slide--break .break__none + .voice {
+.break__none + .voice {
   margin-top: calc(3 * var(--u));
   text-align: center;
 }
@@ -887,7 +862,8 @@
   margin-top: calc(2 * var(--u));
 }
 
-.consistency__hero .label {
+.consistency__hero .label,
+.break__dates {
   display: inline-block;
   margin-top: calc(3 * var(--u));
   padding: 0.35em 1em;
@@ -896,7 +872,8 @@
   color: var(--accent);
 }
 
-.consistency__none {
+.consistency__none,
+.break__none {
   color: var(--accent);
   font-size: calc(9 * var(--u));
   font-stretch: 118%;
