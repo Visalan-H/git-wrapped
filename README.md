@@ -74,7 +74,7 @@ No credentials, account identifiers, or production domains belong in this reposi
 ## Testing
 
 - `npm run test` runs unit/component tests (Vitest + React Testing Library + Supertest) for pure metric functions, the Express app (via Supertest, with injected fakes, so no real GitHub or database calls), and UI components.
-- `npm run test:e2e` runs Playwright against a local Vite dev server with the `/api/wrapped/:username` response mocked via route interception, covering the golden path (landing → all 8 slides → finale), direct route navigation, keyboard-only navigation, the accessible summary, the no-activity state, and an unknown-account error state. It never calls the real GitHub API.
+- `npm run test:e2e` runs Playwright against a local Vite dev server with the `/api/wrapped/:username` response mocked via route interception, covering the golden path (landing → all 11 slides → finale), direct route navigation, keyboard-only navigation, the accessible summary, the no-activity state, and an unknown-account error state. It never calls the real GitHub API.
 - `npm run check` runs lint, typecheck, unit tests, and the production build; this is the gate to run before considering a change done.
 
 ## Data flow and privacy boundary

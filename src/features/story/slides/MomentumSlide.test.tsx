@@ -11,23 +11,9 @@ describe('MomentumSlide', () => {
     expect(screen.getByLabelText('December: 0 contributions')).toBeInTheDocument();
   });
 
-  it('shows the biggest day plainly when there is no tie', () => {
-    render(
-      <MomentumSlide
-        data={buildWrappedFixture({ biggestDays: { dates: ['2026-03-04'], count: 9, isTie: false } })}
-      />,
-    );
+  it('leaves the biggest day to its own slide', () => {
+    render(<MomentumSlide data={buildWrappedFixture()} />);
 
-    expect(screen.getByText(/your biggest day: march 4, with 9 contributions/i)).toBeInTheDocument();
-  });
-
-  it('uses neutral tie copy when multiple days tie for biggest', () => {
-    render(
-      <MomentumSlide
-        data={buildWrappedFixture({ biggestDays: { dates: ['2026-03-04', '2026-05-01'], count: 9, isTie: true } })}
-      />,
-    );
-
-    expect(screen.getByText(/one of your biggest days: march 4, with 9 contributions/i)).toBeInTheDocument();
+    expect(screen.queryByText(/biggest day/i)).not.toBeInTheDocument();
   });
 });

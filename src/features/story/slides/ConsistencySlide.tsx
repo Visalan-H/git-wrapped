@@ -5,17 +5,10 @@ import { fillYear } from '../../../../shared/yearShape';
 import { fitSize, sizeStyle } from '../art/fit';
 import { CountUp, Rise } from '../art/type';
 import { YearGrid } from '../art/YearArt';
+import { shortDate } from '../calendarStats';
 
 export interface ConsistencySlideProps {
   data: WrappedResponseV1;
-}
-
-function shortDate(date: string): string {
-  return new Date(`${date}T00:00:00.000Z`).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    timeZone: 'UTC',
-  });
 }
 
 export function ConsistencySlide({ data }: ConsistencySlideProps) {

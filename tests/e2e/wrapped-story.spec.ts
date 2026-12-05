@@ -13,7 +13,7 @@ async function mockWrappedApi(page: import('@playwright/test').Page, body: unkno
 async function startStory(page: import('@playwright/test').Page) {
   await page.getByRole('button', { name: /tap to start/i }).click();
   await expect(page.getByRole('button', { name: /tap to start/i })).toHaveCount(0);
-  await expect(page.getByText('Slide 1 of 8')).toBeAttached();
+  await expect(page.getByText('Slide 1 of 11')).toBeAttached();
 }
 
 /** Drags the slide with the mouse, the way a finger swipes it. */
@@ -25,7 +25,7 @@ async function swipe(page: import('@playwright/test').Page, fromY: number, toY: 
   await page.mouse.up();
 }
 
-test('a visitor can go from the landing page through all eight slides to the finale', async ({ page }) => {
+test('a visitor can go from the landing page through all eleven slides to the finale', async ({ page }) => {
   await mockWrappedApi(page, typicalActiveUserFixture);
   await page.goto('/');
 
@@ -33,9 +33,9 @@ test('a visitor can go from the landing page through all eight slides to the fin
   await page.getByRole('button', { name: /generate my wrapped/i }).click();
   await startStory(page);
 
-  for (let step = 1; step < 8; step += 1) {
+  for (let step = 1; step < 11; step += 1) {
     await page.getByRole('button', { name: 'Next slide' }).click();
-    await expect(page.getByText(`Slide ${step + 1} of 8`)).toBeAttached();
+    await expect(page.getByText(`Slide ${step + 1} of 11`)).toBeAttached();
   }
 
   await expect(page.getByRole('button', { name: 'Next slide' })).toHaveCount(0);
@@ -48,7 +48,7 @@ test('direct navigation to a wrapped URL renders the story without visiting the 
   await page.goto('/wrapped/atlas-coder');
 
   await expect(page.getByRole('button', { name: /tap to start/i })).toBeVisible();
-  await expect(page.getByText('Slide 1 of 8')).toBeAttached();
+  await expect(page.getByText('Slide 1 of 11')).toBeAttached();
 });
 
 test('keyboard-only navigation advances and retreats through the story', async ({ page }) => {
@@ -59,10 +59,10 @@ test('keyboard-only navigation advances and retreats through the story', async (
   await page.keyboard.press('Enter');
   await expect(page.getByRole('button', { name: /tap to start/i })).toHaveCount(0);
   await page.keyboard.press('ArrowDown');
-  await expect(page.getByText('Slide 2 of 8')).toBeAttached();
+  await expect(page.getByText('Slide 2 of 11')).toBeAttached();
 
   await page.keyboard.press('ArrowUp');
-  await expect(page.getByText('Slide 1 of 8')).toBeAttached();
+  await expect(page.getByText('Slide 1 of 11')).toBeAttached();
 });
 
 test('the accessible summary lists every stat outside the animated flow', async ({ page }) => {
@@ -76,7 +76,7 @@ test('the accessible summary lists every stat outside the animated flow', async 
   await expect(page.getByRole('table')).toBeVisible();
 
   await page.getByRole('button', { name: /back to the story/i }).click();
-  await expect(page.getByText('Slide 1 of 8')).toBeAttached();
+  await expect(page.getByText('Slide 1 of 11')).toBeAttached();
 });
 
 test('a zero-activity account shows the kind no-activity state', async ({ page }) => {
@@ -116,10 +116,10 @@ test('swiping up turns the page and swiping down turns it back', async ({ page }
   await startStory(page);
 
   await swipe(page, 650, 250);
-  await expect(page.getByText('Slide 2 of 8')).toBeAttached();
+  await expect(page.getByText('Slide 2 of 11')).toBeAttached();
 
   await swipe(page, 250, 650);
-  await expect(page.getByText('Slide 1 of 8')).toBeAttached();
+  await expect(page.getByText('Slide 1 of 11')).toBeAttached();
 });
 
 test('a short drag springs back without turning the page', async ({ page }) => {
@@ -136,7 +136,7 @@ test('a short drag springs back without turning the page', async ({ page }) => {
   await page.mouse.up();
 
   await page.waitForTimeout(800);
-  await expect(page.getByText('Slide 1 of 8')).toBeAttached();
+  await expect(page.getByText('Slide 1 of 11')).toBeAttached();
 });
 
 test.describe('with reduced motion', () => {
@@ -148,7 +148,7 @@ test.describe('with reduced motion', () => {
     await startStory(page);
 
     await page.keyboard.press('ArrowDown');
-    await expect(page.getByText('Slide 2 of 8')).toBeAttached();
+    await expect(page.getByText('Slide 2 of 11')).toBeAttached();
     await expect(page.locator('.plate--current .slide__headline-number [aria-hidden]')).toHaveText(
       sampleReport.totals.contributions.toLocaleString('en-US'),
     );
@@ -161,8 +161,8 @@ test('every slide fits a 320px-wide screen without sideways scrolling', async ({
   await page.goto('/wrapped/ada-ships');
   await startStory(page);
 
-  for (let step = 1; step <= 8; step += 1) {
-    await expect(page.getByText(`Slide ${step} of 8`)).toBeAttached();
+  for (let step = 1; step <= 11; step += 1) {
+    await expect(page.getByText(`Slide ${step} of 11`)).toBeAttached();
     await page.waitForTimeout(700);
     const overflow = await page.evaluate(() => {
       const plate = document.querySelector('.plate--current')!;
@@ -172,7 +172,7 @@ test('every slide fits a 320px-wide screen without sideways scrolling', async ({
         .filter((box) => box.width > 0 && (box.right > window.innerWidth + 1 || box.left < -1)).length;
     });
     expect(overflow, `slide ${step}`).toBe(0);
-    if (step < 8) await page.keyboard.press('ArrowDown');
+    if (step < 11) await page.keyboard.press('ArrowDown');
   }
 });
 
@@ -182,8 +182,8 @@ test('controls and links on the story are at least 44px tall and wide', async ({
   await page.goto('/wrapped/ada-ships');
   await startStory(page);
 
-  for (let step = 1; step <= 8; step += 1) {
-    await expect(page.getByText(`Slide ${step} of 8`)).toBeAttached();
+  for (let step = 1; step <= 11; step += 1) {
+    await expect(page.getByText(`Slide ${step} of 11`)).toBeAttached();
     await page.waitForTimeout(700);
     const small = await page.evaluate(() =>
       [...document.querySelectorAll<HTMLElement>('.story__top button, .story__bottom button, .plate--current a, .plate--current button')]
@@ -191,7 +191,7 @@ test('controls and links on the story are at least 44px tall and wide', async ({
         .filter((box) => box.width > 0 && (box.width < 43.5 || box.height < 43.5)).length,
     );
     expect(small, `slide ${step}`).toBe(0);
-    if (step < 8) await page.keyboard.press('ArrowDown');
+    if (step < 11) await page.keyboard.press('ArrowDown');
   }
 });
 

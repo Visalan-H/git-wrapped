@@ -38,7 +38,7 @@ describe('StoryPreview', () => {
     act(() => void vi.advanceTimersByTime(100));
     expect(container.querySelector('.story-preview')).toHaveAttribute('data-slide', 'at-a-glance');
 
-    act(() => void vi.advanceTimersByTime(700));
+    act(() => void vi.advanceTimersByTime(1000));
     expect(container.querySelector('.story-preview')).toHaveAttribute('data-slide', 'opening');
   });
 });
