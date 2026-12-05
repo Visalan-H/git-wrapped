@@ -116,7 +116,7 @@ The window runs from 2026-01-01 UTC to now, or to 2026-12-31 after the year ends
 
 ## Caching, de-duplication and rate limits
 
-The free GitHub token allows about 5,000 GraphQL points an hour, shared by every visitor. The design spends them once per username per 12 hours.
+One GitHub token allows about 5,000 GraphQL points an hour, and every visitor shares it. The design spends them once per username per 12 hours.
 
 - **Cache.** One Postgres table, `wrapped_cache`, keyed by schema version, username and window. Success lives 12 hours, inside a 6 to 24 hour range. An unknown account lives 5 minutes, so a typo does not hit GitHub again and again. The schema version in the key changes when the report shape changes, so a deploy never serves stale shapes.
 - **One cache for every route.** The story, the card and the preview image all read the same entry. Viewing a story and then downloading the card costs one GitHub fetch.
